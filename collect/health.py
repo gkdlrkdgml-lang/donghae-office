@@ -6,6 +6,7 @@ GH_TOKEN 이 없으면 결과만 출력합니다.
 """
 import datetime as dt
 import json
+import re
 import os
 import subprocess
 import sys
@@ -58,8 +59,9 @@ def report(items, extra=''):
 
 
 DIGEST = '📬 대시보드 매일 아침 갱신 소식'
-SKIP = {'rail', 'weather', 'air', 'cnctr', 'wq', 'wx_year', 'air_year', 'bus', 'parking', 'ev', 'taxi', 'events', 'festivals', 'places', 'licenses'}   # 실시간·매일 조금씩 바뀌는 것은 뺌
-NAME = {'population': '인구 현황', 'vital': '출생·사망 신고', 'youth': '청년·고령 인구', 'migration': '전입·전출', 'dong_population': '행정동 인구', 'age': '연령별 인구',
+DAILY = {'rail', 'weather', 'air', 'cnctr', 'wq', 'wx_year', 'air_year', 'bus', 'parking', 'ev', 'taxi', 'events', 'festivals', 'places', 'licenses'}   # 매일 바뀌는 것 → 한 줄로 묶어 알림
+NAME = {'rail': '철도', 'weather': '날씨', 'air': '대기', 'cnctr': '혼잡', 'wq': '수질', 'wx_year': '올해 기상', 'air_year': '올해 대기', 'bus': '버스', 'parking': '주차', 'ev': '전기차 충전', 'taxi': '택시', 'events': '행사', 'festivals': '축제', 'places': '관광지', 'licenses': '인허가',
+        'population': '인구 현황', 'vital': '출생·사망 신고', 'youth': '청년·고령 인구', 'migration': '전입·전출', 'dong_population': '행정동 인구', 'age': '연령별 인구',
         'stores': '상가 신규·폐업', 'cars': '자동차 등록', 'power': '전력 사용', 'demand': '전력 수요', 'tasis': '교통 통계', 'employ': '고용', 'economy': '지역 경제(GRDP)',
         'eco_ind': '경제 지표', 'finance': '예산', 'finance_final': '결산', 'bokjiro': '복지 서비스', 'social': '복지 시설·수급', 'visitors': '관광 방문자', 'attr': '관광지 방문',
         'water': '상하수도 통계', 'ordin': '조례', 'hospitals': '의료기관', 'tsafe': '교통안전', 'death': '사망 분석', 'apt': '아파트 거래', 'port': '항만', 'rail': '철도',
@@ -82,16 +84,26 @@ def digest():
     if not os.path.exists(p):
         return
     d = json.load(open(p, encoding='utf-8'))
-    items = [x for x in d['items'] if x[0] not in SKIP]
+    items = [x for x in d['items'] if x[0] not in DAILY]
+    daily = [NAME.get(x[0], x[0]) for x in d['items'] if x[0] in DAILY]
+    rail = [x[2] for x in d['items'] if x[0] == 'rail']
+    if rail:
+        m = re.search(r'동해 (\d+)편', rail[0])
+        if m:
+            daily[daily.index('철도')] = '철도(동해 %s편)' % m.group(1)
+    dline = ('매일 갱신: ' + ', '.join(daily)) if daily else ''
     lines = ['- **%s**: %s → %s' % (NAME.get(k, k), short(a, k) if a else '-', short(b, k)) for k, a, b in items]
+    if dline:
+        lines.append('- ' + dline)
     body = '### %s 아침 · 대시보드에서 바뀐 자료\n\n' % d['date'] + ('\n'.join(lines) if lines else '어제 아침 이후 새로 바뀐 자료는 없습니다.') + \
-        '\n\n<sub>날씨·대기·주차 등 실시간 항목은 뺐습니다 · https://gkdlrkdgml-lang.github.io/donghae-office/</sub>'
+        '\n\n<sub>https://gkdlrkdgml-lang.github.io/donghae-office/</sub>'
     print(body)
     try:   # 카카오톡 나에게 보내기(설정돼 있으면)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import kakao
         d8 = d['date'][5:].replace('-', '/')
-        lines = ['· %s → %s' % (NAME.get(k, k), short(b, k)) for k, a, b in items] or ['어제 이후 바뀐 자료 없음']
+        lines = ['· %s → %s' % (NAME.get(k, k), short(b, k)) for k, a, b in items] + (['· ' + dline] if dline else [])
+        lines = lines or ['어제 이후 바뀐 자료 없음']
         msgs, cur = [], '📬 %s 대시보드 갱신' % d8
         for ln in lines:   # 카톡 글자 수 제한(200자) → 넘치면 나눠 보냄
             if len(cur) + 1 + len(ln) > 190:
