@@ -83,6 +83,10 @@
       "show": true
     },
     {
+      "id": "fire",
+      "label": "산불"
+    },
+    {
       "id": "flow",
       "label": "흘러가기",
       "show": true

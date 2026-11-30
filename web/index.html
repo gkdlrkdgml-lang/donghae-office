@@ -1545,6 +1545,42 @@ function startApp() {
   var envTab = 'now', envMet = 'wx_rain', airMet = 'air_good';
   // 철도: 기본 동해시 역(동해·묵호·망상해변·추암), 강원 다른 역도 고를 수 있음 — 오늘 시간표(TAGO) + 정차 실적(한국철도공사)
   var railSt = '동해';
+  // ---------- 산불(산림청 산불상황관제시스템, 10분 감시) ----------
+  function screenFire() {
+    var F = (D.life || {}).fire || {}, LS = F.list || [], NK = F.near_km || 60;
+    var W = ((F.warn || {}).fireWarningList || [])[0] || {};
+    var STEP = { '01': '대응 1단계', '02': '대응 2단계', '03': '대응 3단계' };
+    var act = LS.filter(function (x) { return x.stc === '02'; }), near = LS.filter(function (x) { return x.km != null && x.km <= NK; });
+    var gw = LS.filter(function (x) { return /^강원/.test(x.addr); });
+    var top = near.filter(function (x) { return x.stc === '02'; })[0];
+    lifeTitle('산불 상황 · 동해와 인근', '산림청 산불상황관제시스템 · ' + (F.at || '') + ' 기준 · 10분마다 확인 · 거리는 동해시청에서 직선');
+    view.style.gridTemplateColumns = 'minmax(0, 1.25fr) minmax(0, 1fr)';
+    view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
+    cardsRow([
+      { l: '인근 ' + NK + 'km 안 산불', sub: '동해시청 기준 · 오늘 목록', ic: 'warn', col: near.length ? '#D9534F' : '#2E8B57', bg: near.length ? '#FDE7E4' : '#E2F3E9', v: fmt(near.length, 0), u: '건',
+        chips: [top ? [top.addr.split(' ').slice(1, 3).join(' ') + ' · ' + top.km + 'km · ' + (STEP[top.step] || top.st), 'bad'] : ['진화 중인 인근 산불 없음', 'good']] },
+      { l: '진화 중', sub: '전국 · 지금', ic: 'warn', col: act.length ? '#D9534F' : '#2E8B57', bg: act.length ? '#FDE7E4' : '#E2F3E9', v: fmt(act.length, 0), u: '건', chips: [['오늘 목록 전체 ' + fmt(LS.length, 0) + '건', '']] },
+      { l: '강원 산불', sub: '오늘 목록', ic: 'pin', col: '#C0602B', bg: '#FDEBDD', v: fmt(gw.length, 0), u: '건', chips: [['진화 중 ' + gw.filter(function (x) { return x.stc === '02'; }).length + '건', gw.some(function (x) { return x.stc === '02'; }) ? 'bad' : 'good']] },
+      { l: '산불 위기경보', sub: (W.lgdng_cd || '전국') + (W.frfr_wrnng_issu_dtm ? ' · ' + W.frfr_wrnng_issu_dtm.slice(0, 10) + ' 발령' : ''), ic: 'warn', col: '#1B3A6B', bg: '#E8EEF7', v: W.frfr_wrnng_step_cd || '–', u: '', chips: [['관심 → 주의 → 경계 → 심각', '']] }
+    ]);
+    panel('산불 목록 · 가까운 순', '오늘 산림청 공개 목록 · ' + NK + 'km 안은 빨간 글씨', LS.length ? el('table', { class: 'dt big' }, [
+      el('thead', {}, [el('tr', {}, ['발생', '위치', '상태', '대응', '거리'].map(function (h, j) { return el('th', { class: j === 4 ? 'r' : '', text: h }); }))]),
+      el('tbody', {}, LS.map(function (x) { var n = x.km != null && x.km <= NK;
+        return el('tr', {}, [el('td', { text: (x.at || '').slice(5, 16).replace('-', '/') }), el('td', { html: (n ? '<b style="color:#D9534F">' : '<b>') + x.addr + '</b>' }),
+          el('td', { html: x.stc === '02' ? '<b style="color:#D9534F">' + x.st + '</b>' : x.st }), el('td', { text: STEP[x.step] || '–' }), el('td', { class: 'r', html: x.km == null ? '–' : '<b>' + fmt(x.km, 0) + 'km</b>' })]); }))]) : el('div', { class: 'empty', text: '오늘 공개된 산불이 없습니다' }));
+    var mb = el('div', { class: 'tmap' });
+    panel('산불 지도', '빨강 진화 중 · 회색 진화 완료 · 점선 원 = 동해시청 ' + NK + 'km', [mb]);
+    setTimeout(function () {
+      if (!window.L || !window.L.map) { mb.appendChild(el('div', { class: 'empty', text: '지도를 불러오지 못했습니다' })); return; }
+      var map = window.L.map(mb, { zoomControl: false }).setView([37.52, 129.11], 8);
+      baseLayer().addTo(map);
+      window.L.circle([37.5247, 129.1143], { radius: NK * 1000, color: '#1F6FD1', weight: 2, dashArray: '6 6', fill: false }).addTo(map);
+      window.L.circleMarker([37.5247, 129.1143], { radius: 6, color: '#fff', weight: 2, fillColor: '#1B3A6B', fillOpacity: 1 }).bindTooltip('동해시청', { permanent: true, direction: 'right' }).addTo(map);
+      LS.forEach(function (x) { if (x.lat == null) return; var on = x.stc === '02';
+        window.L.circleMarker([x.lat, x.lon], { radius: on ? 10 : 7, color: '#fff', weight: 2, fillColor: on ? '#D9534F' : '#8A96A8', fillOpacity: .95 })
+          .bindTooltip(x.addr.split(' ').slice(1, 4).join(' ') + ' · ' + x.st + (STEP[x.step] ? ' · ' + STEP[x.step] : ''), { permanent: x.km != null && x.km <= NK, direction: 'top' }).addTo(map); });
+    }, 0);
+  }
   function screenRail() {
     var R = (D.life || {}).rail || {}, DY = R.days || {}, CN = R.cnt || {}, PL = R.plan || {}, TD = R.today || {}, DEP = TD.dep || {};
     var cdays = Object.keys(CN).sort(), last = cdays[cdays.length - 1] || '';
@@ -3317,7 +3353,7 @@ function startApp() {
     panel('날짜별 위판 금액 · ' + short(C.name), ymL + ' · 백만원', dk.length ? lineChart(dk.map(function (d) { return +d.slice(8) + '일'; }), [{ name: '', color: '#1F6FD1', area: true, width: 3, values: dk.map(function (d) { return C.days[d][0] / 1e6; }) }], { fit: true, step: 3 }) : el('div', { class: 'empty', text: isMe ? '자료 없음' : '날짜별은 동해시수협만 봅니다' }));
   }
 
-  var SCREENS = { agri: screenAgriTabs, flow: screenFlow, main: screenMain, admin: screenAdminTabs, welfare: screenWelfareTabs, social: screenSocial, traffic: screenTrafficTabs, rail: screenRail, port: screenPort, env: screenEnvTabs, water: screenWaterTabs, power: screenPower, land: function () { window.DHLand.screen({ el: el, panel: panel, view: view, render: render, D: D, baseLayer: baseLayer, rankList: rankList }); }, tour: screenTourTabs, economy: screenEconomyTabs, finance: screenFinance, frame: screenFrame };
+  var SCREENS = { agri: screenAgriTabs, flow: screenFlow, main: screenMain, admin: screenAdminTabs, welfare: screenWelfareTabs, social: screenSocial, traffic: screenTrafficTabs, rail: screenRail, fire: screenFire, port: screenPort, env: screenEnvTabs, water: screenWaterTabs, power: screenPower, land: function () { window.DHLand.screen({ el: el, panel: panel, view: view, render: render, D: D, baseLayer: baseLayer, rankList: rankList }); }, tour: screenTourTabs, economy: screenEconomyTabs, finance: screenFinance, frame: screenFrame };
   function render() {
     view.textContent = '';
     view.className = '';
@@ -3404,7 +3440,8 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-11-26g', day: '2026-11-26', at: '2026년 11월 26일(목) 11:20', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-01a', day: '2026-12-01', at: '2026년 12월 1일(화) 09:30', by: '동해시 관리자', items: [
+    ['새 메뉴', '「산불」', '전국·인근 산불(진화 중·대응 단계·거리)과 지도, 10분마다 확인', 'fire'],
     ['새 내용', '보건 및 의료 › 「사망 분석」', '사망원인 순위·사망률(2025 확정), 올해 사망 신고, 시·군 비교', 'welfare:death'],
     ['새 내용', '인구 › 「출생·사망 월별」', '올해 월별 출생·사망 신고와 18개 시·군 자연증감 순위', 'admin:vital'],
     ['화면', '휴대폰 가로 보기', '휴대폰을 가로로 돌리면 화면 크기에 딱 맞춰집니다', ''],

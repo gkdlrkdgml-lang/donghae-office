@@ -142,3 +142,4 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 5. 바꾼 곳만 바꿈. 관련 없는 정리·리팩터링·포맷 변경 금지.
 6. 줄이지 않는 것: 비밀값 보호(키는 GitHub Secrets만), 데이터 손실 방지(지난 값 유지·캐시), 오류 처리와 실패 기록(fail/health), 출처·기간 표시, 화면 넘침 방지.
 게으른 건 해법이지 읽기가 아님 — 고치기 전에 닿는 코드를 먼저 읽고 실제 흐름을 확인합니다.
+- 산불 탭(14번): collect/fire.py — 산림청 산불상황관제시스템 공개 목록(fd.forest.go.kr/ffas/pubConn/selectPublicFireShowList.do, 키 없음)·위기경보(new/getFireWarningList.do). run.py가 모든 실행(관리자 반영 포함)에서 받고, admin_watch(10분)가 목록 서명(fire_sig)이 바뀌면 바로 반영 실행.
