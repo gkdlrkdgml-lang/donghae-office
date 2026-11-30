@@ -817,10 +817,23 @@ def tasis_probe():
 
 
 def fire_probe():
-    import fire
-    d = fire.fetch()
-    print('[FI]', json.dumps(d, ensure_ascii=False)[:2500])
-    print('[FI] sig', fire.sig(d))
+    import re
+    import urllib.request as ur
+    def g(path, data=None):
+        rq = ur.Request('https://fd.forest.go.kr/ffas' + path, data=data, headers={'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest', 'Referer': 'https://fd.forest.go.kr/ffas/pubConn/movePage/sub1.do'})
+        with ur.urlopen(rq, timeout=30) as r:
+            return r.read().decode('utf-8', 'ignore')
+    t = json.loads(g('/pubConn/selectPublicFireShowList.do', b'pageIndex=1&searchCnt=20'))
+    for r in t.get('fireShowInfoList', [])[:1]:
+        print('[FX] ROW', json.dumps(r, ensure_ascii=False))
+    for js in ['/js/publicConnect/sub/sub1.js', '/js/publicConnect/main/publicMain.js', '/js/publicConnect/common.js']:
+        b = g(js)
+        for m in sorted(set(re.findall(r"['\"](/[A-Za-z0-9_/]+\.do)['\"]", b))):
+            print('[FX] DO', js.split('/')[-1], m)
+        for m in re.finditer(r'(?:hlcpt|hlcp|heli|eqpm|psnl|prsn|lbrr|cntrl|rate|area|dmg|Dmg|Rate|Cnt)[A-Za-z_]*', b):
+            pass
+        keys = sorted(set(re.findall(r'\b(frfr[A-Za-z_]+)', b)))
+        print('[FX] KEYS', js.split('/')[-1], ' '.join(keys)[:1500])
 
 
 def main():
