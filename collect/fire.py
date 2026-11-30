@@ -1,6 +1,6 @@
 """산림청 산불상황관제시스템(국가산불정보시스템) 공개 산불 정보 — 키 없음.
 
-- 오늘 산불 목록(전국): 발생 시각·주소·진행 상태·좌표 → 동해시청에서의 거리
+- 오늘 산불 목록(강원 18개 시·군만): 발생 시각·주소·진행 상태·좌표 → 동해시청에서의 거리
 - 산불 위기경보 단계
 관리자 반영(10분 감시)·정상 수집 때마다 받습니다.
 python collect/fire.py          # 받아서 출력
@@ -34,6 +34,8 @@ def fetch():
     rows = _get('/pubConn/selectPublicFireShowList.do', b'pageIndex=1&searchCnt=200').get('fireShowInfoList') or []
     out = []
     for r in rows:
+        if not (r.get('frfrSttmnAddr') or '').startswith('강원'):   # 강원 18개 시·군만
+            continue
         try:
             lat, lon = float(r.get('frfrLctnYcrd')), float(r.get('frfrLctnXcrd'))
             km = round(_km(lat, lon), 1)
