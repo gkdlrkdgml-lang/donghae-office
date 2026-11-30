@@ -1,0 +1,64 @@
+"""산림청 산불상황관제시스템(국가산불정보시스템) 공개 산불 정보 — 키 없음.
+
+- 오늘 산불 목록(전국): 발생 시각·주소·진행 상태·좌표 → 동해시청에서의 거리
+- 산불 위기경보 단계
+관리자 반영(10분 감시)·정상 수집 때마다 받습니다.
+python collect/fire.py          # 받아서 출력
+python collect/fire.py --sig     # 목록 서명만 출력(감시용)
+"""
+import hashlib
+import json
+import math
+import sys
+import urllib.request
+
+BASE = 'https://fd.forest.go.kr/ffas'
+ME = (37.5247, 129.1143)   # 동해시청
+NEAR_KM = 60
+
+
+def _get(path, data=b''):
+    rq = urllib.request.Request(BASE + path, data=data, headers={'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest',
+                                                                  'Referer': BASE + '/pubConn/movePage/sub1.do'})
+    with urllib.request.urlopen(rq, timeout=30) as r:
+        return json.loads(r.read().decode('utf-8', 'ignore'))
+
+
+def _km(lat, lon):
+    p1, p2 = math.radians(ME[0]), math.radians(lat)
+    dp, dl = p2 - p1, math.radians(lon - ME[1])
+    return 6371 * 2 * math.asin(math.sqrt(math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2))
+
+
+def fetch():
+    rows = _get('/pubConn/selectPublicFireShowList.do', b'pageIndex=1&searchCnt=200').get('fireShowInfoList') or []
+    out = []
+    for r in rows:
+        try:
+            lat, lon = float(r.get('frfrLctnYcrd')), float(r.get('frfrLctnXcrd'))
+            km = round(_km(lat, lon), 1)
+        except (TypeError, ValueError):
+            lat = lon = km = None
+        out.append({'id': r.get('frfrInfoId'), 'at': r.get('frfrFrngDtm') or '', 'addr': (r.get('frfrSttmnAddrDe') or r.get('frfrSttmnAddr') or '').strip(),
+                    'st': r.get('frfrPrgrsStcdNm') or '', 'stc': r.get('frfrPrgrsStcd') or '', 'step': r.get('frfrStepIssuCd') or '00',
+                    'lat': lat, 'lon': lon, 'km': km})
+    out.sort(key=lambda x: (x['km'] is None, x['km'] or 0))
+    warn = None
+    try:
+        w = _get('/new/getFireWarningList.do')
+        warn = w
+    except Exception:  # noqa: BLE001
+        pass
+    return {'v': 1, 'list': out, 'warn': warn, 'near_km': NEAR_KM}
+
+
+def sig(d):
+    return hashlib.md5(json.dumps([[x['id'], x['stc'], x['step']] for x in d['list']]).encode()).hexdigest()[:12]
+
+
+if __name__ == '__main__':
+    d = fetch()
+    if '--sig' in sys.argv:
+        print(sig(d))
+    else:
+        print(json.dumps(d, ensure_ascii=False)[:3000])
