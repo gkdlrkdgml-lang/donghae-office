@@ -817,22 +817,38 @@ def tasis_probe():
 
 
 def fire_probe():
+    import re
     import urllib.request as ur
-    k = os.environ.get('SAFETY_DATA_KEY', '').strip()
-    print('[FI] safety key len', len(k))
-    for url in ['https://www.safetydata.go.kr/V2/api/DSSP-IF-00247?serviceKey=%s&returnType=json&pageNo=1&numOfRows=5&rgnNm=%%EA%%B0%%95%%EC%%9B%%90' % k,
-                'https://fd.forest.go.kr/ffas/', 'https://fd.forest.go.kr/ffas/pubConn/occur/getPublicShowFireInfoList.do',
-                'https://forestfire.nifos.go.kr/', 'https://www.forest.go.kr/']:
+    def g(url, data=None, ref=None):
+        h = {'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest'}
+        if ref:
+            h['Referer'] = ref
+        rq = ur.Request(url, data=data, headers=h)
+        with ur.urlopen(rq, timeout=30) as r:
+            return r.read().decode('utf-8', 'ignore')
+    for page in ['https://fd.forest.go.kr/ffas/pubConn/movePage/sub1.do', 'https://fd.forest.go.kr/ffas/pubConn/movePage/sub2.do']:
         try:
-            rq = ur.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-            with ur.urlopen(rq, timeout=30) as r:
-                b = r.read().decode('utf-8', 'ignore')
-            print('[FI] OK', url.split('?')[0], len(b), b[:600].replace(chr(10), ' '))
-            import re
-            for m in sorted(set(re.findall(r'["\']([^"\']*?(?:\.do|json)[^"\']*)["\']', b)))[:60]:
-                print('[FI]   url', m[:160])
+            b = g(page)
+            print('[FI] PAGE', page, len(b))
+            for m in sorted(set(re.findall(r'(/[A-Za-z0-9_/]+\.do)', b))):
+                print('[FI]   do', m)
+            for m in re.findall(r'\$\.ajax\(\{[^}]{0,400}', b)[:8]:
+                print('[FI]   ajax', m.replace(chr(10), ' ')[:400])
+            for js in sorted(set(re.findall(r'src="([^"]+\.js[^"]*)"', b))):
+                if 'jquery' in js or 'lib' in js:
+                    continue
+                print('[FI]   js', js)
         except Exception as e:
-            print('[FI] ERR', url.split('?')[0], e)
+            print('[FI] ERR', page, e)
+    for u, d in [('https://fd.forest.go.kr/ffas/pubConn/selectPublicFireShowCnt.do', b''),
+                 ('https://fd.forest.go.kr/ffas/pubConn/selectPublicFireShowList.do', b'pageIndex=1&searchCnt=20'),
+                 ('https://forestfire.nifos.go.kr/sys/gis/selectDtlFfdInfo.do', b''),
+                 ('https://forestfire.nifos.go.kr/sys/gis/selectEastFfdInfo.do', b'')]:
+        try:
+            t = g(u, d or None, ref=u.rsplit('/', 3)[0] + '/')
+            print('[FI] DATA', u, len(t), t[:500].replace(chr(10), ' '))
+        except Exception as e:
+            print('[FI] DERR', u, e)
 
 
 def main():
