@@ -816,7 +816,28 @@ def tasis_probe():
             print('[TS]', ym, 'err', e)
 
 
+def fire_probe():
+    import urllib.request as ur
+    k = os.environ.get('SAFETY_DATA_KEY', '').strip()
+    print('[FI] safety key len', len(k))
+    for url in ['https://www.safetydata.go.kr/V2/api/DSSP-IF-00247?serviceKey=%s&returnType=json&pageNo=1&numOfRows=5&rgnNm=%%EA%%B0%%95%%EC%%9B%%90' % k,
+                'https://fd.forest.go.kr/ffas/', 'https://fd.forest.go.kr/ffas/pubConn/occur/getPublicShowFireInfoList.do',
+                'https://forestfire.nifos.go.kr/', 'https://www.forest.go.kr/']:
+        try:
+            rq = ur.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            with ur.urlopen(rq, timeout=30) as r:
+                b = r.read().decode('utf-8', 'ignore')
+            print('[FI] OK', url.split('?')[0], len(b), b[:600].replace(chr(10), ' '))
+            import re
+            for m in sorted(set(re.findall(r'["\']([^"\']*?(?:\.do|json)[^"\']*)["\']', b)))[:60]:
+                print('[FI]   url', m[:160])
+        except Exception as e:
+            print('[FI] ERR', url.split('?')[0], e)
+
+
 def main():
+    if os.environ.get('PROBE_ONLY') == 'fire':
+        return fire_probe()
     if os.environ.get('PROBE_ONLY') == 'tasis':
         return tasis_probe()
     if os.environ.get('PROBE_ONLY') == 'status':
