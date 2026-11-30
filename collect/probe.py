@@ -826,7 +826,14 @@ def fire_probe():
         rq = ur.Request(url, data=data, headers=h)
         with ur.urlopen(rq, timeout=30) as r:
             return r.read().decode('utf-8', 'ignore')
-    for page in ['https://fd.forest.go.kr/ffas/pubConn/movePage/sub1.do', 'https://fd.forest.go.kr/ffas/pubConn/movePage/sub2.do']:
+    for js in ['/ffas/js/publicConnect/sub/sub1.js?v=20230410_01', '/ffas/js/publicConnect/main/publicMain.js?v=20230410_01']:
+        try:
+            b = g('https://fd.forest.go.kr' + js)
+            for m in re.finditer(r'url\s*:\s*[^,]+,[\s\S]{0,250}', b):
+                print('[FJ]', js.split('/')[-1][:12], m.group(0).replace(chr(10), ' ')[:300])
+        except Exception as e:
+            print('[FJ] ERR', js, e)
+    for page in []:
         try:
             b = g(page)
             print('[FI] PAGE', page, len(b))
