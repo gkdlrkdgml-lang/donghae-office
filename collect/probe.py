@@ -818,22 +818,23 @@ def tasis_probe():
 
 def fire_probe():
     import re
+    import urllib.parse as up
     import urllib.request as ur
+    import http.cookiejar as cj
+    op = ur.build_opener(ur.HTTPCookieProcessor(cj.CookieJar()))
     def g(url, data=None):
-        h = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://forestfire.nifos.go.kr/sys/bff/selectBigFfdFctList.do', 'X-Requested-With': 'XMLHttpRequest'}
-        rq = ur.Request(url, data=data, headers=h)
-        with ur.urlopen(rq, timeout=30) as r:
+        h = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://forestfire.nifos.go.kr/sys/bff/selectBigFfdFctList.do'}
+        if data:
+            h['Content-Type'] = 'application/x-www-form-urlencoded'
+        with op.open(ur.Request(url, data=data, headers=h), timeout=30) as r:
             return r.read().decode('utf-8', 'ignore')
     b = g('https://forestfire.nifos.go.kr/sys/bff/selectBigFfdFctList.do')
-    for sc in re.findall(r'<script[^>]*>([\s\S]*?)</script>', b):
-        if '.do' in sc or 'ajax' in sc:
-            print('[FZ] SC', re.sub(r'\s+', ' ', sc)[:2500])
-    j = g('https://forestfire.nifos.go.kr/js/sys/bff/bigFfdFctList.js')
-    print('[FZ] JSRC', re.sub(r'\s+', ' ', j)[:6000])
-    import urllib.parse as up
-    q = up.quote('강릉 산불 (site:ytn.co.kr OR site:mbceg.co.kr OR site:kwnews.co.kr OR site:kado.net)')
-    t = g('https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko' % q)
-    print('[FZ] NEWS', len(t), re.sub(r'\s+', ' ', t)[:2500])
+    f = re.search(r'<form[^>]*BigFfdFctListForm[\s\S]*?</form>', b)
+    print('[FW] FORM', re.sub(r'\s+', ' ', f.group(0))[:1500] if f else 'none')
+    for de in ['', '2026-12-01', '20261201']:
+        t = g('https://forestfire.nifos.go.kr/sys/bff/selectBigFfdFctList.do', up.urlencode({'searchIncDt': de, 'searchSidoCd': '', 'searchSignguCd': '', 'searchEmdCd': '', 'searchDangerType': '', 'pageIndex': '1'}).encode())
+        i = t.find('<tbody')
+        print('[FW] LIST', repr(de), re.sub(r'\s+', ' ', t[i:i + 2500]) if i >= 0 else 'no tbody')
 
 
 def main():
