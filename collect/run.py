@@ -871,11 +871,15 @@ def main():
                         store.put(key, fire.image(x['img_src']), 'image/png'); x['img'] = key
                     except Exception as e:  # noqa: BLE001
                         log('확산예측도 받기 실패 %s' % e)
-            if x['stc'] == '02':
+            p0 = prev.get(x['id']) or {}
+            # 진화 중이면 매번, 진화가 막 끝났거나 아직 기사가 없으면 한 번 더 받고, 그 밖엔 받아 둔 기사를 그대로 둠(진화 뒤에도 계속 보임)
+            if x['stc'] == '02' or p0.get('stc') == '02' or not p0.get('news'):
                 try:
                     x['news'] = fire.news(x)
                 except Exception as e:  # noqa: BLE001
                     log('산불 뉴스 실패 %s' % e)
+            if not (x.get('news') or {}).get('items') and p0.get('news'):
+                x['news'] = p0['news']
         state.setdefault('life', {})['fire'] = fd; state['life'].pop('dmsg', None); state['status'].pop('dmsg', None); state['fire_sig'] = fire.sig(fd)
         ok(state, 'fire', '강원 %d건 · 인근 %d건' % (len(fd['list']), len([x for x in fd['list'] if x['km'] is not None and x['km'] <= fd['near_km']])))
     except Exception as e:  # noqa: BLE001
