@@ -604,8 +604,10 @@ def dcbld_probe():
             b = j['response']['body']; it = (b.get('items') or {}) if isinstance(b.get('items'), dict) else {}
             it = it.get('item') or []; it = it if isinstance(it, list) else [it]
             for x in it:
-                if (str(x.get('archPmsDay') or '') >= '20260601' and float(x.get('totArea') or 0) > 10000) or '데이터' in (x.get('bldNm') or ''):
-                    say('[DB] ' + json.dumps(x, ensure_ascii=False))
+                if str(x.get('archPmsDay') or '') >= '20260801' or float(x.get('totArea') or 0) > 20000 or '데이터' in (x.get('bldNm') or ''):
+                    say('[DB] %s %s %s %s 허가%s 착공%s 연면적%s %s' % (bj, x.get('platPlc'), x.get('bldNm'), x.get('mainPurpsCdNm'), x.get('archPmsDay'), x.get('realStcnsDay'), x.get('totArea'), x.get('mgmPmsrgstPk')))
+            if it:
+                say('[DM] %s 최신허가 %s 건수 %s' % (bj, max(str(x.get('archPmsDay') or '') for x in it), b.get('totalCount')))
             if pg * 1000 >= int(b.get('totalCount') or 0):
                 break
             pg += 1
