@@ -817,16 +817,18 @@ def tasis_probe():
 
 
 def fire_probe():
-    import subprocess
-    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'store.py'), 'pull'], capture_output=True)
-    st = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'web', 'data', 'state.json'), encoding='utf-8'))
-    F = st.get('life', {}).get('fire') or {}
-    print('[FS] at', F.get('at'), 'sig', st.get('fire_sig'), 'status', st.get('status', {}).get('fire'))
-    for x in F.get('list', []):
-        n = x.get('news') or {}
-        print('[FS]', x['addr'], x['st'], x.get('step'), 'img', x.get('img'), 'news', len(n.get('items', [])), json.dumps(n.get('nums'), ensure_ascii=False))
-        for a in n.get('items', [])[:6]:
-            print('[FS]   ', a['at'], a['src'], a['t'][:60])
+    import urllib.parse as up
+    import urllib.request as ur
+    k = up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+    for svc in ['ArchPmsHubService/getApBasisOulnInfo', 'ArchPmsService_v2/getApBasisOulnInfo', 'ArchPmsHubService/getApStcnsInfo']:
+        for prm in [{'sigunguCd': '51170'}, {'sigunguCd': '51170', 'bjdongCd': '10600'}]:
+            q = dict(prm, serviceKey=k, numOfRows='3', pageNo='1', _type='json')
+            try:
+                with ur.urlopen(ur.Request('https://apis.data.go.kr/1613000/%s?%s' % (svc, up.urlencode(q)), headers={'User-Agent': 'Mozilla/5.0'}), timeout=40) as r:
+                    t = r.read().decode('utf-8', 'ignore')
+                print('[BH]', svc, prm, t[:700].replace(chr(10), ' '))
+            except Exception as e:
+                print('[BH]', svc, prm, 'ERR', e)
 
 
 def main():
