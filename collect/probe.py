@@ -817,18 +817,26 @@ def tasis_probe():
 
 
 def fire_probe():
-    import fire
-    d = fire.fetch()
-    for x in d['list']:
-        print('[FT] FIRE', x['addr'], x['st'], x.get('img_nm'), x.get('img_src'))
-        if x['stc'] == '02':
-            n = fire.news(x)
-            print('[FT] NUMS', json.dumps(n['nums'], ensure_ascii=False))
-            for a in n['items']:
-                print('[FT] NEWS', a['at'], a['src'], a['t'])
-        if x.get('img_src'):
-            print('[FT] IMG', len(fire.image(x['img_src'])))
-    print('[FT] SIG', fire.sig(d))
+    import re
+    import urllib.request as ur
+    def g(url):
+        with ur.urlopen(ur.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30) as r:
+            return r.geturl(), r.read().decode('utf-8', 'ignore')
+    for u in ['https://www.kado.net/rss/allArticle.xml', 'https://www.kwnews.co.kr/rss', 'https://www.kwnews.co.kr/rss/allArticle.xml',
+              'https://www.ytn.co.kr/_rss/rss.php', 'https://www.ytn.co.kr/_ln/rss_0103.xml', 'https://www.mbceg.co.kr/rss', 'https://www.mbceg.co.kr/rss/allArticle.xml']:
+        try:
+            fu, t = g(u)
+            items = re.findall(r'<item>[\s\S]*?</item>', t)
+            print('[FR]', u, 'OK', len(t), len(items), re.sub(r'\s+', ' ', items[0])[:300] if items else t[:200].replace(chr(10), ' '))
+        except Exception as e:
+            print('[FR]', u, 'ERR', e)
+    try:
+        fu, t = g('https://news.google.com/rss/search?q=%EA%B0%95%EB%A6%89%20%EC%82%B0%EB%B6%88%20site:kwnews.co.kr&hl=ko&gl=KR&ceid=KR:ko')
+        link = re.search(r'<link>(https://news.google.com/rss/articles/[^<]+)</link>', t).group(1)
+        fu2, t2 = g(link)
+        print('[FR] GN redirect', fu2[:200], len(t2), re.findall(r'data-n-a-sg="[^"]+"|data-n-a-ts="[^"]+"', t2)[:2])
+    except Exception as e:
+        print('[FR] GN ERR', e)
 
 
 def main():
