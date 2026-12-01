@@ -121,7 +121,7 @@ def news(x):
     import re
     import xml.etree.ElementTree as ET
     parts = x['addr'].replace('강원특별자치도 ', '').split()
-    q = '%s %s 산불 %s' % (re.sub(r'(시|군)$', '', parts[0]) if parts else '', parts[1] if len(parts) > 1 else '', SITES)
+    q = '%s 산불 %s' % (re.sub(r'(시|군)$', '', parts[0]) if parts else '', SITES)   # 기사 제목은 보통 「강릉 산불」처럼 시·군 이름만 씀
     rq = urllib.request.Request('https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko' % urllib.parse.quote(q), headers={'User-Agent': 'Mozilla/5.0'})
     with urllib.request.urlopen(rq, timeout=30) as r:
         root = ET.fromstring(r.read())
