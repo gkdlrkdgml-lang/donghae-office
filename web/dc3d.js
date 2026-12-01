@@ -66,7 +66,7 @@ export function mount(el) {
       float sun = pow(max(dot(normalize(p), normalize(vec3(-.55,.06,-.83))),0.), 400.);
       gl_FragColor = vec4(c + vec3(1.,.85,.6)*sun*2., 1.); }` }));
   scene.add(sky);
-  scene.fog = new THREE.Fog('#F2C9A6', 1500, 4200);
+  scene.fog = new THREE.Fog('#F2C9A6', 2200, 5200);
 
   scene.add(new THREE.HemisphereLight('#FFD9B8', '#3E4A3A', .9));
   const sun = new THREE.DirectionalLight('#FFB37A', 2.6);
@@ -81,9 +81,9 @@ export function mount(el) {
 
   // 땅·바다·해변·먼 산
   add(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), M({ map: grassTex() }), 0, 0, 0, false);
-  add(new THREE.PlaneGeometry(6000, 2400).rotateX(-Math.PI / 2), M({ color: '#3F93C9', roughness: .3, metalness: 0 }), 0, .4, -1490, false);
-  const glit = add(new THREE.PlaneGeometry(260, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#FFB27A', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }), -330, .6, -760, false);
-  add(new THREE.PlaneGeometry(6000, 60).rotateX(-Math.PI / 2), M({ color: '#E3D3AE' }), 0, .5, -275, false);
+  add(new THREE.PlaneGeometry(6000, 2400).rotateX(-Math.PI / 2), M({ color: '#3F93C9', roughness: .3, metalness: 0 }), 0, .4, -2150, false);
+  const glit = add(new THREE.PlaneGeometry(260, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#FFB27A', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }), -330, .6, -1500, false);
+  add(new THREE.PlaneGeometry(6000, 60).rotateX(-Math.PI / 2), M({ color: '#E3D3AE' }), 0, .5, -930, false);
   const mtn = new THREE.PlaneGeometry(6000, 900, 120, 20); const pos = mtn.attributes.position;
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); const k = (y + 450) / 900; pos.setZ(i, k * (180 + 120 * Math.sin(x / 260) + 80 * Math.sin(x / 97 + 1.3)) * (1 - k * .2)); }
   mtn.computeVertexNormals(); mtn.rotateX(-Math.PI / 2); mtn.rotateY(Math.PI);
@@ -91,7 +91,7 @@ export function mount(el) {
 
   // 주변 산업단지(배경)
   const ctx = M({ map: panelTex('#BAC2CB', 'rgba(0,0,0,.12)') });
-  [[-520, -120, 120, 26, 90], [-560, 120, 90, 18, 120], [520, 120, 110, 22, 90], [-420, 330, 160, 20, 70], [420, 340, 120, 24, 80]]
+  [[-520, -120, 120, 26, 90], [-300, -420, 180, 24, 90], [-40, -520, 140, 30, 80], [230, -470, 160, 22, 100], [-420, -680, 200, 18, 90], [120, -720, 150, 26, 80], [420, -620, 130, 20, 110], [-560, 120, 90, 18, 120], [520, 120, 110, 22, 90], [-420, 330, 160, 20, 70], [420, 340, 120, 24, 80]]
     .forEach(([x, z, w, h, d]) => add(new THREE.BoxGeometry(w, h, d), ctx, x, h / 2, z));
 
   // 부지·도로·주차장·울타리
@@ -132,7 +132,7 @@ export function mount(el) {
   add(new THREE.BoxGeometry(80, 2, 60), M({ color: '#8C939A' }), 200, 1.5, 120, false);
   const tr = M({ color: '#5E6873', metalness: .5, roughness: .5 });
   for (let i = 0; i < 3; i++) { add(new THREE.BoxGeometry(14, 16, 12), tr, 175 + i * 22, 9, 112); add(new THREE.CylinderGeometry(1, 1, 34, 8), M({ color: '#B8BDC2' }), 175 + i * 22, 17, 136); }
-  // 발전소(부지 옆 해안 쪽 땅 위)
+  // 발전소(부지 옆 땅 위)
   add(new THREE.BoxGeometry(160, 70, 90), M({ map: panelTex('#C9CFD5', 'rgba(0,0,0,.1)') }), 390, 35, -170);
   add(new THREE.CylinderGeometry(8, 12, 200, 28), M({ color: '#ECEFF2' }), 450, 100, -215);
   for (let k = 0; k < 2; k++) add(new THREE.CylinderGeometry(8.2, 8.6 + k * .4, 14, 28), M({ color: '#D63A2C' }), 450, 186 - k * 30, -215);
@@ -180,7 +180,7 @@ export function mount(el) {
     const dt = Math.min(50, now - last) / 16.7; last = now; t += 0.0022 * dt;
     const a = -0.35 + Math.sin(t) * 0.5, r = 760;
     cam.position.set(Math.sin(a) * r + 40, 165 + Math.sin(t * 1.7) * 20, Math.cos(a) * r);
-    cam.lookAt(0, 70, -260);
+    cam.lookAt(0, 60, -330);
     fans.forEach((f) => { f.rotation.y += .25 * dt; });
     leds.forEach((m, i) => { const k = .5 + .5 * Math.sin(now / 260 - i * .9); m.color.setRGB(.15 + .2 * k, .55 + .4 * k, 1); });
     beacon.color.setRGB(Math.sin(now / 400) > 0 ? 1 : .25, .1, .08);
