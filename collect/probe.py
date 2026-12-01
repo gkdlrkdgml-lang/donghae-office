@@ -818,25 +818,31 @@ def tasis_probe():
 
 def fire_probe():
     import re
+    import urllib.parse as up
     import urllib.request as ur
-    def g(url):
-        with ur.urlopen(ur.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30) as r:
-            return r.geturl(), r.read().decode('utf-8', 'ignore')
-    for u in ['https://www.kado.net/rss/allArticle.xml', 'https://www.kwnews.co.kr/rss', 'https://www.kwnews.co.kr/rss/allArticle.xml',
-              'https://www.ytn.co.kr/_rss/rss.php', 'https://www.ytn.co.kr/_ln/rss_0103.xml', 'https://www.mbceg.co.kr/rss', 'https://www.mbceg.co.kr/rss/allArticle.xml']:
+    def g(url, data=None, h=None):
+        hh = {'User-Agent': 'Mozilla/5.0'}
+        hh.update(h or {})
+        with ur.urlopen(ur.Request(url, data=data, headers=hh), timeout=30) as r:
+            return r.read().decode('utf-8', 'ignore')
+    t = g('https://news.google.com/rss/search?q=' + up.quote('강릉 산불 (site:ytn.co.kr OR site:mbceg.co.kr OR site:kwnews.co.kr OR site:kado.net)') + '&hl=ko&gl=KR&ceid=KR:ko')
+    links = re.findall(r'<link>(https://news.google.com/rss/articles/[^<]+)</link>', t)[:3]
+    for link in links:
         try:
-            fu, t = g(u)
-            items = re.findall(r'<item>[\s\S]*?</item>', t)
-            print('[FR]', u, 'OK', len(t), len(items), re.sub(r'\s+', ' ', items[0])[:300] if items else t[:200].replace(chr(10), ' '))
+            aid = link.split('/articles/')[1].split('?')[0]
+            pg = g('https://news.google.com/rss/articles/' + aid)
+            sg = re.search(r'data-n-a-sg="([^"]+)"', pg).group(1); ts = re.search(r'data-n-a-ts="([^"]+)"', pg).group(1)
+            req = [[["Fbv4je", json.dumps(["garturlreq", [["X", "X", ["X", "X"], None, None, 1, 1, "US:en", None, 1, None, None, None, None, None, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0], aid, int(ts), sg]), None, "generic"]]]
+            out = g('https://news.google.com/_/DotsSplashUi/data/batchexecute', up.urlencode({'f.req': json.dumps(req)}).encode(), {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'})
+            url = json.loads(json.loads(out.split('\n\n')[1])[0][2])[1]
+            body = g(url)
+            txt = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>', ' ', body); txt = re.sub(r'\s+', ' ', txt)
+            hit = [m.group(0) for m in re.finditer(r'.{0,40}(진화율|헬기|인력|장비|진화대|영향구역).{0,60}', txt)][:6]
+            print('[FQ] URL', url)
+            for h in hit:
+                print('[FQ]   ', h)
         except Exception as e:
-            print('[FR]', u, 'ERR', e)
-    try:
-        fu, t = g('https://news.google.com/rss/search?q=%EA%B0%95%EB%A6%89%20%EC%82%B0%EB%B6%88%20site:kwnews.co.kr&hl=ko&gl=KR&ceid=KR:ko')
-        link = re.search(r'<link>(https://news.google.com/rss/articles/[^<]+)</link>', t).group(1)
-        fu2, t2 = g(link)
-        print('[FR] GN redirect', fu2[:200], len(t2), re.findall(r'data-n-a-sg="[^"]+"|data-n-a-ts="[^"]+"', t2)[:2])
-    except Exception as e:
-        print('[FR] GN ERR', e)
+            print('[FQ] ERR', e)
 
 
 def main():
