@@ -103,8 +103,8 @@ def sig(d):
     act = [x for x in d['list'] if x['stc'] == '02']
     n = dt.datetime.now()
     big = any(x.get('step') in ('02', '03') for x in act)   # 대응 2·3단계면 10분마다, 그 밖 진화 중이면 15분마다 뉴스 갱신
-    recent = any(x.get('end') and str(x['end'])[:13] >= (n - dt.timedelta(hours=24)).strftime('%Y-%m-%d %H') for x in d['list'])
-    tick = (n.strftime('%H') + str(n.minute // (10 if big else 15))) if act else (n.strftime('%H') if recent else '')   # 주불 진화 뒤 24시간은 1시간마다(잔불·피해 기사)
+    recent = any(x.get('end') and str(x['end'])[:10] >= (n - dt.timedelta(days=2)).strftime('%Y-%m-%d') for x in d['list'])   # 주불 진화 날 포함 모레까지
+    tick = (n.strftime('%H') + str(n.minute // (10 if big else 15))) if act else (n.strftime('%H') if recent else '')   # 주불 진화 뒤 모레까지 1시간마다(잔불·피해 기사)
     return hashlib.md5(json.dumps([[x['id'], x['stc'], x['step'], x.get('img_src')] for x in d['list']] + [tick]).encode()).hexdigest()[:12]
 
 

@@ -872,8 +872,8 @@ def main():
                     except Exception as e:  # noqa: BLE001
                         log('확산예측도 받기 실패 %s' % e)
             p0 = prev.get(x['id']) or {}
-            # 진화 중이면 매번(15분·10분), 주불 진화 뒤 24시간은 1시간마다, 그 뒤엔 받아 둔 기사를 그대로 둠
-            done24 = x.get('end') and str(x['end'])[:13] >= (now() - __import__('datetime').timedelta(hours=24)).strftime('%Y-%m-%d %H')
+            # 진화 중이면 매번(15분·10분), 주불 진화 뒤 모레까지 1시간마다, 그 뒤엔 받아 둔 기사를 그대로 둠
+            done24 = x.get('end') and str(x['end'])[:10] >= (now() - __import__('datetime').timedelta(days=2)).strftime('%Y-%m-%d')
             if x['stc'] == '02' or p0.get('stc') == '02' or not p0.get('news') or done24:
                 try:
                     x['news'] = fire.news(x)
