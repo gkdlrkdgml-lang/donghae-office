@@ -830,6 +830,10 @@ def fire_probe():
             print('[FZ] SC', re.sub(r'\s+', ' ', sc)[:2500])
     j = g('https://forestfire.nifos.go.kr/js/sys/bff/bigFfdFctList.js')
     print('[FZ] JSRC', re.sub(r'\s+', ' ', j)[:6000])
+    import urllib.parse as up
+    q = up.quote('강릉 성산면 산불 진화율')
+    t = g('https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko' % q)
+    print('[FZ] NEWS', len(t), re.sub(r'\s+', ' ', t)[:2500])
 
 
 def main():
