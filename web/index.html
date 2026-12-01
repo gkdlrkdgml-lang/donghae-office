@@ -1555,7 +1555,7 @@ function startApp() {
   var railSt = '동해';
   // ---------- 산불(산림청 산불상황관제시스템, 10분 감시) ----------
   function screenFire() {
-    var F = (D.life || {}).fire || {}, LS = F.list || [], NK = F.near_km || 60;
+    var F = (D.life || {}).fire || {}, LS = (F.list || []).map(function (x) { return Object.assign({}, x, { st: x.st === '진화완료' ? '주불 진화 완료' : x.st }); }), NK = F.near_km || 60;
     var W = ((F.warn || {}).fireWarningList || [])[0] || {};
     var STEP = { '01': '대응 1단계', '02': '대응 2단계', '03': '대응 3단계' };
     var act = LS.filter(function (x) { return x.stc === '02'; }), near = LS.filter(function (x) { return x.km != null && x.km <= NK; });
@@ -1594,10 +1594,10 @@ function startApp() {
       { l: '산불 위기경보', sub: (W.lgdng_cd || '전국') + (W.frfr_wrnng_issu_dtm ? ' · ' + W.frfr_wrnng_issu_dtm.slice(0, 10) + ' 발령' : ''), ic: 'warn', col: '#1B3A6B', bg: '#E8EEF7', v: W.frfr_wrnng_step_cd || '–', u: '', chips: [['관심 → 주의 → 경계 → 심각', '']] }
     ]);
     var pl = panel('산불 목록 · 가까운 순', '강원 18개 시·군 · 오늘 산림청 공개 목록 · 동해 ' + NK + 'km 안은 빨간 글씨', LS.length ? el('table', { class: 'dt big' }, [
-      el('thead', {}, [el('tr', {}, ['발생', '위치', '상태(완료 시각)', '대응', '진화율·자원(뉴스)', '바람', '거리'].map(function (h, j) { return el('th', { class: j === 6 ? 'r' : '', text: h }); }))]),
+      el('thead', {}, [el('tr', {}, ['발생', '위치', '상태(주불 진화 시각)', '대응', '진화율·자원(뉴스)', '바람', '거리'].map(function (h, j) { return el('th', { class: j === 6 ? 'r' : '', text: h }); }))]),
       el('tbody', {}, LS.map(function (x) { var n = x.km != null && x.km <= NK;
         return el('tr', {}, [el('td', { text: (x.at || '').slice(5, 16).replace('-', '/') }), el('td', { html: (n ? '<b style="color:#D9534F">' : '<b>') + x.addr.replace(/^강원특별자치도 /, '') + '</b>' }),
-          el('td', { html: x.stc === '02' ? '<b style="color:#D9534F">' + x.st + '</b>' : '<b style="color:#2E8B57">' + x.st + '</b>' + (x.end ? '<br><small>' + String(x.end).slice(5, 16).replace('-', '/') + ' 완료</small>' : '') }), el('td', { text: STEP[x.step] || '–' }), el('td', { html: numsHtml(x) }), el('td', { html: x.wind ? '<b>' + dirName(x.wind.vec) + '풍 ' + fmt(x.wind.wsd, 1) + 'm/s</b><br><small>→ ' + dirName(x.wind.vec + 180) + '쪽으로</small>' : '–' }), el('td', { class: 'r', html: x.km == null ? '–' : '<b>' + fmt(x.km, 0) + 'km</b>' })]); }))]) : el('div', { class: 'empty', text: '오늘 강원에서 공개된 산불이 없습니다' }));
+          el('td', { html: x.stc === '02' ? '<b style="color:#D9534F">' + x.st + '</b>' : '<b style="color:#2E8B57">' + x.st + '</b>' + (x.end ? '<br><small>' + String(x.end).slice(5, 16).replace('-', '/') + '</small>' : '') }), el('td', { text: STEP[x.step] || '–' }), el('td', { html: numsHtml(x) }), el('td', { html: x.wind ? '<b>' + dirName(x.wind.vec) + '풍 ' + fmt(x.wind.wsd, 1) + 'm/s</b><br><small>→ ' + dirName(x.wind.vec + 180) + '쪽으로</small>' : '–' }), el('td', { class: 'r', html: x.km == null ? '–' : '<b>' + fmt(x.km, 0) + 'km</b>' })]); }))]) : el('div', { class: 'empty', text: '오늘 강원에서 공개된 산불이 없습니다' }));
     var A = LS.filter(function (x) { return x.stc === '02'; })[0] || LS[0];
     var NW = ((A || {}).news || {}).items || [], IMG = LS.filter(function (x) { return x.img; })[0];
     if (NW.length || IMG) {
