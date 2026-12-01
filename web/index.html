@@ -2601,7 +2601,7 @@ function startApp() {
     // 3) 추이: 아파트 거래량·평당가 / 음식점·숙박 개업 (발표 달 표시)
     var am = ams.slice(-18);
     panel('아파트 거래 · 동해시', '월별 · 굵은 점선 = 데이터센터 발표(' + AN.slice(0, 4) + '.' + AN.slice(4) + ')', lineChart(am.map(function (m) { return (m === AN ? '★' : '') + (+m.slice(4)) + '월'; }), [
-      { name: '평당가(만 원)', color: '#1B3A6B', values: am.map(function (m) { return AS[m].per ? Math.round(AS[m].per * 3.3058) : null; }), width: 3.5, labels: true },
+      { name: '평당가(만 원)', color: '#1B3A6B', values: am.map(function (m) { return AS[m].per ? Math.round(AS[m].per * 3.3058) : null; }), width: 3.5 },
       { name: '거래(건)×10', color: '#9AA7B8', values: am.map(function (m) { return AS[m].n * 10; }), width: 2.5, dash: '5 4' }], { fit: true, d: 0 }));
     var om = lm.slice(-18);
     panel('음식점·숙박 개업 · 동해시', '월별 · ★ = 발표 달 · 인허가(행안부)', lineChart(om.map(function (m) { return (m === AN ? '★' : '') + (+m.slice(4)) + '월'; }), [

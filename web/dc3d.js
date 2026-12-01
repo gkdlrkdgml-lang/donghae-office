@@ -64,7 +64,7 @@ export function mount(el) {
       vec3 c = mix(vec3(1.0,.62,.36), vec3(.98,.80,.62), smoothstep(-.02,.08,y));
       c = mix(c, vec3(.42,.55,.78), smoothstep(.08,.32,y)); c = mix(c, vec3(.12,.18,.36), smoothstep(.32,.8,y));
       float sun = pow(max(dot(normalize(p), normalize(vec3(-.55,.06,-.83))),0.), 400.);
-      gl_FragColor = vec4(c + vec3(1.,.85,.6)*sun*2., 1.); }` }));
+      gl_FragColor = vec4(c + vec3(1.,.85,.6)*sun*.8, 1.); }` }));
   scene.add(sky);
   scene.fog = new THREE.Fog('#F2C9A6', 2200, 5200);
 
@@ -178,9 +178,9 @@ export function mount(el) {
   function frame(now) {
     if (!alive || !el.isConnected) { alive = false; ro.disconnect(); renderer.dispose(); return; }
     const dt = Math.min(50, now - last) / 16.7; last = now; t += 0.0022 * dt;
-    const a = -0.35 + Math.sin(t) * 0.5, r = 760;
-    cam.position.set(Math.sin(a) * r + 40, 165 + Math.sin(t * 1.7) * 20, Math.cos(a) * r);
-    cam.lookAt(0, 60, -330);
+    const a = t * 0.9, r = 780;   // 건물(1단계 캠퍼스) 가운데를 한 바퀴씩 계속 돎
+    cam.position.set(Math.sin(a) * r - 20, 270 + Math.sin(t * 1.7) * 20, Math.cos(a) * r - 60);
+    cam.lookAt(-20, 25, -60);
     fans.forEach((f) => { f.rotation.y += .25 * dt; });
     leds.forEach((m, i) => { const k = .5 + .5 * Math.sin(now / 260 - i * .9); m.color.setRGB(.15 + .2 * k, .55 + .4 * k, 1); });
     beacon.color.setRGB(Math.sin(now / 400) > 0 ? 1 : .25, .1, .08);
