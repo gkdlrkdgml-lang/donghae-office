@@ -820,21 +820,17 @@ def fire_probe():
     import re
     import urllib.request as ur
     def g(url, data=None):
-        rq = ur.Request(url, data=data, headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://forestfire.nifos.go.kr/'})
+        h = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://forestfire.nifos.go.kr/sys/bff/selectBigFfdFctList.do', 'X-Requested-With': 'XMLHttpRequest'}
+        rq = ur.Request(url, data=data, headers=h)
         with ur.urlopen(rq, timeout=30) as r:
             return r.read().decode('utf-8', 'ignore')
     b = g('https://forestfire.nifos.go.kr/sys/bff/selectBigFfdFctList.do')
-    txt = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>', ' ', b)
-    i = b.find('검색결과')
-    print('[FZ] LEN', len(b))
-    print('[FZ] TBL', re.sub(r'\s+', ' ', b[i:i + 4000]))
-    for m in sorted(set(re.findall(r'(?:onclick|href)="([^"]{0,200})"', b)))[:60]:
-        print('[FZ] LINK', m)
-    for m in re.findall(r'function\s+(fn[A-Za-z]*|go[A-Za-z]*|view[A-Za-z]*|pop[A-Za-z]*)\s*\([^)]*\)\s*\{[\s\S]{0,500}', b)[:8]:
-        print('[FZ] FN', m)
-    for m in re.finditer(r'function\s+(\w+)\s*\([^)]*\)\s*\{([\s\S]{0,600})', b):
-        if 'url' in m.group(2) or 'location' in m.group(2) or 'img' in m.group(2).lower():
-            print('[FZ] FN2', m.group(1), re.sub(r'\s+', ' ', m.group(2))[:500])
+    for sc in re.findall(r'<script[^>]*>([\s\S]*?)</script>', b):
+        if '.do' in sc or 'ajax' in sc:
+            print('[FZ] SC', re.sub(r'\s+', ' ', sc)[:2500])
+    for js in sorted(set(re.findall(r'src="([^"]+\.js)[^"]*"', b))):
+        if 'bff' in js.lower() or 'big' in js.lower() or 'fct' in js.lower():
+            print('[FZ] JS', js)
 
 
 def main():
