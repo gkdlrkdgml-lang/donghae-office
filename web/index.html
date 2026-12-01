@@ -1561,6 +1561,13 @@ function startApp() {
     var act = LS.filter(function (x) { return x.stc === '02'; }), near = LS.filter(function (x) { return x.km != null && x.km <= NK; });
     function sg(x) { var m = (x.addr || '').split(' ')[1] || ''; return m.replace(/(시|군)$/, ''); }
     var bySg = {}; LS.forEach(function (x) { bySg[sg(x)] = (bySg[sg(x)] || 0) + 1; });
+    function numsHtml(x) {
+      var N = (x.news || {}).nums || {}, L2 = [['rate', '진화율 ', '%'], ['heli', '헬기 ', '대'], ['crew', '인력 ', '명'], ['evac', '대피 ', '명'], ['area', '영향구역 ', 'ha']]
+        .filter(function (k) { return N[k[0]]; }).map(function (k) { return '<b>' + k[1] + N[k[0]].v + k[2] + '</b>'; });
+      if (!L2.length) return x.stc === '02' ? '<small>기사에 숫자 없음</small>' : '–';
+      var any = N.rate || N.heli || N.crew || N.evac || N.area;
+      return L2.join(' · ') + '<br><small>' + any.src + ' ' + (any.at || '').slice(11) + '</small>';
+    }
     var top = near.filter(function (x) { return x.stc === '02'; })[0];
     var YR = F.year || [], gy = YR.filter(function (r) { return r.sido === '강원'; })[0];
     function dirName(v) { return ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(((v % 360) + 360) % 360 / 45) % 8]; }
@@ -1575,16 +1582,33 @@ function startApp() {
       { l: '산불 위기경보', sub: (W.lgdng_cd || '전국') + (W.frfr_wrnng_issu_dtm ? ' · ' + W.frfr_wrnng_issu_dtm.slice(0, 10) + ' 발령' : ''), ic: 'warn', col: '#1B3A6B', bg: '#E8EEF7', v: W.frfr_wrnng_step_cd || '–', u: '', chips: [['관심 → 주의 → 경계 → 심각', '']] }
     ]);
     var pl = panel('산불 목록 · 가까운 순', '강원 18개 시·군 · 오늘 산림청 공개 목록 · 동해 ' + NK + 'km 안은 빨간 글씨', LS.length ? el('table', { class: 'dt big' }, [
-      el('thead', {}, [el('tr', {}, ['발생', '위치', '상태', '대응', '바람', '거리'].map(function (h, j) { return el('th', { class: j === 5 ? 'r' : '', text: h }); }))]),
+      el('thead', {}, [el('tr', {}, ['발생', '위치', '상태', '대응', '진화율·자원(뉴스)', '바람', '거리'].map(function (h, j) { return el('th', { class: j === 6 ? 'r' : '', text: h }); }))]),
       el('tbody', {}, LS.map(function (x) { var n = x.km != null && x.km <= NK;
         return el('tr', {}, [el('td', { text: (x.at || '').slice(5, 16).replace('-', '/') }), el('td', { html: (n ? '<b style="color:#D9534F">' : '<b>') + x.addr.replace(/^강원특별자치도 /, '') + '</b>' }),
-          el('td', { html: x.stc === '02' ? '<b style="color:#D9534F">' + x.st + '</b>' : x.st }), el('td', { text: STEP[x.step] || '–' }), el('td', { html: x.wind ? '<b>' + dirName(x.wind.vec) + '풍 ' + fmt(x.wind.wsd, 1) + 'm/s</b><br><small>→ ' + dirName(x.wind.vec + 180) + '쪽으로</small>' : '–' }), el('td', { class: 'r', html: x.km == null ? '–' : '<b>' + fmt(x.km, 0) + 'km</b>' })]); }))]) : el('div', { class: 'empty', text: '오늘 강원에서 공개된 산불이 없습니다' }));
-    pl.style.gridRow = '3 / span 2';
+          el('td', { html: x.stc === '02' ? '<b style="color:#D9534F">' + x.st + '</b>' : x.st }), el('td', { text: STEP[x.step] || '–' }), el('td', { html: numsHtml(x) }), el('td', { html: x.wind ? '<b>' + dirName(x.wind.vec) + '풍 ' + fmt(x.wind.wsd, 1) + 'm/s</b><br><small>→ ' + dirName(x.wind.vec + 180) + '쪽으로</small>' : '–' }), el('td', { class: 'r', html: x.km == null ? '–' : '<b>' + fmt(x.km, 0) + 'km</b>' })]); }))]) : el('div', { class: 'empty', text: '오늘 강원에서 공개된 산불이 없습니다' }));
+    var A = LS.filter(function (x) { return x.stc === '02'; })[0] || LS[0];
+    var NW = ((A || {}).news || {}).items || [], IMG = LS.filter(function (x) { return x.img; })[0];
+    if (NW.length || IMG) {
+      var pn = panel('관련 뉴스 · ' + (A ? A.addr.replace(/^강원특별자치도 /, '').split(' ').slice(0, 2).join(' ') + ' 산불' : ''), 'YTN·MBC강원영동·강원일보·강원도민일보 · 최신순 · 누르면 기사', NW.length ? el('table', { class: 'dt' }, [
+        el('tbody', {}, NW.map(function (a3) { return el('tr', { style: 'cursor:pointer', onclick: function () { window.open(a3.url, '_blank', 'noopener'); } }, [
+          el('td', { style: 'white-space:nowrap', text: (a3.at || '').slice(5, 16).replace('-', '/') }), el('td', { style: 'white-space:nowrap', html: '<b>' + a3.src + '</b>' }), el('td', { text: a3.t })]); }))]) : el('div', { class: 'empty', text: '관련 기사가 아직 없습니다' }));
+      pn.style.gridColumn = '1'; pn.style.gridRow = '4';
+    } else pl.style.gridRow = '3 / span 2';
     var mb = el('div', { class: 'tmap' });
     var msw = el('div', { class: 'chips', style: 'flex-wrap:nowrap;gap:6px;margin-bottom:6px' }, [['위성', true], ['일반', false]].map(function (m) {
       return el('button', { type: 'button', class: 'chip', style: 'cursor:pointer;border:0;font-weight:800' + (m[1] === fireSat ? ';background:#1B3A6B;color:#fff' : ''), text: m[0] + ' 지도', onclick: function () { fireSat = m[1]; render(); } }); }));
     var pm = panel('산불 지도 · 바람·예상 확산', '빨간 점선 = 영향 반경 1km · 파란 화살표 = 바람 · 노랑→주황→빨강 = 1·2·3시간 예상 확산(바람 기준 단순 예측, 실제와 다를 수 있음)', [msw, mb]);
-    pm.style.gridColumn = '2'; pm.style.gridRow = '3 / span 2';
+    pm.style.gridColumn = '2'; pm.style.gridRow = IMG ? '3' : '3 / span 2';
+    if (IMG) {
+      var im = el('img', { alt: IMG.img_nm || '산불확산예측도', style: 'width:100%;height:100%;object-fit:contain;cursor:zoom-in;background:#fff' });
+      var pi = panel('산불확산예측도 · 국립산림과학원', (IMG.img_nm || '') + ' · 누르면 원본 크기', [im]);
+      pi.style.gridColumn = '2'; pi.style.gridRow = '4';
+      try {
+        window.DHAuth.client.storage.from('dash').download(IMG.img + '?t=' + encodeURIComponent(IMG.img_src)).then(function (r) {
+          if (r.error) throw r.error; var u = URL.createObjectURL(r.data); im.src = u; im.onclick = function () { window.open(u, '_blank'); };
+        }).catch(function () { pi.appendChild(el('div', { class: 'empty', text: '그림을 불러오지 못했습니다' })); });
+      } catch (e) { pi.appendChild(el('div', { class: 'empty', text: '그림을 불러오지 못했습니다' })); }
+    }
     setTimeout(function () {
       if (!window.L || !window.L.map) { mb.appendChild(el('div', { class: 'empty', text: '지도를 불러오지 못했습니다' })); return; }
       var map = window.L.map(mb, { zoomControl: false }).setView([37.75, 128.3], 8);

@@ -137,6 +137,8 @@ def news(x):
             pd = ''
         if pd and pd[:10] < (x['at'] or '')[:10]:
             continue   # 발생 전 기사(지난 산불)는 뺌
+        if not re.search(r'산불|불길|진화|대피|헬기', t) or not re.search(re.sub(r'(시|군)$', '', parts[0]) if parts else '산불', t):
+            continue   # 이 산불과 상관없는 기사 뺌
         items.append({'t': t, 'src': src, 'at': pd, 'url': it.findtext('link') or ''})
     items.sort(key=lambda a: a['at'], reverse=True)
     nums = {}
