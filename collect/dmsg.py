@@ -26,6 +26,9 @@ def _rows(region, extra=''):
         d = json.loads(r.read().decode('utf-8', 'ignore'))
     if isinstance(d, dict) and d.get('error'):
         raise RuntimeError('중계 오류 %s' % d['error'])
+    h = (d or {}).get('header') or {}
+    if h.get('resultCode') not in (None, '00', '0'):
+        raise RuntimeError('재난안전데이터 %s %s' % (h.get('resultCode'), h.get('errorMsg') or h.get('resultMsg')))
     arr = d.get('body') if isinstance(d, dict) and isinstance(d.get('body'), list) else (((d.get('response') or {}).get('body') or {}).get('items') or {}).get('item') or d.get('items') or []
     out = []
     for x in arr:

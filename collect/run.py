@@ -862,6 +862,13 @@ def main():
         ok(state, 'fire', '강원 %d건 · 인근 %d건' % (len(fd['list']), len([x for x in fd['list'] if x['km'] is not None and x['km'] <= fd['near_km']])))
     except Exception as e:  # noqa: BLE001
         fail(state, 'fire', e)
+    try:   # 강원 재난문자(최근 48시간)
+        import dmsg
+        dm = dmsg.fetch(); dm['at'] = now().strftime('%Y-%m-%d %H:%M')
+        state.setdefault('life', {})['dmsg'] = dm; state['dm_sig'] = dmsg.sig(dm)
+        ok(state, 'dmsg', '최근 48시간 %d건' % len(dm['list']))
+    except Exception as e:  # noqa: BLE001
+        fail(state, 'dmsg', e)
     # 매일 아침 소식: 하루 첫 정상 수집(05시 이후)에서, 어제 소식 이후 「기간·값이 바뀐」 자료만 모아 /tmp/digest.json 에 둠(health.py가 이슈 댓글로 알림)
     try:
         dg = state.setdefault('digest', {})

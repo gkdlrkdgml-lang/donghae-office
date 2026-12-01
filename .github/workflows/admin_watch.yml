@@ -18,6 +18,7 @@ jobs:
       - name: 바뀐 입력이 있으면 화면 반영 실행
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SAFETY_DATA_KEY: ${{ secrets.SAFETY_DATA_KEY }}
           GH_TOKEN: ${{ github.token }}
         run: |
           # 수집 감시: 예약 실행이 밀려 정상 수집이 8시간 넘게 없으면 바로 다시 돌림
@@ -39,6 +40,9 @@ jobs:
           fs=$(cd collect && python3 fire.py --sig 2>/dev/null || echo "")
           os=$(python3 -c "import json;print(json.load(open('web/data/state.json')).get('fire_sig',''))" 2>/dev/null || echo "")
           if [ -n "$fs" ] && [ "$fs" != "$os" ]; then echo "산불 정보 바뀜 $os → $fs"; r=changed; fi
+          ds=$(cd collect && python3 dmsg.py --sig 2>/dev/null || echo "")
+          od=$(python3 -c "import json;print(json.load(open('web/data/state.json')).get('dm_sig',''))" 2>/dev/null || echo "")
+          if [ -n "$ds" ] && [ "$ds" != "$od" ]; then echo "재난문자 바뀜"; r=changed; fi
           echo "확인 결과: $r"
           [ "$r" = "changed" ] || exit 0
           busy=$(gh run list -w collect.yml --json status -q '[.[] | select(.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending")] | length')
