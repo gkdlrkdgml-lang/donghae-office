@@ -2595,7 +2595,7 @@ function startApp() {
     pic.onclick = function () { window.open('img/dc_birdseye.png', '_blank'); };
     stage.appendChild(pic);
     stage.appendChild(el('div', { style: 'position:absolute;right:14px;top:14px;z-index:3;font-size:11px;color:#fff;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:6px', text: '조감도(동해시 제공)' }));
-    stage.appendChild(el('div', { style: 'position:absolute;left:10px;bottom:10px;z-index:2;font-size:12px;color:#33404F;background:rgba(255,255,255,.88);padding:4px 8px;border-radius:8px', text: '조감도를 본뜬 3D 모형 · 실제 설계와 다름 · 1단계 1.2GW 2026.11.28 착공' }));
+    stage.appendChild(el('div', { style: 'position:absolute;left:10px;bottom:10px;z-index:2;font-size:12px;color:#33404F;background:rgba(255,255,255,.88);padding:4px 8px;border-radius:8px', text: '조감도를 본뜬 3D 모형 · 실제 설계와 다름 · 2026.11.28 착공식(1단계 1.2GW 중 첫 100MW동)' }));
     setTimeout(function () { import('./dc3d.js').then(function (m) { if (stage.isConnected) m.mount(stage); }).catch(function () { stage.appendChild(el('div', { class: 'empty', text: '3D를 불러오지 못했습니다' })); }); }, 0);
     panel('3D 모형 · AI 데이터센터 캠퍼스', C.site + ' · 조감도 기준 · 천천히 움직임', stage).style.gridRow = 'span 2';
     // 3) 추이: 아파트 거래량·평당가 / 음식점·숙박 개업 (발표 달 표시)
