@@ -820,15 +820,23 @@ def fire_probe():
     import urllib.parse as up
     import urllib.request as ur
     k = up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
-    for svc in ['ArchPmsHubService/getApBasisOulnInfo', 'ArchPmsService_v2/getApBasisOulnInfo', 'ArchPmsHubService/getApStcnsInfo']:
-        for prm in [{'sigunguCd': '51170'}, {'sigunguCd': '51170', 'bjdongCd': '10600'}]:
-            q = dict(prm, serviceKey=k, numOfRows='3', pageNo='1', _type='json')
-            try:
-                with ur.urlopen(ur.Request('https://apis.data.go.kr/1613000/%s?%s' % (svc, up.urlencode(q)), headers={'User-Agent': 'Mozilla/5.0'}), timeout=40) as r:
-                    t = r.read().decode('utf-8', 'ignore')
-                print('[BH]', svc, prm, t[:700].replace(chr(10), ' '))
-            except Exception as e:
-                print('[BH]', svc, prm, 'ERR', e)
+    def call(bj, n=100, pg=1):
+        q = {'serviceKey': k, 'sigunguCd': '51170', 'bjdongCd': bj, 'numOfRows': str(n), 'pageNo': str(pg), '_type': 'json'}
+        with ur.urlopen(ur.Request('https://apis.data.go.kr/1613000/ArchPmsHubService/getApBasisOulnInfo?' + up.urlencode(q), headers={'User-Agent': 'Mozilla/5.0'}), timeout=40) as r:
+            j = json.loads(r.read().decode('utf-8', 'ignore'))
+        bd = (j.get('response') or {}).get('body') or {}
+        it = (bd.get('items') or {}).get('item') or []
+        return int(bd.get('totalCount') or 0), it if isinstance(it, list) else [it]
+    keys = None
+    for bj in ['%05d' % c for c in range(10100, 13100, 100)]:
+        try:
+            tot, it = call(bj, 1)
+            if tot:
+                print('[BJ]', bj, tot, it[0].get('platPlc'))
+                keys = keys or sorted(it[0].keys())
+        except Exception as e:
+            print('[BJ]', bj, 'ERR', e)
+    print('[BJ] KEYS', keys)
 
 
 def main():
