@@ -153,8 +153,15 @@ def rss(q):
     import email.utils
     import xml.etree.ElementTree as ET
     rq = urllib.request.Request('https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko' % urllib.parse.quote(q), headers={'User-Agent': 'Mozilla/5.0'})
-    with urllib.request.urlopen(rq, timeout=30) as r:
-        root = ET.fromstring(r.read())
+    for k in range(4):   # 구글이 잠깐 막으면(429) 쉬었다 다시
+        try:
+            with urllib.request.urlopen(rq, timeout=30) as r:
+                root = ET.fromstring(r.read())
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or k == 3:
+                raise
+            __import__('time').sleep(30 * (k + 1))
     out = []
     for it in root.iter('item'):
         t = (it.findtext('title') or '').strip()
@@ -175,6 +182,7 @@ def dc_news(old, since):
     have = {a['t'] for a in old}
     new = []
     for q in ('동해 데이터센터 ' + SITES, '동해 AI 데이터센터'):
+        __import__('time').sleep(3)
         for a in rss(q):
             if a['t'] in have or (a['at'] and a['at'][:10] < since) or not re.search(r'데이터\s?센터', a['t']) or '동해' not in a['t'] + a['src']:
                 continue

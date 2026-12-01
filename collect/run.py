@@ -894,11 +894,17 @@ def main():
         ok(state, 'fire', '강원 %d건 · 인근 %d건' % (len(fd['list']), len([x for x in fd['list'] if x['km'] is not None and x['km'] <= fd['near_km']])))
     except Exception as e:  # noqa: BLE001
         fail(state, 'fire', e)
-    try:   # AI 데이터센터 기사 누적(발표일 이후, 지운 적 없는 기사는 그대로 둠)
+    try:   # AI 데이터센터 기사 누적(발표일 이후, 지운 적 없는 기사는 그대로 둠) — 1시간에 한 번
         import fire
+        if ((state['status'].get('dcnews') or {}).get('ok') and (state.get('life') or {}).get('dcnews')
+                and (state.get('dcnews_at') or '') > (now() - __import__('datetime').timedelta(hours=1)).strftime('%Y-%m-%d %H:%M')):
+            raise StopIteration
+        state['dcnews_at'] = now().strftime('%Y-%m-%d %H:%M')
         dn = fire.dc_news((state.get('life') or {}).get('dcnews') or [], '2026-06-29')
         state.setdefault('life', {})['dcnews'] = dn
         ok(state, 'dcnews', '기사 %d건' % len(dn))
+    except StopIteration:
+        pass
     except Exception as e:  # noqa: BLE001
         fail(state, 'dcnews', e)
     # 매일 아침 소식: 하루 첫 정상 수집(05시 이후)에서, 어제 소식 이후 「기간·값이 바뀐」 자료만 모아 /tmp/digest.json 에 둠(health.py가 이슈 댓글로 알림)
