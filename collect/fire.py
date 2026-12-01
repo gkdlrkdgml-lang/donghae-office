@@ -148,17 +148,14 @@ NUMS = [('rate', r'진화율\s*(?:은|이|도)?\s*(\d{1,3}(?:\.\d)?)\s*%'), ('he
         ('equip', r'장비\s*([\d,]+)\s*대'), ('evac', r'([\d,]+)\s*명[^\d.]{0,6}대피|대피[^\d.]{0,8}([\d,]+)\s*명'), ('area', r'영향구역\s*(?:은|이)?\s*(?:약\s*)?([\d.,]+)\s*ha')]
 
 
-def news(x):
-    """진화 중 산불 관련 최신 기사(제목·언론사·시각)와 제목 속 숫자(진화율·헬기·인력·대피·영향구역)."""
+def rss(q):
+    """구글 뉴스 검색 RSS → [{t, src, at, url}] (제목 끝 「 - 언론사」 뺌)."""
     import email.utils
-    import re
     import xml.etree.ElementTree as ET
-    parts = x['addr'].replace('강원특별자치도 ', '').split()
-    q = '%s 산불 %s' % (re.sub(r'(시|군)$', '', parts[0]) if parts else '', SITES)   # 기사 제목은 보통 「강릉 산불」처럼 시·군 이름만 씀
     rq = urllib.request.Request('https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko' % urllib.parse.quote(q), headers={'User-Agent': 'Mozilla/5.0'})
     with urllib.request.urlopen(rq, timeout=30) as r:
         root = ET.fromstring(r.read())
-    items = []
+    out = []
     for it in root.iter('item'):
         t = (it.findtext('title') or '').strip()
         src = (it.findtext('source') or '').strip()
@@ -168,11 +165,32 @@ def news(x):
             pd = email.utils.parsedate_to_datetime(it.findtext('pubDate')).astimezone().strftime('%Y-%m-%d %H:%M')
         except Exception:  # noqa: BLE001
             pd = ''
-        if pd and pd[:10] < (x['at'] or '')[:10]:
-            continue   # 발생 전 기사(지난 산불)는 뺌
-        if not re.search(r'산불|불길|진화|대피|헬기', t) or not re.search(re.sub(r'(시|군)$', '', parts[0]) if parts else '산불', t):
-            continue   # 이 산불과 상관없는 기사 뺌
-        items.append({'t': t, 'src': src, 'at': pd, 'url': it.findtext('link') or ''})
+        out.append({'t': t, 'src': src, 'at': pd, 'url': it.findtext('link') or ''})
+    return out
+
+
+def dc_news(old, since):
+    """동해 AI 데이터센터 기사 누적(YTN·MBC강원영동·강원일보·강원도민일보 등). 지난 기사는 지우지 않고 제목으로 겹침 제거."""
+    import re
+    have = {a['t'] for a in old}
+    new = []
+    for q in ('동해 데이터센터 ' + SITES, '동해 AI 데이터센터'):
+        for a in rss(q):
+            if a['t'] in have or (a['at'] and a['at'][:10] < since) or not re.search(r'데이터\s?센터', a['t']) or '동해' not in a['t'] + a['src']:
+                continue
+            have.add(a['t'])
+            new.append(a)
+    return sorted(old + new, key=lambda a: a['at'], reverse=True)
+
+
+def news(x):
+    """진화 중 산불 관련 최신 기사(제목·언론사·시각)와 제목 속 숫자(진화율·헬기·인력·대피·영향구역)."""
+    import re
+    parts = x['addr'].replace('강원특별자치도 ', '').split()
+    city0 = re.sub(r'(시|군)$', '', parts[0]) if parts else ''
+    items = [a for a in rss('%s 산불 %s' % (city0, SITES))   # 기사 제목은 보통 「강릉 산불」처럼 시·군 이름만 씀
+             if not (a['at'] and a['at'][:10] < (x['at'] or '')[:10])   # 발생 전 기사(지난 산불)는 뺌
+             and re.search(r'산불|불길|진화|대피|헬기', a['t']) and re.search(city0 or '산불', a['t'])]   # 이 산불과 상관없는 기사 뺌
     items.sort(key=lambda a: a['at'], reverse=True)
     city = re.sub(r'(시|군)$', '', parts[0]) if parts else '산불'
     for a in items[:4]:   # 최신 기사 4개는 본문까지(가용 현황은 보통 본문에 있음)
