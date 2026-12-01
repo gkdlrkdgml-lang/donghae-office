@@ -828,9 +828,8 @@ def fire_probe():
     for sc in re.findall(r'<script[^>]*>([\s\S]*?)</script>', b):
         if '.do' in sc or 'ajax' in sc:
             print('[FZ] SC', re.sub(r'\s+', ' ', sc)[:2500])
-    for js in sorted(set(re.findall(r'src="([^"]+\.js)[^"]*"', b))):
-        if 'bff' in js.lower() or 'big' in js.lower() or 'fct' in js.lower():
-            print('[FZ] JS', js)
+    j = g('https://forestfire.nifos.go.kr/js/sys/bff/bigFfdFctList.js')
+    print('[FZ] JSRC', re.sub(r'\s+', ' ', j)[:6000])
 
 
 def main():
