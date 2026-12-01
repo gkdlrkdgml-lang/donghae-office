@@ -817,26 +817,18 @@ def tasis_probe():
 
 
 def fire_probe():
-    import urllib.parse as up
+    import base64
     import urllib.request as ur
-    k = up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
-    def call(bj, n=100, pg=1):
-        q = {'serviceKey': k, 'sigunguCd': '51170', 'bjdongCd': bj, 'numOfRows': str(n), 'pageNo': str(pg), '_type': 'json'}
-        with ur.urlopen(ur.Request('https://apis.data.go.kr/1613000/ArchPmsHubService/getApBasisOulnInfo?' + up.urlencode(q), headers={'User-Agent': 'Mozilla/5.0'}), timeout=40) as r:
-            j = json.loads(r.read().decode('utf-8', 'ignore'))
-        bd = (j.get('response') or {}).get('body') or {}
-        it = (bd.get('items') or {}).get('item') or []
-        return int(bd.get('totalCount') or 0), it if isinstance(it, list) else [it]
-    keys = None
-    for bj in ['%05d' % c for c in range(10100, 13100, 100)]:
+    for i, u in enumerate(['https://menu.mtn.co.kr/upload/article/2026/10/02/2026100211182992684_00_480.png']):
         try:
-            tot, it = call(bj, 1)
-            if tot:
-                print('[BJ]', bj, tot, it[0].get('platPlc'))
-                keys = keys or sorted(it[0].keys())
-        except Exception as e:
-            print('[BJ]', bj, 'ERR', e)
-    print('[BJ] KEYS', keys)
+            with ur.urlopen(ur.Request(u, headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://news.mtn.co.kr/'}), timeout=40) as r:
+                b = r.read()
+            print('[IM]', i, len(b))
+            e = base64.b64encode(b).decode()
+            for j in range(0, len(e), 3000):
+                print('[IC]%d %05d %s' % (i, j // 3000, e[j:j + 3000]))
+        except Exception as ex:
+            print('[IM]', i, 'ERR', ex)
 
 
 def main():
