@@ -115,6 +115,36 @@ def image(src):
 SITES = '(site:ytn.co.kr OR site:mbceg.co.kr OR site:kwnews.co.kr OR site:kado.net)'   # YTN·MBC강원영동·강원일보·강원도민일보
 
 
+def _decode(link):
+    """구글 뉴스 링크 → 언론사 원문 주소."""
+    import re
+    aid = link.split('/articles/')[1].split('?')[0]
+    rq = urllib.request.Request('https://news.google.com/rss/articles/' + aid, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(rq, timeout=30) as r:
+        pg = r.read().decode('utf-8', 'ignore')
+    sg = re.search(r'data-n-a-sg="([^"]+)"', pg).group(1)
+    ts = re.search(r'data-n-a-ts="([^"]+)"', pg).group(1)
+    req = [[['Fbv4je', json.dumps(['garturlreq', [['X', 'X', ['X', 'X'], None, None, 1, 1, 'US:en', None, 1, None, None, None, None, None, 0, 1], 'X', 'X', 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0], aid, int(ts), sg]), None, 'generic']]]
+    rq = urllib.request.Request('https://news.google.com/_/DotsSplashUi/data/batchexecute', urllib.parse.urlencode({'f.req': json.dumps(req)}).encode(),
+                                headers={'User-Agent': 'Mozilla/5.0', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'})
+    with urllib.request.urlopen(rq, timeout=30) as r:
+        out = r.read().decode('utf-8', 'ignore')
+    return json.loads(json.loads(out.split('\n\n')[1])[0][2])[1]
+
+
+def _body(url):
+    import re
+    rq = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(rq, timeout=30) as r:
+        h = r.read().decode('utf-8', 'ignore')
+    t = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>', ' ', h)
+    return re.sub(r'\s+', ' ', t)
+
+
+NUMS = [('rate', r'진화율\s*(?:은|이|도)?\s*(\d{1,3}(?:\.\d)?)\s*%'), ('heli', r'헬기\s*([\d,]+)\s*대'), ('crew', r'(?:인력|진화대원|대원)\s*([\d,]+)\s*명'),
+        ('equip', r'장비\s*([\d,]+)\s*대'), ('evac', r'([\d,]+)\s*명[^\d.]{0,6}대피|대피[^\d.]{0,8}([\d,]+)\s*명'), ('area', r'영향구역\s*(?:은|이)?\s*(?:약\s*)?([\d.,]+)\s*ha')]
+
+
 def news(x):
     """진화 중 산불 관련 최신 기사(제목·언론사·시각)와 제목 속 숫자(진화율·헬기·인력·대피·영향구역)."""
     import email.utils
@@ -141,15 +171,27 @@ def news(x):
             continue   # 이 산불과 상관없는 기사 뺌
         items.append({'t': t, 'src': src, 'at': pd, 'url': it.findtext('link') or ''})
     items.sort(key=lambda a: a['at'], reverse=True)
+    city = re.sub(r'(시|군)$', '', parts[0]) if parts else '산불'
+    for a in items[:4]:   # 최신 기사 4개는 본문까지(가용 현황은 보통 본문에 있음)
+        try:
+            a['real'] = _decode(a['url'])
+            txt = _body(a['real'])
+            a['body'] = ' '.join(sn for sn in re.split(r'(?<=[.다])\s', txt) if (city in sn or '산불' in sn) and re.search(r'진화|헬기|인력|장비|대피|영향구역', sn))[:3000]
+            __import__('time').sleep(1)
+        except Exception:  # noqa: BLE001
+            a['body'] = ''
     nums = {}
-    for a in items:   # 최신 기사부터, 항목마다 처음 나온 숫자
-        for k, pat in [('rate', r'진화율\s*(\d{1,3})\s*%'), ('heli', r'헬기\s*([\d,]+)\s*대'), ('crew', r'(?:인력|진화대원|대원)\s*([\d,]+)\s*명'),
-                       ('evac', r'([\d,]+)\s*명[^\d]{0,6}대피|대피[^\d]{0,6}([\d,]+)\s*명'), ('area', r'영향구역\s*([\d.,]+)\s*ha')]:
+    for a in items:   # 최신 기사부터, 항목마다 처음 나온 숫자(제목 → 본문)
+        for k, pat in NUMS:
             if k in nums:
                 continue
-            m = re.search(pat, a['t'])
+            m = re.search(pat, a['t']) or re.search(pat, a.get('body') or '')
             if m:
                 nums[k] = {'v': next(g for g in m.groups() if g), 'src': a['src'], 'at': a['at']}
+    for a in items:
+        a.pop('body', None)
+        if a.get('real'):
+            a['url'] = a.pop('real')
     return {'items': items[:6], 'nums': nums}
 
 

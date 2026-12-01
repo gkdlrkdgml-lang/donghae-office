@@ -817,32 +817,14 @@ def tasis_probe():
 
 
 def fire_probe():
-    import re
-    import urllib.parse as up
-    import urllib.request as ur
-    def g(url, data=None, h=None):
-        hh = {'User-Agent': 'Mozilla/5.0'}
-        hh.update(h or {})
-        with ur.urlopen(ur.Request(url, data=data, headers=hh), timeout=30) as r:
-            return r.read().decode('utf-8', 'ignore')
-    t = g('https://news.google.com/rss/search?q=' + up.quote('강릉 산불 (site:ytn.co.kr OR site:mbceg.co.kr OR site:kwnews.co.kr OR site:kado.net)') + '&hl=ko&gl=KR&ceid=KR:ko')
-    links = re.findall(r'<link>(https://news.google.com/rss/articles/[^<]+)</link>', t)[:3]
-    for link in links:
-        try:
-            aid = link.split('/articles/')[1].split('?')[0]
-            pg = g('https://news.google.com/rss/articles/' + aid)
-            sg = re.search(r'data-n-a-sg="([^"]+)"', pg).group(1); ts = re.search(r'data-n-a-ts="([^"]+)"', pg).group(1)
-            req = [[["Fbv4je", json.dumps(["garturlreq", [["X", "X", ["X", "X"], None, None, 1, 1, "US:en", None, 1, None, None, None, None, None, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0], aid, int(ts), sg]), None, "generic"]]]
-            out = g('https://news.google.com/_/DotsSplashUi/data/batchexecute', up.urlencode({'f.req': json.dumps(req)}).encode(), {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'})
-            url = json.loads(json.loads(out.split('\n\n')[1])[0][2])[1]
-            body = g(url)
-            txt = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>', ' ', body); txt = re.sub(r'\s+', ' ', txt)
-            hit = [m.group(0) for m in re.finditer(r'.{0,40}(진화율|헬기|인력|장비|진화대|영향구역).{0,60}', txt)][:6]
-            print('[FQ] URL', url)
-            for h in hit:
-                print('[FQ]   ', h)
-        except Exception as e:
-            print('[FQ] ERR', e)
+    import fire
+    d = fire.fetch()
+    for x in d['list']:
+        if x['stc'] == '02':
+            n = fire.news(x)
+            print('[FT] NUMS', json.dumps(n['nums'], ensure_ascii=False))
+            for a in n['items']:
+                print('[FT] NEWS', a['at'], a['src'], a['t'], a['url'][:80])
 
 
 def main():
