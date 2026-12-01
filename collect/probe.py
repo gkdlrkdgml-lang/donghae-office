@@ -819,26 +819,22 @@ def tasis_probe():
 def fire_probe():
     import re
     import urllib.request as ur
-    def g(path, data=None):
-        rq = ur.Request('https://fd.forest.go.kr' + path, data=data, headers={'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest', 'Referer': 'https://fd.forest.go.kr/ffas/'})
+    def g(url, data=None):
+        rq = ur.Request(url, data=data, headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://forestfire.nifos.go.kr/'})
         with ur.urlopen(rq, timeout=30) as r:
             return r.read().decode('utf-8', 'ignore')
-    for page in ['/ffas/', '/ffas/pubConn/movePage/sub2.do', '/ffas/pubConn/movePage/sub3.do', '/ffas/pubConn/movePage/sub5.do']:
-        try:
-            b = g(page)
-            txt = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>', ' ', b)
-            txt = re.sub(r'<[^>]+>', ' ', txt); txt = re.sub(r'\s+', ' ', txt)
-            i = txt.find('가용')
-            print('[FY] PAGE', page, '가용' in txt, txt[max(0, i - 300):i + 600] if i >= 0 else txt[:300])
-            for js in sorted(set(re.findall(r'src="(/ffas/js/publicConnect/[^"]+)"', b))):
-                jb = g(js.split('?')[0])
-                if '가용' in jb or 'hlcp' in jb.lower() or 'avail' in jb.lower():
-                    for m in re.finditer(r"url\s*:\s*[^,]+", jb):
-                        print('[FY]   JS', js.split('/')[-1], m.group(0)[:160])
-                    j = jb.find('가용')
-                    print('[FY]   CTX', js.split('/')[-1], jb[max(0, j - 400):j + 400].replace(chr(10), ' ') if j >= 0 else '')
-        except Exception as e:
-            print('[FY] ERR', page, e)
+    b = g('https://forestfire.nifos.go.kr/sys/bff/selectBigFfdFctList.do')
+    txt = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>', ' ', b)
+    i = b.find('검색결과')
+    print('[FZ] LEN', len(b))
+    print('[FZ] TBL', re.sub(r'\s+', ' ', b[i:i + 4000]))
+    for m in sorted(set(re.findall(r'(?:onclick|href)="([^"]{0,200})"', b)))[:60]:
+        print('[FZ] LINK', m)
+    for m in re.findall(r'function\s+(fn[A-Za-z]*|go[A-Za-z]*|view[A-Za-z]*|pop[A-Za-z]*)\s*\([^)]*\)\s*\{[\s\S]{0,500}', b)[:8]:
+        print('[FZ] FN', m)
+    for m in re.finditer(r'function\s+(\w+)\s*\([^)]*\)\s*\{([\s\S]{0,600})', b):
+        if 'url' in m.group(2) or 'location' in m.group(2) or 'img' in m.group(2).lower():
+            print('[FZ] FN2', m.group(1), re.sub(r'\s+', ' ', m.group(2))[:500])
 
 
 def main():
