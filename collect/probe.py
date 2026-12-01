@@ -831,7 +831,7 @@ def fire_probe():
     j = g('https://forestfire.nifos.go.kr/js/sys/bff/bigFfdFctList.js')
     print('[FZ] JSRC', re.sub(r'\s+', ' ', j)[:6000])
     import urllib.parse as up
-    q = up.quote('강릉 산불 (site:ytn.co.kr OR site:mbceg.co.kr)')
+    q = up.quote('강릉 산불 (site:ytn.co.kr OR site:mbceg.co.kr OR site:kwnews.co.kr OR site:kado.net)')
     t = g('https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko' % q)
     print('[FZ] NEWS', len(t), re.sub(r'\s+', ' ', t)[:2500])
 
