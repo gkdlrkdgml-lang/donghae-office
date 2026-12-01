@@ -858,6 +858,24 @@ def main():
     try:   # 산림청 산불 정보(키 없음, 몇 초) — 관리자 반영·정상 수집 때마다
         import fire
         fd = fire.add_wind(fire.fetch()); fd['at'] = now().strftime('%Y-%m-%d %H:%M')
+        prev = {x['id']: x for x in ((state.get('life') or {}).get('fire') or {}).get('list') or []}
+        for x in fd['list']:
+            if x.get('img_src'):   # 확산예측도: 새로 올라온 그림만 받아 비공개 저장소에 둠
+                p0 = prev.get(x['id']) or {}
+                if p0.get('img_src') == x['img_src'] and p0.get('img'):
+                    x['img'] = p0['img']
+                else:
+                    try:
+                        import store
+                        key = 'data/fire/%s_%s.png' % (x['id'], x['img_src'].rsplit('_', 1)[-1].split('.')[0])
+                        store.put(key, fire.image(x['img_src']), 'image/png'); x['img'] = key
+                    except Exception as e:  # noqa: BLE001
+                        log('확산예측도 받기 실패 %s' % e)
+            if x['stc'] == '02':
+                try:
+                    x['news'] = fire.news(x)
+                except Exception as e:  # noqa: BLE001
+                    log('산불 뉴스 실패 %s' % e)
         state.setdefault('life', {})['fire'] = fd; state['life'].pop('dmsg', None); state['status'].pop('dmsg', None); state['fire_sig'] = fire.sig(fd)
         ok(state, 'fire', '강원 %d건 · 인근 %d건' % (len(fd['list']), len([x for x in fd['list'] if x['km'] is not None and x['km'] <= fd['near_km']])))
     except Exception as e:  # noqa: BLE001

@@ -817,35 +817,18 @@ def tasis_probe():
 
 
 def fire_probe():
-    import re
-    import datetime as dt
-    import urllib.request as ur
-    def g(url, data=None, ct=None):
-        h = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://fd.forest.go.kr/ffas/pubConn/movePage/sub1.do', 'X-Requested-With': 'XMLHttpRequest'}
-        if ct:
-            h['Content-Type'] = ct
-        with ur.urlopen(ur.Request(url, data=data, headers=h), timeout=30) as r:
-            return r.read()
-    td = dt.date.today().strftime('%Y%m%d')
-    for prm in [{'startDtm': td, 'endDtm': td}, {'startDtm': td, 'endDtm': td, 'issuCode': '', 'prgrsCode': '', 'sidoCode': '', 'sigunguCode': ''}]:
-        body = json.dumps({'param': prm, 'pager': {'currentPage': 1, 'perPage': 10, 'pageSize': 10}}).encode()
-        try:
-            t = g('https://fd.forest.go.kr/ffas/pubConn/occur/getPublicShowFireInfoList.do', body, 'application/json').decode('utf-8', 'ignore')
-            print('[FU] LIST', len(t), t[:2500])
-            j = json.loads(t)
-            for x in j.get('frfrInfoList', [])[:3]:
-                if x.get('attch_file_crse'):
-                    im = g('https://fd.forest.go.kr/ffas/gis/getSttnImageDataMapping.do?attchFileCrse=' + __import__('urllib.parse').parse.quote(x['attch_file_crse']))
-                    print('[FU] IMG', x.get('frfr_sttmn_addr'), len(im), im[:8])
-                if x.get('sttn_map_id') or x.get('frfr_info_id'):
-                    v = g('https://fd.forest.go.kr/ffas/pubConn/publicSttBrdView.do?frfrInfoId=%s' % x.get('frfr_info_id')).decode('utf-8', 'ignore')
-                    tx = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>', ' ', v)
-                    print('[FU] STT', len(v), re.sub(r'\s+', ' ', tx)[:1500])
-                    for m in sorted(set(re.findall(r"(/[A-Za-z0-9_/]+\.do)", v))):
-                        print('[FU] STTDO', m)
-            break
-        except Exception as e:
-            print('[FU] ERR', e)
+    import fire
+    d = fire.fetch()
+    for x in d['list']:
+        print('[FT] FIRE', x['addr'], x['st'], x.get('img_nm'), x.get('img_src'))
+        if x['stc'] == '02':
+            n = fire.news(x)
+            print('[FT] NUMS', json.dumps(n['nums'], ensure_ascii=False))
+            for a in n['items']:
+                print('[FT] NEWS', a['at'], a['src'], a['t'])
+        if x.get('img_src'):
+            print('[FT] IMG', len(fire.image(x['img_src'])))
+    print('[FT] SIG', fire.sig(d))
 
 
 def main():

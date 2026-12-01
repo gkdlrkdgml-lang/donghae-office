@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 import sys
+import urllib.parse
 import urllib.request
 
 BASE = 'https://fd.forest.go.kr/ffas'
@@ -45,6 +46,23 @@ def fetch():
                     'st': r.get('frfrPrgrsStcdNm') or '', 'stc': r.get('frfrPrgrsStcd') or '', 'step': r.get('frfrStepIssuCd') or '00',
                     'lat': lat, 'lon': lon, 'km': km})
     out.sort(key=lambda x: (x['km'] is None, x['km'] or 0))
+    try:   # 확산예측도(국립산림과학원, 1단계 10ha 이상일 때 올라옴)
+        import datetime as dt
+        t = dt.date.today()
+        body = json.dumps({'param': {'startDtm': (t - dt.timedelta(days=2)).strftime('%Y%m%d'), 'endDtm': t.strftime('%Y%m%d')},
+                           'pager': {'currentPage': 1, 'perPage': 50, 'pageSize': 50}}).encode()
+        rq = urllib.request.Request(BASE + '/pubConn/occur/getPublicShowFireInfoList.do', data=body, headers={'User-Agent': 'Mozilla/5.0', 'Content-Type': 'application/json',
+                                                                                                           'Referer': BASE + '/pubConn/movePage/sub1.do'})
+        with urllib.request.urlopen(rq, timeout=30) as r:
+            det = {str(x.get('frfr_info_id')): x for x in json.loads(r.read().decode('utf-8', 'ignore')).get('frfrInfoList') or []}
+        for x in out:
+            d0 = det.get(str(x['id'])) or {}
+            if d0.get('attch_file_crse'):
+                x['img_src'], x['img_nm'] = d0['attch_file_crse'], d0.get('sttn_map_upld_nm') or d0.get('attch_file_nm') or ''
+            if d0.get('potfr_end_dtm'):
+                x['end'] = d0['potfr_end_dtm']
+    except Exception:  # noqa: BLE001
+        pass
     warn = None
     try:
         w = _get('/new/getFireWarningList.do')
@@ -81,7 +99,56 @@ def add_wind(d):
 
 
 def sig(d):
-    return hashlib.md5(json.dumps([[x['id'], x['stc'], x['step']] for x in d['list']]).encode()).hexdigest()[:12]
+    import datetime as dt
+    act = any(x['stc'] == '02' for x in d['list'])
+    tick = dt.datetime.now().strftime('%H') + str(dt.datetime.now().minute // 30) if act else ''   # 진화 중이면 30분마다 뉴스 갱신
+    return hashlib.md5(json.dumps([[x['id'], x['stc'], x['step'], x.get('img_src')] for x in d['list']] + [tick]).encode()).hexdigest()[:12]
+
+
+def image(src):
+    """확산예측도 그림(PNG) 받기."""
+    rq = urllib.request.Request(BASE + '/gis/getSttnImageDataMapping.do?attchFileCrse=' + urllib.parse.quote(src), headers={'User-Agent': 'Mozilla/5.0', 'Referer': BASE + '/pubConn/movePage/sub1.do'})
+    with urllib.request.urlopen(rq, timeout=60) as r:
+        return r.read()
+
+
+SITES = '(site:ytn.co.kr OR site:mbceg.co.kr OR site:kwnews.co.kr OR site:kado.net)'   # YTN·MBC강원영동·강원일보·강원도민일보
+
+
+def news(x):
+    """진화 중 산불 관련 최신 기사(제목·언론사·시각)와 제목 속 숫자(진화율·헬기·인력·대피·영향구역)."""
+    import email.utils
+    import re
+    import xml.etree.ElementTree as ET
+    parts = x['addr'].replace('강원특별자치도 ', '').split()
+    q = '%s %s 산불 %s' % (re.sub(r'(시|군)$', '', parts[0]) if parts else '', parts[1] if len(parts) > 1 else '', SITES)
+    rq = urllib.request.Request('https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko' % urllib.parse.quote(q), headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(rq, timeout=30) as r:
+        root = ET.fromstring(r.read())
+    items = []
+    for it in root.iter('item'):
+        t = (it.findtext('title') or '').strip()
+        src = (it.findtext('source') or '').strip()
+        if src and t.endswith(' - ' + src):
+            t = t[:-(len(src) + 3)]
+        try:
+            pd = email.utils.parsedate_to_datetime(it.findtext('pubDate')).astimezone().strftime('%Y-%m-%d %H:%M')
+        except Exception:  # noqa: BLE001
+            pd = ''
+        if pd and pd[:10] < (x['at'] or '')[:10]:
+            continue   # 발생 전 기사(지난 산불)는 뺌
+        items.append({'t': t, 'src': src, 'at': pd, 'url': it.findtext('link') or ''})
+    items.sort(key=lambda a: a['at'], reverse=True)
+    nums = {}
+    for a in items:   # 최신 기사부터, 항목마다 처음 나온 숫자
+        for k, pat in [('rate', r'진화율\s*(\d{1,3})\s*%'), ('heli', r'헬기\s*([\d,]+)\s*대'), ('crew', r'(?:인력|진화대원|대원)\s*([\d,]+)\s*명'),
+                       ('evac', r'([\d,]+)\s*명[^\d]{0,6}대피|대피[^\d]{0,6}([\d,]+)\s*명'), ('area', r'영향구역\s*([\d.,]+)\s*ha')]:
+            if k in nums:
+                continue
+            m = re.search(pat, a['t'])
+            if m:
+                nums[k] = {'v': next(g for g in m.groups() if g), 'src': a['src'], 'at': a['at']}
+    return {'items': items[:6], 'nums': nums}
 
 
 if __name__ == '__main__':
