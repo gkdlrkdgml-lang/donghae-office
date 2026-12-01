@@ -725,7 +725,7 @@ function startApp() {
     if (admTab === 'now' && admDetail) admPopup(admDetail);
   }
   function popup(titleText, subText, body) {
-    function close() { admDetail = null; finDetail = null; envDetail = null; render(); }
+    function close() { admDetail = null; finDetail = null; envDetail = null; dcDetail = null; render(); }
     view.appendChild(el('div', { id: 'detailBack', onclick: close }));
     view.appendChild(el('section', { class: 'detail' }, [
       el('div', { class: 'sh' }, [el('h2', { text: titleText }), el('small', { text: subText || '' }), el('button', { class: 'zbtn', type: 'button', text: '✕ 닫기', onclick: close })]),
@@ -2548,6 +2548,7 @@ function startApp() {
   // 경제: 아래 탭(사업자·고용 / 음식점·숙박 개업·폐업)
   var ecoTab = 'biz';
   // ---------- 경제 › AI 데이터센터(사업 진행 + 지역 파급효과: 발표 전후 비교) ----------
+  var dcDetail = null;
   function screenDC() {
     var C = D.dc || {}, L = D.life || {}, me = D.me, AN = (C.announce || '2026-06-29').replace(/-/g, '').slice(0, 6);
     lifeTitle('AI 데이터센터 · 지역 파급효과', C.name + ' · 발표(' + C.announce + ') 전후 비교 · 자료마다 기준 달 표시');
@@ -2558,11 +2559,11 @@ function startApp() {
     var tl = el('div', { style: 'display:flex;align-items:stretch;gap:0;padding:6px 4px' }, MS.map(function (m, i) {
       var cur = !m.done && (i === 0 || MS[i - 1].done);
       var col = m.done ? '#1E7A4C' : cur ? '#E8A400' : '#B8C2D0';
-      return el('div', { style: 'flex:1;min-width:0;text-align:center;position:relative' }, [
+      return el('div', { style: 'flex:1;min-width:0;text-align:center;position:relative' + (m.detail ? ';cursor:pointer' : ''), onclick: m.detail ? function () { dcDetail = i; render(); } : null }, [
         el('div', { style: 'height:6px;background:' + (m.done ? '#1E7A4C' : '#DDE3EC') + ';margin:14px 0 0' + (i === 0 ? ';margin-left:50%' : '') + (i === MS.length - 1 ? ';margin-right:50%' : '') }),
         el('div', { style: 'position:absolute;left:50%;top:6px;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:' + col + ';border:3px solid #fff;box-shadow:0 0 0 2px ' + col }),
         el('div', { style: 'margin-top:16px;font-weight:800;font-size:15px;color:' + (m.done ? '#1B3A6B' : '#5F6B7A'), text: m.name }),
-        el('div', { style: 'font-size:13px;color:#8693A4', text: m.date.replace(/-/g, '.') + (m.done ? ' · 완료' : cur ? ' · 다음 단계' : '') })]);
+        el('div', { style: 'font-size:13px;color:#8693A4', text: m.date.replace(/-/g, '.') + (m.done ? ' · 완료' : cur ? ' · 다음 단계' : '') + (m.detail ? ' · 🔍 자세히' : '') })]);
     }));
     var pT = panel('사업 진행 · ' + nDone + '/' + MS.length + '단계', C.site + ' · ' + C.scale + ' · ' + C.invest, tl);
     pT.style.gridColumn = '1 / span 3';
@@ -2618,6 +2619,10 @@ function startApp() {
     pN.style.gridColumn = '3'; pN.style.gridRow = '4 / span 2';
     var secs = view.querySelectorAll('section'), n = secs.length;
     secs[n - 3].style.gridColumn = secs[n - 2].style.gridColumn = '2';
+    var DM = MS[dcDetail];
+    if (DM && DM.detail) popup(DM.name + ' · 상세', DM.detail_src || '', el('div', { class: 'detailBody', style: 'display:block;padding:18px 26px;overflow:auto' }, [
+      el('table', { class: 'dt big', style: 'width:100%' }, DM.detail.map(function (r) { return el('tr', {}, [el('th', { style: 'width:28%;text-align:left', text: r[0] }), el('td', { text: r[1] })]); })),
+      DM.detail_note ? el('div', { style: 'margin-top:14px;font-size:15px;color:#5F6B7A', text: 'ℹ ' + DM.detail_note }) : null]));
   }
   function screenEconomyTabs() {
     var L = D.life || {}, tabs = [['biz', '사업자 · 고용']];
