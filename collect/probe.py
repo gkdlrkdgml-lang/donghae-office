@@ -589,6 +589,28 @@ def bld_probe():
                 say('[bld] %s %s 실패 %s' % (op, prm, str(e)[:200]))
 
 
+def dcbld_probe():
+    """건축HUB 건축인허가 기본개요에서 2026년 9월 이후 허가·연면적 1만㎡ 넘는 동해시 건물(데이터센터 찾기)."""
+    import urllib.request, urllib.parse
+    key = urllib.parse.unquote(os.environ.get('DATA_GO_KR_KEY', ''))
+    for bj in range(10100, 13100, 100):
+        pg = 1
+        while True:
+            q = {'sigunguCd': '51170', 'bjdongCd': str(bj), 'serviceKey': key, '_type': 'json', 'numOfRows': '1000', 'pageNo': str(pg)}
+            try:
+                j = json.loads(urllib.request.urlopen('https://apis.data.go.kr/1613000/ArchPmsHubService/getApBasisOulnInfo?' + urllib.parse.urlencode(q), timeout=60).read().decode())
+            except Exception as e:  # noqa: BLE001
+                say('[DB] %s 실패 %s' % (bj, str(e)[:120])); break
+            b = j['response']['body']; it = (b.get('items') or {}) if isinstance(b.get('items'), dict) else {}
+            it = it.get('item') or []; it = it if isinstance(it, list) else [it]
+            for x in it:
+                if (str(x.get('archPmsDay') or '') >= '20260601' and float(x.get('totArea') or 0) > 10000) or '데이터' in (x.get('bldNm') or ''):
+                    say('[DB] ' + json.dumps(x, ensure_ascii=False))
+            if pg * 1000 >= int(b.get('totalCount') or 0):
+                break
+            pg += 1
+
+
 def annex3_probe():
     import landlaw, urllib.request, hwp
     it = landlaw.find_ordinance('동해시')
@@ -832,6 +854,8 @@ def fire_probe():
 
 
 def main():
+    if os.environ.get('PROBE_ONLY') == 'dcbld':
+        return dcbld_probe()
     if os.environ.get('PROBE_ONLY') == 'dcnews':
         import fire
         print('[DCN]' + json.dumps(fire.dc_news([], '2026-06-29'), ensure_ascii=False))
