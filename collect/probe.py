@@ -817,16 +817,28 @@ def tasis_probe():
 
 
 def fire_probe():
-    import fire, dmsg
-    d = fire.add_wind(fire.fetch())
-    print('[FX] FIRE', json.dumps(d, ensure_ascii=False)[:1500])
-    raw = dmsg._rows('강원')
-    print('[FX] RAW', len(raw), json.dumps(raw[:3], ensure_ascii=False)[:1200])
+    import re
     import urllib.request as ur
-    with ur.urlopen(ur.Request(dmsg.PROXY + '?region=%EA%B0%95%EC%9B%90', headers={'User-Agent': 'Mozilla/5.0'}), timeout=40) as r:
-        print('[FX] TXT', r.read().decode('utf-8', 'ignore')[:800])
-    m = dmsg.fetch()
-    print('[FX] DMSG', len(m['list']), json.dumps(m['list'][:6], ensure_ascii=False)[:2500])
+    def g(path, data=None):
+        rq = ur.Request('https://fd.forest.go.kr' + path, data=data, headers={'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest', 'Referer': 'https://fd.forest.go.kr/ffas/'})
+        with ur.urlopen(rq, timeout=30) as r:
+            return r.read().decode('utf-8', 'ignore')
+    for page in ['/ffas/', '/ffas/pubConn/movePage/sub2.do', '/ffas/pubConn/movePage/sub3.do', '/ffas/pubConn/movePage/sub5.do']:
+        try:
+            b = g(page)
+            txt = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>', ' ', b)
+            txt = re.sub(r'<[^>]+>', ' ', txt); txt = re.sub(r'\s+', ' ', txt)
+            i = txt.find('가용')
+            print('[FY] PAGE', page, '가용' in txt, txt[max(0, i - 300):i + 600] if i >= 0 else txt[:300])
+            for js in sorted(set(re.findall(r'src="(/ffas/js/publicConnect/[^"]+)"', b))):
+                jb = g(js.split('?')[0])
+                if '가용' in jb or 'hlcp' in jb.lower() or 'avail' in jb.lower():
+                    for m in re.finditer(r"url\s*:\s*[^,]+", jb):
+                        print('[FY]   JS', js.split('/')[-1], m.group(0)[:160])
+                    j = jb.find('가용')
+                    print('[FY]   CTX', js.split('/')[-1], jb[max(0, j - 400):j + 400].replace(chr(10), ' ') if j >= 0 else '')
+        except Exception as e:
+            print('[FY] ERR', page, e)
 
 
 def main():
