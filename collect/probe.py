@@ -817,33 +817,11 @@ def tasis_probe():
 
 
 def fire_probe():
-    import urllib.parse as up
-    import urllib.request as ur
-    def g(url, data=None, ref='https://fd.forest.go.kr/ffas/pubConn/movePage/sub1.do'):
-        h = {'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest'}
-        if ref:
-            h['Referer'] = ref
-        if data and data[:1] == b'{':
-            h['Content-Type'] = 'application/json'
-        rq = ur.Request(url, data=data, headers=h)
-        with ur.urlopen(rq, timeout=30) as r:
-            return r.read().decode('utf-8', 'ignore')
-    for u, d in [('https://fd.forest.go.kr/ffas/gis/selectFireBoard.do', b''),
-                 ('https://fd.forest.go.kr/ffas/pubConn/occur/getPublicShowFireInfoList.do', b'{"startDtm":"20261101","endDtm":"20261201","issuCode":"","prgrsCode":"","pageIndex":1,"sidoCode":"51"}'),
-                 ('https://fd.forest.go.kr/ffas/new/getSttnTopCntSidoList.do?year=2026', None)]:
-        try:
-            t = g(u, d)
-            print('[FX] D', u.split('/ffas')[1], len(t), t[:1500].replace(chr(10), ' '))
-        except Exception as e:
-            print('[FX] DE', u, e)
-    k = up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
-    for u in ['https://apis.data.go.kr/1741000/DisasterMsg3/getDisasterMsg1List', 'https://apis.data.go.kr/1741000/DisasterMsg4/getDisasterMsg2List',
-              'https://apis.data.go.kr/1741000/DisasterMsg5/getDisasterMsg1List']:
-        try:
-            t = g(u + '?' + up.urlencode({'serviceKey': k, 'pageNo': 1, 'numOfRows': 3, 'type': 'json'}), None, None)
-            print('[FX] MSG', u.split('1741000/')[1], t[:500].replace(chr(10), ' '))
-        except Exception as e:
-            print('[FX] MSGE', u.split('1741000/')[1], e)
+    import fire, dmsg
+    d = fire.add_wind(fire.fetch())
+    print('[FX] FIRE', json.dumps(d, ensure_ascii=False)[:1500])
+    m = dmsg.fetch()
+    print('[FX] DMSG', len(m['list']), json.dumps(m['list'][:6], ensure_ascii=False)[:2500])
 
 
 def main():

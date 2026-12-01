@@ -857,7 +857,7 @@ def main():
         log('관리자 입력(Supabase) 받기 실패 · 지난 값 사용 · %s' % e)
     try:   # 산림청 산불 정보(키 없음, 몇 초) — 관리자 반영·정상 수집 때마다
         import fire
-        fd = fire.fetch(); fd['at'] = now().strftime('%Y-%m-%d %H:%M')
+        fd = fire.add_wind(fire.fetch()); fd['at'] = now().strftime('%Y-%m-%d %H:%M')
         state.setdefault('life', {})['fire'] = fd; state['fire_sig'] = fire.sig(fd)
         ok(state, 'fire', '강원 %d건 · 인근 %d건' % (len(fd['list']), len([x for x in fd['list'] if x['km'] is not None and x['km'] <= fd['near_km']])))
     except Exception as e:  # noqa: BLE001

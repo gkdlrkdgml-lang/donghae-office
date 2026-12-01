@@ -17,7 +17,7 @@ ME = (37.5247, 129.1143)   # 동해시청
 NEAR_KM = 60
 
 
-def _get(path, data=b''):
+def _get(path, data=b''):  # data=None 이면 GET
     rq = urllib.request.Request(BASE + path, data=data, headers={'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest',
                                                                   'Referer': BASE + '/pubConn/movePage/sub1.do'})
     with urllib.request.urlopen(rq, timeout=30) as r:
@@ -51,7 +51,33 @@ def fetch():
         warn = w
     except Exception:  # noqa: BLE001
         pass
-    return {'v': 1, 'list': out, 'warn': warn, 'near_km': NEAR_KM}
+    year = None
+    try:   # 올해 시도별 산불 건수(강원 순위용)
+        year = _get('/new/getSttnTopCntSidoList.do?year=%s' % __import__('datetime').date.today().year, None).get('sttnTopCntSidoList')
+    except Exception:  # noqa: BLE001
+        pass
+    return {'v': 1, 'list': out, 'warn': warn, 'near_km': NEAR_KM, 'year': year}
+
+
+def add_wind(d):
+    """진화 중인 산불 지점의 기상청 초단기실황 풍향(VEC, 불어오는 방향 °)·풍속(WSD m/s). DATA_GO_KR_KEY 필요."""
+    import datetime as dt
+    import tour
+    t = dt.datetime.now() - dt.timedelta(minutes=45)
+    bd, bt = t.strftime('%Y%m%d'), t.strftime('%H00')
+    for x in d['list']:
+        if x['stc'] != '02' or x['lat'] is None:
+            continue
+        try:
+            nx, ny = tour.kma_grid(x['lat'], x['lon'])
+            rows = tour._call(tour._src('https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst',
+                                        {'dataType': 'JSON', 'base_date': bd, 'base_time': bt, 'nx': str(nx), 'ny': str(ny), 'numOfRows': '20', 'pageNo': '1'}), {}, 'fire_wind')
+            w = {r.get('category'): r.get('obsrValue') for r in rows}
+            if w.get('VEC') is not None:
+                x['wind'] = {'vec': float(w['VEC']), 'wsd': float(w.get('WSD') or 0), 'at': bt[:2] + '시'}
+        except Exception:  # noqa: BLE001
+            pass
+    return d
 
 
 def sig(d):
