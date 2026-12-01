@@ -81,9 +81,9 @@ export function mount(el) {
 
   // 땅·바다·해변·먼 산
   add(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), M({ map: grassTex() }), 0, 0, 0, false);
-  add(new THREE.PlaneGeometry(6000, 2400).rotateX(-Math.PI / 2), M({ color: '#2E6E9E', roughness: .15, metalness: .5 }), 0, .4, -1720, false);
-  const glit = add(new THREE.PlaneGeometry(260, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#FFB27A', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }), -330, .6, -1100, false);
-  add(new THREE.PlaneGeometry(6000, 60).rotateX(-Math.PI / 2), M({ color: '#E3D3AE' }), 0, .5, -500, false);
+  add(new THREE.PlaneGeometry(6000, 2400).rotateX(-Math.PI / 2), M({ color: '#3F93C9', roughness: .3, metalness: 0 }), 0, .4, -1490, false);
+  const glit = add(new THREE.PlaneGeometry(260, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#FFB27A', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }), -330, .6, -760, false);
+  add(new THREE.PlaneGeometry(6000, 60).rotateX(-Math.PI / 2), M({ color: '#E3D3AE' }), 0, .5, -275, false);
   const mtn = new THREE.PlaneGeometry(6000, 900, 120, 20); const pos = mtn.attributes.position;
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); const k = (y + 450) / 900; pos.setZ(i, k * (180 + 120 * Math.sin(x / 260) + 80 * Math.sin(x / 97 + 1.3)) * (1 - k * .2)); }
   mtn.computeVertexNormals(); mtn.rotateX(-Math.PI / 2); mtn.rotateY(Math.PI);
@@ -91,7 +91,7 @@ export function mount(el) {
 
   // 주변 산업단지(배경)
   const ctx = M({ map: panelTex('#BAC2CB', 'rgba(0,0,0,.12)') });
-  [[-520, -120, 120, 26, 90], [-560, 120, 90, 18, 120], [460, -140, 140, 30, 80], [520, 120, 110, 22, 90], [-420, 330, 160, 20, 70], [420, 340, 120, 24, 80]]
+  [[-520, -120, 120, 26, 90], [-560, 120, 90, 18, 120], [520, 120, 110, 22, 90], [-420, 330, 160, 20, 70], [420, 340, 120, 24, 80]]
     .forEach(([x, z, w, h, d]) => add(new THREE.BoxGeometry(w, h, d), ctx, x, h / 2, z));
 
   // 부지·도로·주차장·울타리
@@ -132,12 +132,12 @@ export function mount(el) {
   add(new THREE.BoxGeometry(80, 2, 60), M({ color: '#8C939A' }), 200, 1.5, 120, false);
   const tr = M({ color: '#5E6873', metalness: .5, roughness: .5 });
   for (let i = 0; i < 3; i++) { add(new THREE.BoxGeometry(14, 16, 12), tr, 175 + i * 22, 9, 112); add(new THREE.CylinderGeometry(1, 1, 34, 8), M({ color: '#B8BDC2' }), 175 + i * 22, 17, 136); }
-  // 발전소(부지 뒤 땅 위)
-  add(new THREE.BoxGeometry(160, 70, 90), M({ map: panelTex('#C9CFD5', 'rgba(0,0,0,.1)') }), 80, 35, -370);
-  add(new THREE.CylinderGeometry(8, 12, 200, 28), M({ color: '#ECEFF2' }), 190, 100, -370);
-  for (let k = 0; k < 2; k++) add(new THREE.CylinderGeometry(8.2, 8.6 + k * .4, 14, 28), M({ color: '#D63A2C' }), 190, 186 - k * 30, -370);
+  // 발전소(부지 옆 해안 쪽 땅 위)
+  add(new THREE.BoxGeometry(160, 70, 90), M({ map: panelTex('#C9CFD5', 'rgba(0,0,0,.1)') }), 390, 35, -170);
+  add(new THREE.CylinderGeometry(8, 12, 200, 28), M({ color: '#ECEFF2' }), 450, 100, -215);
+  for (let k = 0; k < 2; k++) add(new THREE.CylinderGeometry(8.2, 8.6 + k * .4, 14, 28), M({ color: '#D63A2C' }), 450, 186 - k * 30, -215);
   const beacon = new THREE.MeshBasicMaterial({ color: '#FF3B30' });
-  add(new THREE.SphereGeometry(2.6, 12, 10), beacon, 190, 202, -370, false);
+  add(new THREE.SphereGeometry(2.6, 12, 10), beacon, 450, 202, -215, false);
   // 나무·가로등
   const leafs = [M({ color: '#3D7A3A' }), M({ color: '#4E8C45' }), M({ color: '#2F6A34' })], trunk = M({ color: '#6B4E2E' });
   function tree(x, z, s) { add(new THREE.CylinderGeometry(1, 1.4, 7 * s, 6), trunk, x, 3.5 * s, z); add(new THREE.IcosahedronGeometry(7.5 * s, 1), leafs[(Math.random() * 3) | 0], x, 12 * s, z); }
@@ -170,7 +170,7 @@ export function mount(el) {
   tag('1단계 · 모듈동', [85, 58, 10], 'rgba(27,58,107,.95)');
   tag('2단계(계획)', [-30, 72, -205], 'rgba(90,110,140,.9)');
   tag('변전', [200, 40, 125], 'rgba(183,121,31,.95)');
-  tag('발전소', [190, 225, -370], 'rgba(70,80,95,.9)');
+  tag('발전소', [450, 225, -215], 'rgba(70,80,95,.9)');
 
   let t = 0, alive = true, last = performance.now();
   const ro = new ResizeObserver(() => { renderer.setSize(W(), H()); comp.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); });
