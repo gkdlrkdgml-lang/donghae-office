@@ -1562,9 +1562,9 @@ function startApp() {
     function sg(x) { var m = (x.addr || '').split(' ')[1] || ''; return m.replace(/(시|군)$/, ''); }
     var bySg = {}; LS.forEach(function (x) { bySg[sg(x)] = (bySg[sg(x)] || 0) + 1; });
     var top = near.filter(function (x) { return x.stc === '02'; })[0];
-    var DM = (D.life || {}).dmsg || {}, DL = DM.list || [], YR = F.year || [], gy = YR.filter(function (r) { return r.sido === '강원'; })[0];
+    var YR = F.year || [], gy = YR.filter(function (r) { return r.sido === '강원'; })[0];
     function dirName(v) { return ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][Math.round(((v % 360) + 360) % 360 / 45) % 8]; }
-    lifeTitle('산불·재난 · 강원 18개 시·군', '산림청 산불상황관제시스템 · ' + (F.at || '') + ' 기준 · 10분마다 확인 · 거리는 동해시청에서 직선');
+    lifeTitle('산불 · 강원 18개 시·군', '산림청 산불상황관제시스템 · ' + (F.at || '') + ' 기준 · 10분마다 확인 · 거리는 동해시청에서 직선');
     view.style.gridTemplateColumns = 'minmax(0, 1.25fr) minmax(0, 1fr)';
     view.style.gridTemplateRows = '44px auto minmax(0, 1fr) minmax(0, 1fr)';
     cardsRow([
@@ -1574,17 +1574,12 @@ function startApp() {
       { l: '강원 산불', sub: '오늘 목록' + (gy ? ' · 올해 ' + gy.cnt + '건(전국 ' + (YR.indexOf(gy) + 1) + '위)' : ''), ic: 'pin', col: '#C0602B', bg: '#FDEBDD', v: fmt(LS.length, 0), u: '건', chips: [[Object.keys(bySg).length ? Object.keys(bySg).map(function (k) { return k + ' ' + bySg[k]; }).join(' · ') : '없음', '']] },
       { l: '산불 위기경보', sub: (W.lgdng_cd || '전국') + (W.frfr_wrnng_issu_dtm ? ' · ' + W.frfr_wrnng_issu_dtm.slice(0, 10) + ' 발령' : ''), ic: 'warn', col: '#1B3A6B', bg: '#E8EEF7', v: W.frfr_wrnng_step_cd || '–', u: '', chips: [['관심 → 주의 → 경계 → 심각', '']] }
     ]);
-    panel('산불 목록 · 가까운 순', '강원 18개 시·군 · 오늘 산림청 공개 목록 · 동해 ' + NK + 'km 안은 빨간 글씨', LS.length ? el('table', { class: 'dt big' }, [
+    var pl = panel('산불 목록 · 가까운 순', '강원 18개 시·군 · 오늘 산림청 공개 목록 · 동해 ' + NK + 'km 안은 빨간 글씨', LS.length ? el('table', { class: 'dt big' }, [
       el('thead', {}, [el('tr', {}, ['발생', '위치', '상태', '대응', '바람', '거리'].map(function (h, j) { return el('th', { class: j === 5 ? 'r' : '', text: h }); }))]),
       el('tbody', {}, LS.map(function (x) { var n = x.km != null && x.km <= NK;
         return el('tr', {}, [el('td', { text: (x.at || '').slice(5, 16).replace('-', '/') }), el('td', { html: (n ? '<b style="color:#D9534F">' : '<b>') + x.addr.replace(/^강원특별자치도 /, '') + '</b>' }),
           el('td', { html: x.stc === '02' ? '<b style="color:#D9534F">' + x.st + '</b>' : x.st }), el('td', { text: STEP[x.step] || '–' }), el('td', { html: x.wind ? '<b>' + dirName(x.wind.vec) + '풍 ' + fmt(x.wind.wsd, 1) + 'm/s</b><br><small>→ ' + dirName(x.wind.vec + 180) + '쪽으로</small>' : '–' }), el('td', { class: 'r', html: x.km == null ? '–' : '<b>' + fmt(x.km, 0) + 'km</b>' })]); }))]) : el('div', { class: 'empty', text: '오늘 강원에서 공개된 산불이 없습니다' }));
-    var pd = panel('재난문자 · 강원 최근 ' + (DM.hours || 48) + '시간', DM.at ? '행안부 긴급재난문자 · ' + DM.at + ' 기준 · 동해 관련은 빨간 글씨' : '행안부 긴급재난문자', DL.length ? el('table', { class: 'dt' }, [
-      el('thead', {}, [el('tr', {}, ['시각', '지역', '내용'].map(function (h) { return el('th', { text: h }); }))]),
-      el('tbody', {}, DL.map(function (r) { var me = /동해/.test(r.region + r.msg);
-        return el('tr', {}, [el('td', { text: (r.ts || '').slice(5).replace('-', '/') }), el('td', { text: (r.sg || []).join('·') || r.region.replace(/강원(특별자치)?도\s*/g, '').slice(0, 14) }),
-          el('td', { html: (me ? '<b style="color:#D9534F">' : '') + (r.step ? '[' + r.step + '] ' : '') + r.msg.replace(/</g, '&lt;') + (me ? '</b>' : '') })]); }))]) : el('div', { class: 'empty', text: DM.at ? '최근 ' + (DM.hours || 48) + '시간 강원 재난문자가 없습니다' : '재난문자 연결 준비 중' }));
-    pd.style.gridColumn = '1'; pd.style.gridRow = '4';
+    pl.style.gridRow = '3 / span 2';
     var mb = el('div', { class: 'tmap' });
     var msw = el('div', { class: 'chips', style: 'flex-wrap:nowrap;gap:6px;margin-bottom:6px' }, [['위성', true], ['일반', false]].map(function (m) {
       return el('button', { type: 'button', class: 'chip', style: 'cursor:pointer;border:0;font-weight:800' + (m[1] === fireSat ? ';background:#1B3A6B;color:#fff' : ''), text: m[0] + ' 지도', onclick: function () { fireSat = m[1]; render(); } }); }));
@@ -3479,7 +3474,7 @@ function startApp() {
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
   var NEWS = { id: '2026-12-01a', day: '2026-12-01', at: '2026년 12월 1일(화) 09:30', by: '동해시 관리자', items: [
-    ['새 메뉴', '「산불·재난」', '강원 산불(진화 상태·바람 방향)·재난문자, 지도와 함께 10분마다 확인', 'fire'],
+    ['새 메뉴', '「산불」', '강원 산불 진화 상태·위성지도·바람·예상 확산, 10분마다 확인', 'fire'],
     ['새 내용', '보건 및 의료 › 「사망 분석」', '사망원인 순위·사망률(2025 확정), 올해 사망 신고, 시·군 비교', 'welfare:death'],
     ['새 내용', '인구 › 「출생·사망 월별」', '올해 월별 출생·사망 신고와 18개 시·군 자연증감 순위', 'admin:vital'],
     ['화면', '휴대폰 가로 보기', '휴대폰을 가로로 돌리면 화면 크기에 딱 맞춰집니다', ''],

@@ -59,8 +59,8 @@ def report(items, extra=''):
 
 
 DIGEST = '📬 대시보드 매일 아침 갱신 소식'
-DAILY = {'fire', 'dmsg', 'rail', 'weather', 'air', 'cnctr', 'wq', 'wx_year', 'air_year', 'bus', 'parking', 'ev', 'taxi', 'events', 'festivals', 'places', 'licenses'}   # 매일 바뀌는 것 → 한 줄로 묶어 알림
-NAME = {'fire': '산불', 'dmsg': '재난문자', 'rail': '철도', 'weather': '날씨', 'air': '대기', 'cnctr': '혼잡', 'wq': '수질', 'wx_year': '올해 기상', 'air_year': '올해 대기', 'bus': '버스', 'parking': '주차', 'ev': '전기차 충전', 'taxi': '택시', 'events': '행사', 'festivals': '축제', 'places': '관광지', 'licenses': '인허가',
+DAILY = {'fire', 'rail', 'weather', 'air', 'cnctr', 'wq', 'wx_year', 'air_year', 'bus', 'parking', 'ev', 'taxi', 'events', 'festivals', 'places', 'licenses'}   # 매일 바뀌는 것 → 한 줄로 묶어 알림
+NAME = {'fire': '산불', 'rail': '철도', 'weather': '날씨', 'air': '대기', 'cnctr': '혼잡', 'wq': '수질', 'wx_year': '올해 기상', 'air_year': '올해 대기', 'bus': '버스', 'parking': '주차', 'ev': '전기차 충전', 'taxi': '택시', 'events': '행사', 'festivals': '축제', 'places': '관광지', 'licenses': '인허가',
         'population': '인구 현황', 'vital': '출생·사망 신고', 'youth': '청년·고령 인구', 'migration': '전입·전출', 'dong_population': '행정동 인구', 'age': '연령별 인구',
         'stores': '상가 신규·폐업', 'cars': '자동차 등록', 'power': '전력 사용', 'demand': '전력 수요', 'tasis': '교통 통계', 'employ': '고용', 'economy': '지역 경제(GRDP)',
         'eco_ind': '경제 지표', 'finance': '예산', 'finance_final': '결산', 'bokjiro': '복지 서비스', 'social': '복지 시설·수급', 'visitors': '관광 방문자', 'attr': '관광지 방문',
