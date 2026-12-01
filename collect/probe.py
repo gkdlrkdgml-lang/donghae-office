@@ -820,6 +820,11 @@ def fire_probe():
     import fire, dmsg
     d = fire.add_wind(fire.fetch())
     print('[FX] FIRE', json.dumps(d, ensure_ascii=False)[:1500])
+    raw = dmsg._rows('강원')
+    print('[FX] RAW', len(raw), json.dumps(raw[:3], ensure_ascii=False)[:1200])
+    import urllib.request as ur
+    with ur.urlopen(ur.Request(dmsg.PROXY + '?region=%EA%B0%95%EC%9B%90', headers={'User-Agent': 'Mozilla/5.0'}), timeout=40) as r:
+        print('[FX] TXT', r.read().decode('utf-8', 'ignore')[:800])
     m = dmsg.fetch()
     print('[FX] DMSG', len(m['list']), json.dumps(m['list'][:6], ensure_ascii=False)[:2500])
 
