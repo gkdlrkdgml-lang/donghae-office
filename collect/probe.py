@@ -829,6 +829,9 @@ def fire_probe():
         with op.open(ur.Request(url, data=data, headers=h), timeout=30) as r:
             return r.read().decode('utf-8', 'ignore')
     b = g('https://forestfire.nifos.go.kr/sys/bff/selectBigFfdFctList.do')
+    tx = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>', ' ', b)
+    print('[FW] TEXT', re.sub(r'\s+', ' ', tx)[-2500:])
+    print('[FW] FORMS', re.findall(r'<form[^>]{0,200}', b))
     f = re.search(r'<form[^>]*BigFfdFctListForm[\s\S]*?</form>', b)
     print('[FW] FORM', re.sub(r'\s+', ' ', f.group(0))[:1500] if f else 'none')
     for de in ['', '2026-12-01', '20261201']:
