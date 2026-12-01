@@ -3604,16 +3604,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-01b', day: '2026-12-01', at: '2026년 12월 1일(화) 22:20', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-01c', day: '2026-12-01', at: '2026년 12월 1일(화) 22:20', by: '동해시 관리자', items: [
     ['새 내용', '경제 › 「AI 데이터센터」', '사업 진행·지역 파급효과·3D 모형·관련 기사', 'economy:dc'],
     ['새 메뉴', '「산불」', '강원 산불 진화 상태·위성지도·바람·예상 확산, 10분마다 확인', 'fire'],
     ['새 내용', '보건 및 의료 › 「사망 분석」', '사망원인 순위·사망률(2025 확정), 올해 사망 신고, 시·군 비교', 'welfare:death'],
     ['새 내용', '인구 › 「출생·사망 월별」', '올해 월별 출생·사망 신고와 18개 시·군 자연증감 순위', 'admin:vital'],
     ['화면', '휴대폰 가로 보기', '휴대폰을 가로로 돌리면 화면 크기에 딱 맞춰집니다', ''],
-    ['최신 반영', '상하수도 · 최신 정보 반영', '10월 수돗물 수질검사·2026년 요금표로 교체', 'water:q'],
-    ['새 메뉴', '4번 「항만」', '동해·묵호항 입출항 선박·품목별 물동량, 전국 항만 비교', 'port'],
-    ['새 내용', '경제 › 「아파트 거래」', '18개 시·군 거래 건수·거래 기준 평당 가격, 최근 거래', 'economy:apt'],
-    ['새 메뉴', '5번 「철도」', '동해역·묵호역 오늘 시간표·다음 열차, 강원 역별 정차 수', 'rail']
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }
@@ -3626,8 +3622,8 @@ function startApp() {
     function close() { clearTimeout(timer); back.remove(); try { localStorage.setItem('dh_news_seen', NEWS.id); } catch (e) { /* 무시 */ } }
     var back = el('div', { id: 'newsBack', onclick: function (ev) { if (ev.target === back) close(); } }, [
       el('div', { id: 'newsBox' }, [
-        el('div', { class: 'nh' }, [el('b', { text: '최신 업데이트 알림' }), el('span', { style: 'opacity:1;background:#D9534F;color:#fff;font-weight:800;border-radius:999px;padding:4px 14px', text: '최종 업데이트 ' + NEWS.at + ' · ' + NEWS.items.length + '건' })]),
-        el('ul', {}, NEWS.items.map(function (x) {
+        el('div', { class: 'nh' }, [el('b', { text: '최신 업데이트 알림' }), el('span', { style: 'opacity:1;background:#D9534F;color:#fff;font-weight:800;border-radius:999px;padding:4px 14px', text: '최종 업데이트 ' + NEWS.at + ' · ' + Math.min(5, NEWS.items.length) + '건' })]),
+        el('ul', {}, NEWS.items.slice(0, 5).map(function (x) {
           var kids = [el('i', { text: x[0] }), el('div', { style: 'flex:1' }, [el('b', { text: x[1] }), el('small', { text: x[2] })])];
           if (x[3]) kids.push(el('button', { type: 'button', class: 'ngo', text: '바로 가기 ›', onclick: function () {
             close(); var t = x[3].split(':');
