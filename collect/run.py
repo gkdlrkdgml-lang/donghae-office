@@ -815,6 +815,10 @@ def build(state, S, C):
         'finance': state.get('finance') or {},
         'life': {k: v for k, v in (state.get('life') or {}).items()},
     }
+    try:   # AI 데이터센터: 일정·규모는 config/datacenter.json, 기사는 누적(state life.dcnews)
+        out['dc'] = dict(json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'datacenter.json'), encoding='utf-8')), news=out['life'].pop('dcnews', None) or [])
+    except Exception as e:  # noqa: BLE001
+        log('데이터센터 설정 읽기 실패 %s' % e)
     for ind in S['indicators']:
         d = state['indicators'].get(ind['id'])
         if not ind.get('show') or not d or not d.get('values'):
@@ -890,6 +894,13 @@ def main():
         ok(state, 'fire', '강원 %d건 · 인근 %d건' % (len(fd['list']), len([x for x in fd['list'] if x['km'] is not None and x['km'] <= fd['near_km']])))
     except Exception as e:  # noqa: BLE001
         fail(state, 'fire', e)
+    try:   # AI 데이터센터 기사 누적(발표일 이후, 지운 적 없는 기사는 그대로 둠)
+        import fire
+        dn = fire.dc_news((state.get('life') or {}).get('dcnews') or [], '2026-06-29')
+        state.setdefault('life', {})['dcnews'] = dn
+        ok(state, 'dcnews', '기사 %d건' % len(dn))
+    except Exception as e:  # noqa: BLE001
+        fail(state, 'dcnews', e)
     # 매일 아침 소식: 하루 첫 정상 수집(05시 이후)에서, 어제 소식 이후 「기간·값이 바뀐」 자료만 모아 /tmp/digest.json 에 둠(health.py가 이슈 댓글로 알림)
     try:
         dg = state.setdefault('digest', {})

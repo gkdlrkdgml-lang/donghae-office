@@ -832,6 +832,10 @@ def fire_probe():
 
 
 def main():
+    if os.environ.get('PROBE_ONLY') == 'dcnews':
+        import fire
+        print('[DCN]' + json.dumps(fire.dc_news([], '2026-06-29'), ensure_ascii=False))
+        return
     if os.environ.get('PROBE_ONLY') == 'fire':
         return fire_probe()
     if os.environ.get('PROBE_ONLY') == 'tasis':

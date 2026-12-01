@@ -2547,13 +2547,86 @@ function startApp() {
 
   // 경제: 아래 탭(사업자·고용 / 음식점·숙박 개업·폐업)
   var ecoTab = 'biz';
+  // ---------- 경제 › AI 데이터센터(사업 진행 + 지역 파급효과: 발표 전후 비교) ----------
+  function screenDC() {
+    var C = D.dc || {}, L = D.life || {}, me = D.me, AN = (C.announce || '2026-06-29').replace(/-/g, '').slice(0, 6);
+    lifeTitle('AI 데이터센터 · 지역 파급효과', C.name + ' · 발표(' + C.announce + ') 전후 비교 · 자료마다 기준 달 표시');
+    view.style.gridTemplateColumns = 'minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr)';
+    view.style.gridTemplateRows = '44px auto auto minmax(0, 1fr) minmax(0, 1fr)';
+    // 1) 사업 진행(일정 막대)
+    var MS = C.milestones || [], nDone = MS.filter(function (m) { return m.done; }).length;
+    var tl = el('div', { style: 'display:flex;align-items:stretch;gap:0;padding:6px 4px' }, MS.map(function (m, i) {
+      var cur = !m.done && (i === 0 || MS[i - 1].done);
+      var col = m.done ? '#1E7A4C' : cur ? '#E8A400' : '#B8C2D0';
+      return el('div', { style: 'flex:1;min-width:0;text-align:center;position:relative' }, [
+        el('div', { style: 'height:6px;background:' + (m.done ? '#1E7A4C' : '#DDE3EC') + ';margin:14px 0 0' + (i === 0 ? ';margin-left:50%' : '') + (i === MS.length - 1 ? ';margin-right:50%' : '') }),
+        el('div', { style: 'position:absolute;left:50%;top:6px;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:' + col + ';border:3px solid #fff;box-shadow:0 0 0 2px ' + col }),
+        el('div', { style: 'margin-top:16px;font-weight:800;font-size:15px;color:' + (m.done ? '#1B3A6B' : '#5F6B7A'), text: m.name }),
+        el('div', { style: 'font-size:13px;color:#8693A4', text: m.date.replace(/-/g, '.') + (m.done ? ' · 완료' : cur ? ' · 다음 단계' : '') })]);
+    }));
+    var pT = panel('사업 진행 · ' + nDone + '/' + MS.length + '단계', C.site + ' · ' + C.scale + ' · ' + C.invest, tl);
+    pT.style.gridColumn = '1 / span 3';
+    // 2) 파급효과 카드: 발표 전후
+    var T = L.tasis || {}, tc = (T.cur || {})[me] || {}, ty = (T.prev_y || {})[me] || {};
+    function tch(code) { return tc[code] != null && ty[code] != null ? tc[code] - ty[code] : null; }
+    var A = L.apt || {}, AS = (A.stat || {})[me] || {}, ams = Object.keys(AS).sort();
+    function aptAvg(f, t) { var xs = ams.filter(function (m) { return m >= f && m <= t && AS[m].per; }); var n = 0, w = 0;
+      xs.forEach(function (m) { n += AS[m].n; w += AS[m].per * AS[m].n; }); return n ? { per: w / n * 3.3058, n: n, k: xs.length } : null; }
+    var K = (L.licenses || {}).kinds || {}, GO = (K['일반음식점'] || {}).open || {}, HO = (K['휴게음식점'] || {}).open || {}, SO = (K['숙박업'] || {}).open || {};
+    function sumO(o, f, t) { var n = 0; Object.keys(o).forEach(function (m) { if (m >= f && m <= t) n += o[m]; }); return n; }
+    var lm = Object.keys(GO).sort(), lastM = lm[lm.length - 1] || AN, nAfter = lm.filter(function (m) { return m >= AN; }).length || 1;
+    function back(ym, k) { var y = +ym.slice(0, 4), m = +ym.slice(4) - k; while (m < 1) { m += 12; y--; } return y + ('0' + m).slice(-2); }
+    var f0 = back(AN, nAfter), t0 = back(AN, 1), a0 = aptAvg(back(AN, 6), t0), a1 = aptAvg(AN, '999999');
+    var op1 = sumO(GO, AN, lastM) + sumO(HO, AN, lastM) + sumO(SO, AN, lastM), op0 = sumO(GO, f0, t0) + sumO(HO, f0, t0) + sumO(SO, f0, t0);
+    var PM = (L.power || {}).months || {}, pms = Object.keys(PM).sort();
+    function ind(m) { var r = ((PM[m] || {})[me] || {}).by || {}; return (r['산업용'] || {}).kwh; }
+    var pLast = pms.filter(function (m) { return ind(m) != null; }).pop(), pYear = pLast ? String(+pLast - 100) : null;
+    function sg(v, d) { return v == null ? '–' : (v > 0 ? '+' : '') + fmt(v, d || 0); }
+    cardsRow([
+      { l: '건설업 사업자', sub: (T.ym || '') + ' · 1년 전 대비', ic: 'factory', col: '#C0602B', bg: '#FDEBDD', v: fmt(tc['08'], 0), u: '곳', chips: [[sg(tch('08')) + '곳', tch('08') > 0 ? 'good' : '']] },
+      { l: '숙박·음식 사업자', sub: (T.ym || '') + ' · 1년 전 대비', ic: 'house', col: '#1F6FD1', bg: '#E4EEFB', v: fmt((tc['09'] || 0) + (tc['10'] || 0), 0), u: '곳', chips: [[sg((tch('09') || 0) + (tch('10') || 0)) + '곳', ((tch('09') || 0) + (tch('10') || 0)) > 0 ? 'good' : '']] },
+      { l: '음식점·숙박 개업', sub: '발표 뒤 ' + nAfter + '개월(' + AN.slice(4).replace(/^0/, '') + '~' + lastM.slice(4).replace(/^0/, '') + '월)', ic: 'trend', col: '#7A4FC4', bg: '#EFE9FB', v: fmt(op1, 0), u: '곳', chips: [['발표 전 같은 기간 ' + fmt(op0, 0) + '곳 · ' + sg(op1 - op0), op1 >= op0 ? 'good' : 'bad']] },
+      { l: '아파트 평당가', sub: '발표 뒤 평균 · 거래 기준', ic: 'house', col: '#1B3A6B', bg: '#E8EEF7', v: a1 ? fmt(a1.per, 0) : '–', u: '만 원', chips: [a0 && a1 ? ['발표 전 6개월 ' + fmt(a0.per, 0) + '만 원 · ' + sg((a1.per / a0.per - 1) * 100, 1) + '%', a1.per >= a0.per ? 'good' : 'bad'] : null] },
+      { l: '산업용 전력', sub: (pLast || '') + ' · 1년 전 대비', ic: 'bolt', col: '#E8A400', bg: '#FFF4D6', v: pLast ? fmt(ind(pLast) / 1e6, 1) : '–', u: 'GWh', chips: [pLast && ind(pYear) ? [sg((ind(pLast) / ind(pYear) - 1) * 100, 1) + '%', ''] : null] }
+    ]);
+    // 3D 모형(three.js, web/dc3d.js): 동해시 배포 조감도를 본뜬 배치 — 실제 설계 아님
+    var stage = el('div', { style: 'position:relative;width:100%;height:100%;min-height:260px;overflow:hidden;border-radius:10px;background:#CFE3F3' });
+    var pic = el('img', { src: 'img/dc_birdseye.png', alt: '동해시 AI 데이터센터 캠퍼스 조감도(동해시 제공)', style: 'position:absolute;right:10px;top:10px;z-index:2;width:32%;max-width:230px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);border:3px solid #fff;cursor:zoom-in' });
+    pic.onclick = function () { window.open('img/dc_birdseye.png', '_blank'); };
+    stage.appendChild(pic);
+    stage.appendChild(el('div', { style: 'position:absolute;right:14px;top:14px;z-index:3;font-size:11px;color:#fff;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:6px', text: '조감도(동해시 제공)' }));
+    stage.appendChild(el('div', { style: 'position:absolute;left:10px;bottom:10px;z-index:2;font-size:12px;color:#33404F;background:rgba(255,255,255,.88);padding:4px 8px;border-radius:8px', text: '조감도를 본뜬 3D 모형 · 실제 설계와 다름 · 1단계 1.2GW 2026.11.28 착공' }));
+    setTimeout(function () { import('./dc3d.js').then(function (m) { if (stage.isConnected) m.mount(stage); }).catch(function () { stage.appendChild(el('div', { class: 'empty', text: '3D를 불러오지 못했습니다' })); }); }, 0);
+    panel('3D 모형 · AI 데이터센터 캠퍼스', C.site + ' · 조감도 기준 · 천천히 움직임', stage).style.gridRow = 'span 2';
+    // 3) 추이: 아파트 거래량·평당가 / 음식점·숙박 개업 (발표 달 표시)
+    var am = ams.slice(-18);
+    panel('아파트 거래 · 동해시', '월별 · 굵은 점선 = 데이터센터 발표(' + AN.slice(0, 4) + '.' + AN.slice(4) + ')', lineChart(am.map(function (m) { return (m === AN ? '★' : '') + (+m.slice(4)) + '월'; }), [
+      { name: '평당가(만 원)', color: '#1B3A6B', values: am.map(function (m) { return AS[m].per ? Math.round(AS[m].per * 3.3058) : null; }), width: 3.5 },
+      { name: '거래(건)×10', color: '#9AA7B8', values: am.map(function (m) { return AS[m].n * 10; }), width: 2.5, dash: '5 4' }], { fit: true, d: 0 }));
+    var om = lm.slice(-18);
+    panel('음식점·숙박 개업 · 동해시', '월별 · ★ = 발표 달 · 인허가(행안부)', lineChart(om.map(function (m) { return (m === AN ? '★' : '') + (+m.slice(4)) + '월'; }), [
+      { name: '일반·휴게음식점', color: '#7A4FC4', values: om.map(function (m) { return (GO[m] || 0) + (HO[m] || 0); }), width: 3.5, labels: true },
+      { name: '숙박업', color: '#1F6FD1', values: om.map(function (m) { return SO[m] || 0; }), width: 2.5 }], { fit: true, d: 0 }));
+    // 4) 관련 기사 누적(발표 이후 · YTN·MBC강원영동·강원일보·강원도민일보 등, 최신 순)
+    var NW = C.news || [];
+    var nl = el('div', { style: 'height:100%;overflow:auto;padding-right:4px' }, NW.length ? NW.map(function (a) {
+      return el('a', { href: a.url, target: '_blank', rel: 'noopener', style: 'display:block;padding:7px 2px;border-bottom:1px solid #EEF1F5;text-decoration:none;color:#1B2A3D' }, [
+        el('div', { style: 'font-weight:700;font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden', text: a.t }),
+        el('div', { style: 'font-size:12.5px;color:#7A8797;margin-top:2px', text: (a.src || '') + ' · ' + (a.at || '').slice(0, 10).replace(/-/g, '.') })]);
+    }) : [el('div', { class: 'empty', text: '아직 모인 기사가 없습니다' })]);
+    var pN = panel('관련 기사 · ' + NW.length + '건 누적', '발표(' + C.announce + ') 이후 · 최신 순 · 누르면 원문', nl);
+    pN.style.gridColumn = '3'; pN.style.gridRow = '4 / span 2';
+    var secs = view.querySelectorAll('section'), n = secs.length;
+    secs[n - 3].style.gridColumn = secs[n - 2].style.gridColumn = '2';
+  }
   function screenEconomyTabs() {
     var L = D.life || {}, tabs = [['biz', '사업자 · 고용']];
     if (L.stores) tabs.push(['store', '상가 신규·폐업 · 18개 시·군']);
     if (L.licenses) tabs.push(['shop', '음식점·숙박 개업·폐업']);
     if (L.apt && L.apt.stat) tabs.push(['apt', '아파트 거래 · 18개 시·군']);
+    if (D.dc) tabs.push(['dc', 'AI 데이터센터']);
     if (!tabs.some(function (t) { return t[0] === ecoTab; })) ecoTab = 'biz';
-    if (ecoTab === 'shop') screenShop(); else if (ecoTab === 'store') screenStores(); else if (ecoTab === 'apt') screenApt(); else screenEconomy();
+    if (ecoTab === 'dc') screenDC(); else if (ecoTab === 'shop') screenShop(); else if (ecoTab === 'store') screenStores(); else if (ecoTab === 'apt') screenApt(); else screenEconomy();
     var title = view.querySelector('.title');
     if (title && tabs.length > 1) title.insertBefore(tabsBar(tabs, ecoTab, function (k) { ecoTab = k; }), title.children[1] || null);
   }
