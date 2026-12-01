@@ -1116,6 +1116,14 @@ function startApp() {
   function panel(title, small, body) { var sct = el('section', {}, [el('div', { class: 'sh' }, [el('h2', { text: title }), el('small', { text: small || '' })])]); (Array.isArray(body) ? body : [body]).forEach(function (b) { if (b) sct.appendChild(b); }); view.appendChild(sct); return sct; }
 
 
+  // 위성지도(브이월드 위성+지명, 키 없으면 Esri 위성)
+  function satLayer() {
+    var vk = (D.map || {}).vworld;
+    if (!vk) return window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri 위성', maxZoom: 18 });
+    return window.L.layerGroup([window.L.tileLayer('https://api.vworld.kr/req/wmts/1.0.0/' + vk + '/Satellite/{z}/{y}/{x}.jpeg', { attribution: '© 국토교통부 브이월드 위성', maxZoom: 19 }),
+      window.L.tileLayer('https://api.vworld.kr/req/wmts/1.0.0/' + vk + '/Hybrid/{z}/{y}/{x}.png', { maxZoom: 19 })]);
+  }
+  var fireSat = true;
   function baseLayer() {
     var vk = (D.map || {}).vworld;
     function osm() { return window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap 기여자', maxZoom: 19 }); }
@@ -1578,22 +1586,37 @@ function startApp() {
           el('td', { html: (me ? '<b style="color:#D9534F">' : '') + (r.step ? '[' + r.step + '] ' : '') + r.msg.replace(/</g, '&lt;') + (me ? '</b>' : '') })]); }))]) : el('div', { class: 'empty', text: DM.at ? '최근 ' + (DM.hours || 48) + '시간 강원 재난문자가 없습니다' : '재난문자 연결 준비 중' }));
     pd.style.gridColumn = '1'; pd.style.gridRow = '4';
     var mb = el('div', { class: 'tmap' });
-    var pm = panel('산불 지도 · 바람 방향', '빨강 진화 중 · 노란 부채꼴 = 바람 기준 번질 수 있는 쪽(참고) · 점선 원 = 동해시청 ' + NK + 'km', [mb]);
+    var msw = el('div', { class: 'chips', style: 'flex-wrap:nowrap;gap:6px;margin-bottom:6px' }, [['위성', true], ['일반', false]].map(function (m) {
+      return el('button', { type: 'button', class: 'chip', style: 'cursor:pointer;border:0;font-weight:800' + (m[1] === fireSat ? ';background:#1B3A6B;color:#fff' : ''), text: m[0] + ' 지도', onclick: function () { fireSat = m[1]; render(); } }); }));
+    var pm = panel('산불 지도 · 바람·예상 확산', '빨간 점선 = 영향 반경 1km · 파란 화살표 = 바람 · 노랑→주황→빨강 = 1·2·3시간 예상 확산(바람 기준 단순 예측, 실제와 다를 수 있음)', [msw, mb]);
     pm.style.gridColumn = '2'; pm.style.gridRow = '3 / span 2';
     setTimeout(function () {
       if (!window.L || !window.L.map) { mb.appendChild(el('div', { class: 'empty', text: '지도를 불러오지 못했습니다' })); return; }
       var map = window.L.map(mb, { zoomControl: false }).setView([37.75, 128.3], 8);
-      baseLayer().addTo(map);
+      (fireSat ? satLayer() : baseLayer()).addTo(map);
       window.L.circle([37.5247, 129.1143], { radius: NK * 1000, color: '#1F6FD1', weight: 2, dashArray: '6 6', fill: false }).addTo(map);
       window.L.circleMarker([37.5247, 129.1143], { radius: 6, color: '#fff', weight: 2, fillColor: '#1B3A6B', fillOpacity: 1 }).bindTooltip('동해시청', { permanent: true, direction: 'right' }).addTo(map);
       LS.forEach(function (x) { if (x.lat == null) return; var on = x.stc === '02';
-        if (x.wind && on) {   // 바람이 불어 가는 쪽 부채꼴(풍속에 비례, 참고용)
-          var to = (x.wind.vec + 180) * Math.PI / 180, len = Math.min(8 + x.wind.wsd * 3, 30), pts = [[x.lat, x.lon]];
-          for (var a2 = -30; a2 <= 30; a2 += 10) { var t2 = to + a2 * Math.PI / 180; pts.push([x.lat + len / 111 * Math.cos(t2), x.lon + len / (111 * Math.cos(x.lat * Math.PI / 180)) * Math.sin(t2)]); }
-          window.L.polygon(pts, { color: '#E8A400', weight: 1, fillColor: '#FFC531', fillOpacity: .35 }).addTo(map);
+        if (on) window.L.circle([x.lat, x.lon], { radius: 1000, color: '#FF4D4F', weight: 2, dashArray: '6 5', fillColor: '#FF4D4F', fillOpacity: .12 }).addTo(map);   // 영향 반경(상황판과 같음)
+        if (x.wind && on) {
+          var to = (x.wind.vec + 180) % 360, ws = Math.max(x.wind.wsd, .5), cl = Math.cos(x.lat * Math.PI / 180);
+          function pt(deg, km) { var t3 = deg * Math.PI / 180; return [x.lat + km / 111 * Math.cos(t3), x.lon + km / (111 * cl) * Math.sin(t3)]; }
+          // 1·2·3시간 예상 확산: 바람 아래쪽으로 길게(풍속 비례), 옆으로 좁게 — 바깥(3시간)부터 그림
+          [[3, '#E53935'], [2, '#FB8C00'], [1, '#FDD835']].forEach(function (h) {
+            var down = (0.4 + ws * 0.18) * h[0], side = down * 0.35, back = down * 0.12, poly = [];
+            for (var k = 0; k <= 36; k++) { var th = k / 36 * 2 * Math.PI, along = Math.cos(th) >= 0 ? down * Math.cos(th) : back * Math.cos(th), cross = side * Math.sin(th);
+              var dk = Math.sqrt(along * along + cross * cross), ang = to + Math.atan2(cross, along) * 180 / Math.PI; poly.push(pt(ang, dk)); }
+            window.L.polygon(poly, { color: h[1], weight: 2, fillColor: h[1], fillOpacity: .28 }).bindTooltip(h[0] + '시간 예상', { sticky: true }).addTo(map);
+          });
+          var len = Math.min(2.5, .4 + ws * .2) * 3, e = pt(to, len);   // 바람 화살표(상황판과 같은 방식)
+          window.L.polyline([[x.lat, x.lon], e], { color: '#5AB8FF', weight: 7, opacity: .8 }).addTo(map);
+          window.L.polygon([pt(to, len + .6), pt(to - 9, len - .25), pt(to + 9, len - .25)], { color: '#5AB8FF', weight: 1, fillColor: '#5AB8FF', fillOpacity: .95 }).addTo(map);
+          window.L.marker(e, { opacity: 0 }).bindTooltip('🌬 ' + dirName(x.wind.vec) + '풍 ' + fmt(x.wind.wsd, 1) + 'm/s → ' + dirName(to) + '쪽 (' + x.wind.at + ')', { permanent: true, direction: 'right' }).addTo(map);
         }
         window.L.circleMarker([x.lat, x.lon], { radius: on ? 10 : 7, color: '#fff', weight: 2, fillColor: on ? '#D9534F' : '#8A96A8', fillOpacity: .95 })
           .bindTooltip(x.addr.split(' ').slice(1, 4).join(' ') + ' · ' + x.st + (STEP[x.step] ? ' · ' + STEP[x.step] : ''), { permanent: on || (x.km != null && x.km <= NK), direction: 'top' }).addTo(map); });
+      var actv = LS.filter(function (x) { return x.stc === '02' && x.lat != null; });
+      if (actv.length === 1) map.setView([actv[0].lat, actv[0].lon], 12);
     }, 0);
   }
   function screenRail() {
