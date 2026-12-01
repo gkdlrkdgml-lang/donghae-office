@@ -817,23 +817,28 @@ def tasis_probe():
 
 
 def fire_probe():
-    import re
+    import urllib.parse as up
     import urllib.request as ur
-    def g(path, data=None):
-        rq = ur.Request('https://fd.forest.go.kr/ffas' + path, data=data, headers={'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest', 'Referer': 'https://fd.forest.go.kr/ffas/pubConn/movePage/sub1.do'})
+    def g(url, data=None, ref='https://fd.forest.go.kr/ffas/pubConn/movePage/sub1.do'):
+        rq = ur.Request(url, data=data, headers={'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest', 'Referer': ref})
         with ur.urlopen(rq, timeout=30) as r:
             return r.read().decode('utf-8', 'ignore')
-    t = json.loads(g('/pubConn/selectPublicFireShowList.do', b'pageIndex=1&searchCnt=20'))
-    for r in t.get('fireShowInfoList', [])[:1]:
-        print('[FX] ROW', json.dumps(r, ensure_ascii=False))
-    for js in ['/js/publicConnect/sub/sub1.js', '/js/publicConnect/main/publicMain.js', '/js/publicConnect/common.js']:
-        b = g(js)
-        for m in sorted(set(re.findall(r"['\"](/[A-Za-z0-9_/]+\.do)['\"]", b))):
-            print('[FX] DO', js.split('/')[-1], m)
-        for m in re.finditer(r'(?:hlcpt|hlcp|heli|eqpm|psnl|prsn|lbrr|cntrl|rate|area|dmg|Dmg|Rate|Cnt)[A-Za-z_]*', b):
-            pass
-        keys = sorted(set(re.findall(r'\b(frfr[A-Za-z_]+)', b)))
-        print('[FX] KEYS', js.split('/')[-1], ' '.join(keys)[:1500])
+    for u, d in [('https://fd.forest.go.kr/ffas/gis/selectFireBoard.do', b''),
+                 ('https://fd.forest.go.kr/ffas/pubConn/occur/getPublicShowFireInfoList.do', b'startDtm=20261201&endDtm=20261201&issuCode=&prgrsCode=&pageIndex=1'),
+                 ('https://fd.forest.go.kr/ffas/new/getSttnTopCntSidoList.do?year=2026', None)]:
+        try:
+            t = g(u, d)
+            print('[FX] D', u.split('/ffas')[1], len(t), t[:900].replace(chr(10), ' '))
+        except Exception as e:
+            print('[FX] DE', u, e)
+    k = up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+    for u in ['https://apis.data.go.kr/1741000/DisasterMsg3/getDisasterMsg1List', 'https://apis.data.go.kr/1741000/DisasterMsg4/getDisasterMsg2List',
+              'https://apis.data.go.kr/1741000/DisasterMsg5/getDisasterMsg1List']:
+        try:
+            t = g(u + '?' + up.urlencode({'serviceKey': k, 'pageNo': 1, 'numOfRows': 3, 'type': 'json'}), None, None)
+            print('[FX] MSG', u.split('1741000/')[1], t[:500].replace(chr(10), ' '))
+        except Exception as e:
+            print('[FX] MSGE', u.split('1741000/')[1], e)
 
 
 def main():
