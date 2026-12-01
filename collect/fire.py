@@ -191,6 +191,10 @@ def news(x):
             m = re.search(pat, a['t']) or re.search(pat, a.get('body') or '')
             if m:
                 nums[k] = {'v': next(g for g in m.groups() if g), 'src': a['src'], 'at': a['at']}
+    for a in items:   # 「주불 진화(완료)」 기사가 나오면 진화율 100%
+        if re.search(r'주불\s*(?:을|이)?\s*(?:모두\s*)?(?:진화|잡)', a['t'] + ' ' + (a.get('body') or '')[:600]) and not re.search(r'주불\s*진화\s*(?:에\s*)?(?:총력|중|작업)', a['t']):
+            nums['rate'] = {'v': '100', 'src': a['src'], 'at': a['at']}
+            break
     for a in items:
         a.pop('body', None)
         if a.get('real'):

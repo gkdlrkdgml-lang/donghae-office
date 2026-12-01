@@ -881,6 +881,11 @@ def main():
                     log('산불 뉴스 실패 %s' % e)
             if not (x.get('news') or {}).get('items') and p0.get('news'):
                 x['news'] = p0['news']
+            if x['stc'] != '02' and x.get('end'):   # 산림청 주불 진화 완료 → 진화율 100%
+                N = x.setdefault('news', {}).setdefault('nums', {}) or {}
+                x['news']['nums'] = N
+                if (N.get('rate') or {}).get('v') != '100':
+                    N['rate'] = {'v': '100', 'src': '산림청 주불 진화', 'at': str(x['end'])[:16]}
         state.setdefault('life', {})['fire'] = fd; state['life'].pop('dmsg', None); state['status'].pop('dmsg', None); state['fire_sig'] = fire.sig(fd)
         ok(state, 'fire', '강원 %d건 · 인근 %d건' % (len(fd['list']), len([x for x in fd['list'] if x['km'] is not None and x['km'] <= fd['near_km']])))
     except Exception as e:  # noqa: BLE001
