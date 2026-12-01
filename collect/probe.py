@@ -825,9 +825,9 @@ def fire_probe():
             return r.read().decode('utf-8', 'ignore')
     for u in ['https://fd.forest.go.kr/ffas/js/publicConnect/sub/sub1.js', 'https://fd.forest.go.kr/ffas/pubConn/movePage/sub1.do']:
         j = g(u)
-        for m in re.finditer('확산', j):
-            print('[FV]', u.split('/')[-1], re.sub(r'\s+', ' ', j[max(0, m.start() - 700):m.start() + 700]))
-            print('[FV] ---')
+        for key in ['fn_sttBrdFileLoadImage', 'fn_showSttBrd', 'getPublicShowFireInfoList']:
+            for m in list(re.finditer(key, j))[-2:]:
+                print('[FV]', u.split('/')[-1], key, re.sub(r'\s+', ' ', j[m.start():m.start() + 1300]))
 
 
 def main():
