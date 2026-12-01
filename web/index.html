@@ -833,11 +833,19 @@ function startApp() {
     L.appendChild(r2);
     // 3줄: 월간 이동
     var r3 = el('section', { class: 'mig' });
-    r3.appendChild(el('div', { class: 'band', text: '월간 변동 현황' + (V.ym ? ' · 출생·사망 ' + ymLabel(V.ym) : '') + (MG.ym ? ' · 전입·전출 ' + ymLabel(MG.ym) : '') }));
+    // 관리자 입력(시 집계)이 공식 자료보다 새로우면 그 값으로: 비교는 공식 최신 달
+    var LVV = (LV.vital || {}).v || {}, useLV = LV.vital && LVV.birth != null && LVV.death != null;
+    var lvLab = useLV ? (LVV.from ? LVV.from.slice(5).replace('-', '.') + '~' : '') + (LVV.to || LV.vital.date).slice(5).replace('-', '.') + ' 시 집계(관리자 입력)' : '';
+    r3.appendChild(el('div', { class: 'band', text: '월간 변동 현황' + (useLV ? ' · ' + lvLab + ' · ' + ymLabel(V.ym) + ' 대비' : (V.ym ? ' · 출생·사망 ' + ymLabel(V.ym) : '') + (MG.ym ? ' · 전입·전출 ' + ymLabel(MG.ym) : '')) }));
     if (MG.ym) {
       var mrow = el('div', { class: 'mrow' });
       var VB = V.birth || {}, VD = V.death || {};
       var bc = (VB.cur || {})[D.me], bp = (VB.prev || {})[D.me], dc = (VD.cur || {})[D.me], dp = (VD.prev || {})[D.me];
+      if (useLV) {
+        bp = bc; dp = dc; bc = { total: +LVV.birth }; dc = { total: +LVV.death };
+        if (LVV['in'] != null && LVV.out != null) MG = Object.assign({}, MG, { prev_in: MG['in'], prev_out: MG.out, 'in': +LVV['in'], out: +LVV.out });
+        cmpL = Number(String(V.ym).slice(4)) + '월 대비';
+      }
       function mc(lbl, sub, ic, col, bg, v, d) {
         mrow.appendChild(el('div', { class: 'mc' }, [el('div', { class: 'pl', text: lbl }), sub ? el('div', { class: 'msub', text: sub }) : null, icon(ic, col, bg, 70),
           el('div', { class: 'pv', style: 'color:' + col, html: (v > 0 && (lbl === '순이동' || lbl === '자연증감') ? '+' : '') + fmt(v, 0) + '<small>명</small>' }),
@@ -845,7 +853,7 @@ function startApp() {
       }
       if (bc && dc) {
         var VM = (D.life || {}).vitalm || {};
-        function ytd(kind) { var y = String(V.ym || '').slice(0, 4), n = 0, k = 0; Object.keys(VM[kind] || {}).forEach(function (m) { if (m.slice(0, 4) === y && m <= V.ym && VM[kind][m][D.me] != null) { n += VM[kind][m][D.me]; k++; } }); return k ? ' · 올해 누계 ' + fmt(n, 0) + '명' : ''; }
+        function ytd(kind) { var y = String(V.ym || '').slice(0, 4), n = 0, k = 0; Object.keys(VM[kind] || {}).forEach(function (m) { if (m.slice(0, 4) === y && m <= V.ym && VM[kind][m][D.me] != null) { n += VM[kind][m][D.me]; k++; } }); if (useLV && LVV[kind] != null && String(LVV.to || LV.vital.date).slice(0, 4) === y) { n += +LVV[kind]; k++; } return k ? ' · 올해 누계 ' + fmt(n, 0) + '명' : ''; }
         mc('출생', '출생 신고' + ytd('birth'), 'baby', '#2E8B57', '#E2F3E9', bc.total, bp ? bc.total - bp.total : null);
         mc('사망', '사망 신고' + ytd('death'), 'grave', '#5F6B7A', '#EEF2F7', dc.total, dp ? dc.total - dp.total : null);
         var nat = bc.total - dc.total, natp = bp && dp ? bp.total - dp.total : null;
@@ -865,9 +873,10 @@ function startApp() {
         });
         return box;
       }
-      od.appendChild(topList('어디서 왔나 (전입 많은 곳)', MG.from_sgg || [], '#1F6FD1'));
-      od.appendChild(topList('어디로 갔나 (전출 많은 곳)', MG.to_sgg || [], '#7A4FC4'));
-      var sd = el('div', { class: 'odl' }, [el('div', { class: 'odh', text: '시·도별 순이동' })]);
+      var ofL = useLV ? ' · ' + ymLabel(MG.ym) + ' 공식' : '';
+      od.appendChild(topList('어디서 왔나 (전입 많은 곳)' + ofL, MG.from_sgg || [], '#1F6FD1'));
+      od.appendChild(topList('어디로 갔나 (전출 많은 곳)' + ofL, MG.to_sgg || [], '#7A4FC4'));
+      var sd = el('div', { class: 'odl' }, [el('div', { class: 'odh', text: '시·도별 순이동' + ofL })]);
       var mp = {};
       (MG.from_sido || []).forEach(function (x) { mp[x[0]] = (mp[x[0]] || 0) + x[1]; });
       (MG.to_sido || []).forEach(function (x) { mp[x[0]] = (mp[x[0]] || 0) - x[1]; });
