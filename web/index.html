@@ -1104,7 +1104,7 @@ function startApp() {
     list = list.filter(Boolean);
     var k = el('div', { class: 'pr1 fin' });
     list.forEach(function (c, i) {
-      k.appendChild(el('div', { class: 'pc' + (i === 0 ? ' hero' : '') }, [
+      k.appendChild(el('div', { class: 'pc' + (i === 0 ? ' hero' : ''), style: i === 0 && c.heroBg ? 'background:' + c.heroBg : '' }, [
         el('div', { class: 'pl' }, [c.l, c.sub ? el('small', { text: ' ' + c.sub, style: i === 0 ? 'color:#C9D6EA' : '' }) : null].filter(Boolean)),
         icon(c.ic, i === 0 ? '#fff' : c.col, i === 0 ? 'rgba(255,255,255,.18)' : c.bg),
         el('div', { class: 'pv', style: 'color:' + (i === 0 ? '#fff' : c.col), html: c.v + '<small>' + c.u + '</small>' }),
@@ -1562,10 +1562,10 @@ function startApp() {
     function sg(x) { var m = (x.addr || '').split(' ')[1] || ''; return m.replace(/(시|군)$/, ''); }
     var bySg = {}; LS.forEach(function (x) { bySg[sg(x)] = (bySg[sg(x)] || 0) + 1; });
     function numsHtml(x) {
-      var N = (x.news || {}).nums || {}, L2 = [['rate', '진화율 ', '%'], ['heli', '헬기 ', '대'], ['crew', '인력 ', '명'], ['evac', '대피 ', '명'], ['area', '영향구역 ', 'ha']]
+      var N = (x.news || {}).nums || {}, L2 = [['rate', '진화율 ', '%'], ['heli', '헬기 ', '대'], ['crew', '인력 ', '명'], ['equip', '장비 ', '대'], ['evac', '대피 ', '명'], ['area', '영향구역 ', 'ha']]
         .filter(function (k) { return N[k[0]]; }).map(function (k) { return '<b>' + k[1] + N[k[0]].v + k[2] + '</b>'; });
       if (!L2.length) return x.stc === '02' ? '<small>기사에 숫자 없음</small>' : '–';
-      var any = N.rate || N.heli || N.crew || N.evac || N.area;
+      var any = N.rate || N.heli || N.crew || N.equip || N.evac || N.area;
       return L2.join(' · ') + '<br><small>' + any.src + ' ' + (any.at || '').slice(11) + '</small>';
     }
     var top = near.filter(function (x) { return x.stc === '02'; })[0];
@@ -1574,7 +1574,19 @@ function startApp() {
     lifeTitle('산불 · 강원 18개 시·군', '산림청 산불상황관제시스템 · ' + (F.at || '') + ' 기준 · 10분마다 확인 · 거리는 동해시청에서 직선');
     view.style.gridTemplateColumns = 'minmax(0, 1.25fr) minmax(0, 1fr)';
     view.style.gridTemplateRows = '44px auto minmax(0, 1fr) minmax(0, 1fr)';
+    // 동해시 확산 우려: 진화 중 산불에서 동해시청 쪽이 바람 아래쪽(±45°)이고, 6시간 예상 확산 거리 안이면 「우려」, ±70°·30km 안이면 「주의」
+    function brg(la1, lo1, la2, lo2) { var p1 = la1 * Math.PI / 180, p2 = la2 * Math.PI / 180, dl = (lo2 - lo1) * Math.PI / 180;
+      return (Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) * 180 / Math.PI + 360) % 360; }
+    var RISK = act.filter(function (x) { return x.lat != null && x.km != null; }).map(function (x) {
+      var to = x.wind ? (x.wind.vec + 180) % 360 : null, b = brg(x.lat, x.lon, 37.5247, 129.1143), df = to == null ? null : Math.abs(((b - to) + 540) % 360 - 180);
+      var reach = x.wind ? (0.4 + Math.max(x.wind.wsd, .5) * 0.18) * 6 : 0, lv = 0;
+      if (df != null && df <= 45 && x.km <= reach + 1) lv = 2; else if ((df != null && df <= 70 && x.km <= 30) || x.km <= 5) lv = 1;
+      return { x: x, lv: lv, df: df, to: to };
+    }).sort(function (p, q) { return q.lv - p.lv || p.x.km - q.x.km; });
+    var R0 = RISK[0], LV = R0 ? R0.lv : 0;
     cardsRow([
+      { l: '동해시 확산 우려', sub: '진화 중 산불의 바람·거리 기준(참고)', ic: 'warn', heroBg: ['#1E7A4C', '#B7791F', '#C0392B'][LV], col: ['#2E8B57', '#E8A400', '#D9534F'][LV], bg: ['#E2F3E9', '#FFF4D6', '#FDE7E4'][LV], v: ['없음', '주의', '우려'][LV], u: '',
+        chips: [R0 ? [R0.x.addr.replace(/^강원특별자치도 /, '').split(' ').slice(0, 2).join(' ') + ' ' + fmt(R0.x.km, 0) + 'km · ' + (R0.to == null ? '바람 자료 없음' : '바람이 ' + dirName(R0.to) + '쪽으로 · 동해는 ' + (R0.df <= 45 ? '바람 아래쪽' : '바람 방향 밖')), LV ? 'bad' : 'good'] : ['진화 중인 강원 산불 없음', 'good']] },
       { l: '인근 ' + NK + 'km 안 산불', sub: '동해시청 기준 · 오늘 목록', ic: 'warn', col: near.length ? '#D9534F' : '#2E8B57', bg: near.length ? '#FDE7E4' : '#E2F3E9', v: fmt(near.length, 0), u: '건',
         chips: [top ? [top.addr.split(' ').slice(1, 3).join(' ') + ' · ' + top.km + 'km · ' + (STEP[top.step] || top.st), 'bad'] : ['진화 중인 인근 산불 없음', 'good']] },
       { l: '진화 중', sub: '강원 · 지금', ic: 'warn', col: act.length ? '#D9534F' : '#2E8B57', bg: act.length ? '#FDE7E4' : '#E2F3E9', v: fmt(act.length, 0), u: '건', chips: [[act.length ? act.map(sg).join(' · ') : '진화 중인 산불 없음', act.length ? 'bad' : 'good']] },
