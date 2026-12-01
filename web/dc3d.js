@@ -64,8 +64,8 @@ export function mount(el, opt) {
 
   // 땅·바다
   add(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), M({ map: grass() }), 0, 0, 0, false);
-  const sea = add(new THREE.PlaneGeometry(2400, 900).rotateX(-Math.PI / 2), M({ color: '#3C86C4', roughness: .25, metalness: .2 }), 0, .4, -760, false);
-  add(new THREE.PlaneGeometry(2400, 40).rotateX(-Math.PI / 2), M({ color: '#E7DDC3' }), 0, .5, -300, false);   // 해변
+  const sea = add(new THREE.PlaneGeometry(2400, 900).rotateX(-Math.PI / 2), M({ color: '#3C86C4', roughness: .25, metalness: .2 }), 0, .4, -950, false);
+  add(new THREE.PlaneGeometry(2400, 40).rotateX(-Math.PI / 2), M({ color: '#E7DDC3' }), 0, .5, -490, false);   // 해변
   // 부지·도로
   add(new THREE.PlaneGeometry(470, 330).rotateX(-Math.PI / 2), M({ color: '#C8CDC6', roughness: .95 }), 0, .6, 0, false);
   const rh = road(); add(new THREE.PlaneGeometry(26, 900).rotateX(-Math.PI / 2), M({ map: rh }), 262, .7, 0, false);
@@ -95,9 +95,9 @@ export function mount(el, opt) {
   add(new THREE.BoxGeometry(70, 2, 50), M({ color: '#9AA1A8' }), 190, 1.5, 120, false);
   for (let i = 0; i < 3; i++) { add(new THREE.BoxGeometry(14, 16, 12), M({ color: '#6C7680', metalness: .3 }), 170 + i * 20, 9, 115); add(new THREE.CylinderGeometry(1.2, 1.2, 34, 8), M({ color: '#B0B5BA' }), 170 + i * 20, 17, 135); }
   // 뒤쪽 발전소 굴뚝(참고)
-  const st = add(new THREE.CylinderGeometry(7, 10, 170, 24), M({ color: '#E9ECEF' }), 120, 85, -430);
-  add(new THREE.CylinderGeometry(7.2, 7.6, 18, 24), M({ color: '#D94233' }), 120, 160, -430);
-  add(new THREE.BoxGeometry(120, 60, 80), M({ color: '#C7CDD3' }), 40, 30, -430);
+  const st = add(new THREE.CylinderGeometry(7, 10, 170, 24), M({ color: '#E9ECEF' }), 150, 85, -360);
+  add(new THREE.CylinderGeometry(7.2, 7.6, 18, 24), M({ color: '#D94233' }), 150, 160, -360);
+  add(new THREE.BoxGeometry(120, 60, 80), M({ color: '#C7CDD3' }), 60, 30, -360);
   // 가로수
   const leaf = M({ color: '#3F7E3B' }), trunk = M({ color: '#6B4E2E' });
   for (let x = -230; x <= 240; x += 26) { add(new THREE.CylinderGeometry(1, 1.2, 6, 6), trunk, x, 3, 176); add(new THREE.SphereGeometry(7, 10, 8), leaf, x, 11, 176); }
@@ -115,7 +115,7 @@ export function mount(el, opt) {
   tag('1단계 · 모듈동', [70, 52, 10], '#1B3A6B');
   tag('2단계(계획)', [-40, 95, -200], '#7A8796');
   tag('변전', [190, 40, 120], '#B7791F');
-  tag('발전소(참고)', [120, 190, -430], '#5F6B7A');
+  tag('발전소(참고)', [150, 190, -360], '#5F6B7A');
 
   let t = 0, alive = true;
   function frame() {
