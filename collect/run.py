@@ -398,6 +398,14 @@ def collect(state, S, C):
             ok(state, 'waterfee', '표 %d개' % len(L['waterfee']['tables']))
         except Exception as e:  # noqa: BLE001
             fail(state, 'waterfee', e)
+    if stale('wfee18', 7) or '--force-all' in sys.argv:
+        log('18개 시·군 수도요금 시작')
+        try:   # 강원 18개 시·군 수도급수·하수도 조례 요금 별표(주 1회, 개정 없으면 지난 원문 재사용)
+            import wfee18
+            L['wfee18'] = wfee18.collect(C, L.get('wfee18'))
+            ok(state, 'wfee18', '%d곳 요금 계산' % sum(1 for v in L['wfee18']['regions'].values() if v.get('bill')))
+        except Exception as e:  # noqa: BLE001
+            fail(state, 'wfee18', e)
     if stale('apt', 1) or '--force-all' in sys.argv:
         log('아파트 시작')
         try:   # 아파트 매매 실거래(18개 시·군)
@@ -511,6 +519,10 @@ def collect(state, S, C):
             c = SR['changes'][-1]
             set_ind(state, 'shop_close', {k: v['close'] for k, v in c['regions'].items()}, '%s→%s 사라진 상가(소상공인 상가정보)' % (c['from'], c['to']))
     WT = (L.get('water') or {}).get('tables') or {}
+    WF = L.get('wfee18') or {}
+    if WF.get('regions'):   # 가정용 한 달 15톤 상·하수도 요금(각 시·군 조례 요금표, 기본요금 포함)
+        set_ind(state, 'w_price', {k: v['bill'] for k, v in WF['regions'].items() if v.get('bill')},
+                '%s 기준 시·군 조례 요금표 · 가정용 한 달 %d톤(상수도+하수도+계량기 기본요금, 물이용부담금 제외)' % (WF['at'], WF['tons']))
 
     def wpick(tk, prefix, label):
         t = WT.get(tk)
@@ -528,7 +540,6 @@ def collect(state, S, C):
     for iid, tk, pre, lab in (('sew_rate', 'sewer', '공공하수처리구역인구보급률', '하수도 보급률(환경부 하수도통계)'),
                               ('sup_rate', 'supply', '지방 및 광역상수도 보급률', '상수도 보급률(환경부 상수도통계)'),
                               ('old_pipe', 'sops', '경년관비율', '20년 넘은 하수관 비율(지방공기업 경영정보)'),
-                              ('w_price', 'wfee', '전체 · ㎥당요금', '수도요금 ㎥당 평균(지방공기업 경영정보)'),
                               ('w_real', 'wcost', '요금현실화율', '수도요금 현실화율(요금 ÷ 생산원가, 지방공기업 경영정보)')):
         r = wpick(tk, pre, lab)
         if r:
@@ -816,6 +827,8 @@ def build(state, S, C):
         'life': {k: v for k, v in (state.get('life') or {}).items()},
     }
     try:   # AI 데이터센터: 일정·규모는 config/datacenter.json, 기사는 누적(state life.dcnews)
+        if (out['life'].get('wfee18') or {}).get('raw'):
+            out['life']['wfee18'] = {k: v for k, v in out['life']['wfee18'].items() if k != 'raw'}   # 원문은 캐시에만
         out['dc'] = dict(json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'datacenter.json'), encoding='utf-8')), news=out['life'].pop('dcnews', None) or [])
     except Exception as e:  # noqa: BLE001
         log('데이터센터 설정 읽기 실패 %s' % e)
