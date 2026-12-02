@@ -39,8 +39,34 @@ def problems():
     return out
 
 
+# 월별 자료가 늦어지는지: 매월 20일부터, (이번 달 - LAG달)보다 옛 달이면 「늦어짐」(성공이어도)
+LAG = {'population': 1, 'vital': 1, 'youth': 1, 'waterq': 1, 'cars': 2, 'migration': 2, 'tasis': 2, 'demand': 2,
+       'bokjiro': 2, 'port': 2, 'wipan': 2, 'power': 2}
+
+
+def late():
+    p = os.path.join(ROOT, 'web', 'data', 'state.json')
+    if not os.path.exists(p):
+        return []
+    st = json.load(open(p, encoding='utf-8')).get('status', {})
+    n = dt.date.today()
+    if n.day < 20:
+        return []
+    out = []
+    for k, lag in LAG.items():
+        m = re.search(r'20\d{4}', str((st.get(k) or {}).get('msg') or ''))
+        if not m:
+            continue
+        y, mo = n.year, n.month - lag
+        while mo < 1:
+            y, mo = y - 1, mo + 12
+        if m.group() < '%04d%02d' % (y, mo):
+            out.append('`%s` — 최신 %s월분에서 멈춤(%04d년 %d월분이 나왔어야 함) · %s' % (k, m.group()[4:].lstrip('0'), y, mo, str((st.get(k) or {}).get('msg'))[:80]))
+    return out
+
+
 def report(items, extra=''):
-    body = '\n'.join(['자동 수집에서 2일 넘게 갱신되지 않은 자료가 있습니다. 확인 시각 %s' % dt.datetime.now().strftime('%Y-%m-%d %H:%M'), ''] + ['- ' + x for x in items] + ([extra] if extra else []))
+    body = '\n'.join(['자동 수집에서 2일 넘게 갱신되지 않았거나 새 달 자료가 늦어진 자료가 있습니다. 확인 시각 %s' % dt.datetime.now().strftime('%Y-%m-%d %H:%M'), ''] + ['- ' + x for x in items] + ([extra] if extra else []))
     print(body if items else '자동 갱신 점검: 모두 정상')
     sm = os.environ.get('GITHUB_STEP_SUMMARY')
     if sm:
@@ -104,6 +130,8 @@ def digest():
         d8 = d['date'][5:].replace('-', '/')
         lines = ['· %s → %s' % (NAME.get(k, k), short(b, k)) for k, a, b in items] + (['· ' + dline] if dline else [])
         lines = lines or ['어제 이후 바뀐 자료 없음']
+        lt = [re.sub(r'`', '', x).split(' · ')[0] for x in late()]   # 월별 자료가 늦어지면 카톡에도
+        lines += ['⚠ 늦어짐: ' + x for x in lt]
         msgs, cur = [], '📬 %s 대시보드 갱신' % d8
         for ln in lines:   # 카톡 글자 수 제한(200자) → 넘치면 나눠 보냄
             if len(cur) + 1 + len(ln) > 190:
@@ -131,4 +159,4 @@ if __name__ == '__main__':
     if '--stale' in sys.argv:   # 감시: 수집이 오래 안 돌았을 때
         report(['정상 수집이 %s시간째 없습니다. GitHub 예약 실행이 밀린 것으로 보여 감시가 수집을 다시 시작했습니다.' % sys.argv[-1]])
     else:
-        report(problems())
+        report(problems() + late())
