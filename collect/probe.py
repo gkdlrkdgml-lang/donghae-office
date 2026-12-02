@@ -924,6 +924,15 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     say('[WL] %s %s 실패 %s' % (r['name'], kw, str(e)[:150]))
         return
+    if os.environ.get('PROBE_ONLY') == 'monthly_reset':   # 월별 자료를 다음 수집 때 다시 확인(캐시 날짜만 지움)
+        import store, gzip
+        st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8'))
+        for k in ('power', 'port', 'wipan', 'bokjiro', 'waterq', 'attr', 'visitors', 'employ'):
+            if isinstance((st.get('life') or {}).get(k), dict):
+                st['life'][k]['at'] = '2000-01-01'
+                say('[MR] %s' % k)
+        store.put('cache/state.json.gz', gzip.compress(json.dumps(st, ensure_ascii=False).encode('utf-8'), 6), 'application/gzip')
+        return
     if os.environ.get('PROBE_ONLY') == 'wfee_reset':   # 18개 수도요금을 다음 수집 때 다시 받게(캐시 날짜만 지움)
         import store, gzip
         st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8'))
