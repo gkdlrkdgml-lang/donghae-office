@@ -1049,7 +1049,13 @@ def main():
         supabase_probe()
         return
     if os.environ.get('PROBE_ONLY') == 'kepco':
-        kepco_probe()
+        import power
+        for ym in ('202610', '202611'):
+            try:
+                d = power._get('powerUsage/contractType.do', {'year': ym[:4], 'month': ym[4:]})
+                say('[KP] %s %d건' % (ym, len(d)))
+            except Exception as e:  # noqa: BLE001
+                say('[KP] %s 실패 %s' % (ym, str(e)[:150]))
         return
     S, C = settings(), codes()
     ym = ym_shift('%04d%02d' % (now().year, now().month), -2)
