@@ -57,7 +57,7 @@ def _one(h):
         except Exception as e:  # noqa: BLE001
             md = ''
             out.setdefault('errs', []).append('%s %s' % (t, str(e)[:120]))
-        if re.search(r'가\s*정|구\s*경', md):
+        if re.search(r'가\s*정|구\s*경', re.sub(r'<[^>]+>', '', md)):
             out['annex'].append({'t': t, 'url': url, 'md': md})
         time.sleep(0.3)
     return out
@@ -71,7 +71,7 @@ def fetch_raw(full, k, old=None):
     if old and old.get('mst') == h.get('자치법규일련번호') and (old.get('annex') or old.get('arts')):
         return old
     out = _one(h)
-    if not any(re.search(r'가\s*정', a['md']) and re.search(r'\d\s*[~∼〜-]\s*\d|이상', a['md']) for a in out['annex'] + out['arts']):
+    if not any(re.search(r'가\s*정', re.sub(r'<[^>]+>', '', a['md'])) and re.search(r'\d\s*[~∼〜-]\s*\d|이상', a['md']) for a in out['annex'] + out['arts']):
         r = find(full, k, '규칙')
         if r:
             out['rule'] = _one(r)
