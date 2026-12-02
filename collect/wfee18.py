@@ -202,9 +202,17 @@ def household(grid, now):
             a, b = 1, a
         if (a, b, v) not in tiers:
             tiers.append((a, b, v))
-    labs = {c: ' '.join(h[c] for h in head if c < len(h)) for c in range(j)}
+    labs = {c: ' '.join(h[c] for h in head if c < len(h)) for c in range(w)}
+    alt = None
+    if '합류' in lab:   # 같은 시기 분류식 단가도 함께
+        pj = period(lab, now)
+        bj2 = [c for c in val if c != j and '분류' in labs.get(c, '') and period(labs[c], now) == pj]
+        if bj2:
+            alt = [(t[0], t[1], num(r[bj2[0]])) for t, r in zip(tiers, rows)] if len(tiers) == len(rows) else None
     bj = [c for c in val if c < j and '기본' in labs.get(c, '')]          # 사용료 표 안 기본요금(영월 하수도 등)
     out = {'tiers': tiers, 'when': re.sub(r'\s+', ' ', lab).strip()}
+    if alt:
+        out['alt'] = alt
     if bj:
         out['base'] = num(rows[0][bj[-1]])
     return out
@@ -252,10 +260,15 @@ def parse_region(raw, now):
         if hh:
             out[k] = {'tiers': hh['tiers'], 'when': hh['when'], 'name': d.get('name'), 'date': d.get('date'),
                       'cost': cost(hh['tiers'], TONS), 'base': hh.get('base')}
+            if hh.get('alt'):   # 합류식이 기본, 분류식은 함께 표시
+                out[k]['alt'] = hh['alt']
+                out[k]['cost_b'] = cost(hh['alt'], TONS)
         if base:
             out['base'] = base
     if out.get('w') and out.get('s') and out.get('base'):
         out['bill'] = out['base']['v'] + out['w']['cost'] + out['s']['cost'] + (out['s'].get('base') or 0)
+        if out['s'].get('cost_b') is not None:
+            out['bill_b'] = out['bill'] - out['s']['cost'] + out['s']['cost_b']
     return out
 
 

@@ -3022,7 +3022,7 @@ function startApp() {
     cardsRow([
       { l: '가정용 상수도', sub: '상수도 요금표 · ' + pl(ci) + ' · 1톤(1,000리터)당 · 구간 없이 같은 단가', ic: 'trend', col: '#1F6FD1', bg: '#E8F0FC', v: fmt(wNow, 0), u: '원', chips: [wPrev ? ['이전 ' + fmt(wPrev, 0) + '원 · +' + fmt(pct(wNow, wPrev), 0) + '%', 'bad'] : null, wNext ? [pl(ci + 1) + ' ' + fmt(wNext, 0) + '원', ''] : null] },
       { l: '가정용 하수도', sub: '하수도 요금표 · ' + pl(ci) + ' · 합류식 · 1톤(1,000리터)당', ic: 'trend', col: '#2AAFB8', bg: '#E1F5F6', v: fmt(sNow, 0), u: '원', chips: [sNowS ? ['분류식 ' + fmt(sNowS, 0) + '원', ''] : null, sPrev ? ['이전 ' + fmt(sPrev, 0) + '원', ''] : null, sNext ? [pl(ci + 1) + ' ' + fmt(sNext, 0) + '원', ''] : null] },
-      { l: '한 달 15톤 쓰면', sub: '가정용 · 계량기 13mm · 합류식 · 계산값', ic: 'house', col: '#1B3A6B', bg: '#E8EEF7', v: fmt(ex, 0), u: '원', chips: [['정액 ' + fmt(b13, 0) + ' + 상수도 ' + fmt(tons * wNow, 0) + ' + 하수도 ' + fmt(tons * sNow, 0), ''], ['실제 고지서와 다를 수 있음', '']] }
+      { l: '한 달 15톤 쓰면', sub: '가정용 · 계량기 13mm · 합류식 · 계산값', ic: 'house', col: '#1B3A6B', bg: '#E8EEF7', v: fmt(ex, 0), u: '원', chips: [['정액 ' + fmt(b13, 0) + ' + 상수도 ' + fmt(tons * wNow, 0) + ' + 하수도 ' + fmt(tons * sNow, 0), ''], sNowS ? ['분류식이면 ' + fmt((b13 || 0) + tons * (wNow || 0) + tons * sNowS, 0) + '원', ''] : ['실제 고지서와 다를 수 있음', '']] }
     ]);
     // 표를 「업종 · 구간 · 시기별 단가」로 다시 정리(가로·세로 합친 칸 풀기). 지금 적용 중인 시기는 파랗게.
     function isNum(c) { return /^[\d,]+$/.test(String(c).replace(/\s/g, '')); }
@@ -3068,15 +3068,15 @@ function startApp() {
       var RG = Object.keys(WF.regions).map(function (k) { var v = WF.regions[k]; return { n: k, v: v }; });
       RG.sort(function (a, b) { return (a.v.bill == null) - (b.v.bill == null) || (a.v.bill || 0) - (b.v.bill || 0); });
       var rk = 0;
-      panel('18개 시·군 가정 수도요금 · 한 달 ' + WF.tons + '톤', '각 시·군 조례 요금표 · ' + WF.at + ' 기준 · 상수도+하수도+계량기 기본요금 · 물이용부담금 제외 · 낮은 곳이 1위', el('table', { class: 'dt tight' }, [
+      panel('18개 시·군 가정 수도요금 · 한 달 ' + WF.tons + '톤', '각 시·군 조례 요금표 · ' + WF.at + ' 기준 · 상수도+하수도+계량기 기본요금 · 하수도가 두 가지인 곳은 합류식(순위)·분류식 함께 · 물이용부담금 제외 · 낮은 곳이 1위', el('table', { class: 'dt tight' }, [
         el('thead', {}, [el('tr', {}, ['순위', '시·군', '상수도', '하수도', '기본요금', '합계(원)', '적용 시기'].map(function (h, j) { return el('th', { class: j >= 2 && j <= 5 ? 'r' : '', text: h }); }))]),
         el('tbody', {}, RG.map(function (x) {
           var v = x.v, me = x.n === '동해', sb = (v.s && v.s.base) || 0;
           var when = [v.w && v.w.when, v.s && v.s.when].map(function (t) { var m = String(t || '').match(/(20\d\d)\s*[년.]\s*(\d{1,2})?|[‘'’](\d\d)/); return m ? (m[1] || '20' + m[3]) + (m[2] ? '.' + m[2] : '') : '현행'; });
           return el('tr', { style: me ? 'background:#E8F0FC;font-weight:800' : '', title: ((v.w || {}).name || '') + ' 시행 ' + ((v.w || {}).date || '') + ' · ' + ((v.s || {}).name || '') + ' 시행 ' + ((v.s || {}).date || '') }, [
             el('td', { text: v.bill != null ? String(++rk) : '-' }), el('td', { html: me ? '<b style="color:#1F6FD1">동해</b>' : x.n }),
-            el('td', { class: 'r', text: v.w ? fmt(v.w.cost, 0) : '-' }), el('td', { class: 'r', text: v.s ? fmt(v.s.cost + sb, 0) : '-' }),
-            el('td', { class: 'r', text: v.base ? fmt(v.base.v, 0) : '자료 없음' }), el('td', { class: 'r', html: v.bill != null ? '<b>' + fmt(v.bill, 0) + '</b>' : '-' }),
+            el('td', { class: 'r', text: v.w ? fmt(v.w.cost, 0) : '-' }), el('td', { class: 'r', html: v.s ? fmt(v.s.cost + sb, 0) + (v.s.cost_b != null ? '<br><span style="font-size:12px;color:#6B7785">분류식 ' + fmt(v.s.cost_b + sb, 0) + '</span>' : '') : '-' }),
+            el('td', { class: 'r', text: v.base ? fmt(v.base.v, 0) : '자료 없음' }), el('td', { class: 'r', html: v.bill != null ? '<b>' + fmt(v.bill, 0) + '</b>' + (v.bill_b != null ? '<br><span style="font-size:12px;color:#6B7785">분류식 ' + fmt(v.bill_b, 0) + '</span>' : '') : '-' }),
             el('td', { style: 'font-size:12px;color:#6B7785', text: '상 ' + when[0] + ' · 하 ' + when[1] })]);
         }))]));
       view.lastChild.style.gridArea = '3 / 3 / 5 / 4';
