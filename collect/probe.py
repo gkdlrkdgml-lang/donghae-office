@@ -856,6 +856,20 @@ def fire_probe():
 
 
 def main():
+    if os.environ.get('PROBE_ONLY') == 'wlaw3':
+        import wfee18, base64, gzip as _gz
+        C = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'codes.json'), encoding='utf-8'))
+        R = {}
+        for r in C['regions']:
+            for k in ('w', 's'):
+                try:
+                    R.setdefault(r['name'], {})[k] = wfee18.fetch_raw(r['full'], k)
+                except Exception as e:  # noqa: BLE001
+                    R.setdefault(r['name'], {})[k] = {'err': str(e)[:200]}
+        b = base64.b64encode(_gz.compress(json.dumps(R, ensure_ascii=False).encode())).decode()
+        for i in range(0, len(b), 3000):
+            say('[W3]' + b[i:i + 3000])
+        return
     if os.environ.get('PROBE_ONLY') == 'wlaw2':
         import landlaw, hwp, urllib.request, re as _re, time as _t
         C = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'codes.json'), encoding='utf-8'))
