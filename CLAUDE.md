@@ -145,3 +145,4 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 - 산불 탭(14번): collect/fire.py — 산림청 산불상황관제시스템 공개 목록(fd.forest.go.kr/ffas/pubConn/selectPublicFireShowList.do, 키 없음)·위기경보(new/getFireWarningList.do). run.py가 모든 실행(관리자 반영 포함)에서 받고, admin_watch(10분)가 목록 서명(fire_sig)이 바뀌면 바로 반영 실행.
 - 산불 탭: 강원 18개 시·군만. 바람 = 진화 중 지점의 기상청 초단기실황(VEC·WSD) → 지도 노란 부채꼴(참고). 재난문자는 넣지 않기로 함(안전데이터 키 IP 제한). admin_watch가 fire_sig 바뀌면 바로 반영(진화 중이면 15분, 대응 2·3단계면 10분, 주불 진화 뒤 모레까지 1시간마다 뉴스 갱신). 산림청 공개 자료엔 진화율·헬기·인력(가용 현황) 없음.
 - 경제 › AI 데이터센터(2026-12-01): 일정·규모는 config/datacenter.json(단계 완료 시 done 수정), run.py build가 D.dc로 내보냄. 관련 기사는 fire.dc_news(구글 뉴스 RSS, YTN·MBC강원영동·강원일보·강원도민일보 등)가 매 실행 누적(state life.dcnews, 지우지 않음). 3D는 web/dc3d.js(three.js, 조감도 본뜬 개념 모형, 건물 중심 자동 회전, 바다는 멀리 수평선). 평당가 그래프 수치는 크게 보기에서만. 남은 일: 건축HUB(getApBasisOulnInfo, bjdongCd 필요)로 착공·사용승인 자동 표시.
+- 디자인(2026-12-02): 밝은 회백 배경+흰 유리 카드(backdrop-filter 안 씀), 세로 막대는 입체 기둥(.ptrack .fill, .col .c), colChart 색은 judgeColor(초록·노랑·빨강, 동해 파랑).

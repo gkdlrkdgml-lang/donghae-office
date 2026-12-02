@@ -339,6 +339,44 @@
   .rows.wide .row .bar { height: 14px; }
   .row > span { white-space: nowrap; }
   .ftab tr { cursor: pointer; } .ftab tr.on td { background: #EEF4FD; }
+  /* 배경·카드 새 디자인(2026-12-02 사용자 요청): 밝은 회백 바탕 + 흰 유리 카드. 흐림(backdrop-filter)은 TV 성능·fixed 자식 위치 문제로 쓰지 않음 */
+  #stage { background:
+    radial-gradient(900px 600px at 10% 15%, rgba(255,214,186,.55), transparent 60%),
+    radial-gradient(800px 560px at 90% 20%, rgba(200,236,220,.55), transparent 60%),
+    radial-gradient(1000px 700px at 75% 100%, rgba(214,222,240,.7), transparent 62%),
+    linear-gradient(135deg, #F3F1EE 0%, #F7F7F5 50%, #ECEEF1 100%); }
+  header { background: rgba(255,255,255,.72); border-bottom: 1px solid rgba(255,255,255,.7); box-shadow: 0 6px 24px rgba(30,70,140,.08); }
+  header nav { border-top-color: rgba(255,255,255,.6); }
+  nav button[aria-current="page"] { background: linear-gradient(135deg, #2F7FE0, #1B3A6B); box-shadow: 0 6px 16px rgba(31,111,209,.35); }
+  section, .kpi { background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.95); outline: 1px solid rgba(20,30,50,.06); border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(40,40,60,.10), 0 1px 3px rgba(40,40,60,.08), inset 0 1px 0 rgba(255,255,255,.9); transition: transform .25s ease, box-shadow .25s ease; }
+  section.zoom, section.detail { background: #fff; }
+  #view > section:not(.zoom):not(.detail):hover, .kpi:hover { transform: translateY(-4px); box-shadow: 0 18px 44px rgba(30,70,140,.18), inset 0 1px 0 rgba(255,255,255,.9); }
+  .kpi::before { border-radius: 20px 0 0 20px; }
+  section h2, .title h1 { color: #12305E; }
+  .kpi .v { color: #0F2B57; font-weight: 800; }
+  @media print { #stage { background: #fff !important; } section, .kpi { transform: none !important; } }
+  /* 입체 기둥(2026-12-02 사용자 요청): 한눈에 보기 .ptrack .fill + 세로 막대 .col .c */
+/* 한눈에 보기 막대 — 둥근 기둥(입체) */
+.ptrack { overflow: visible !important; border-radius: 14px !important;
+  background: linear-gradient(90deg, rgba(170,182,200,.35), rgba(255,255,255,.9) 35%, rgba(170,182,200,.38)) !important;
+  box-shadow: inset 0 2px 6px rgba(30,60,110,.10); }
+.ptrack .fill { border-radius: 0 0 12px 12px !important; overflow: visible;
+  background-image: linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(255,255,255,.38) 28%, rgba(255,255,255,.10) 45%, rgba(0,0,0,.05) 70%, rgba(0,0,0,.30) 100%) !important;
+  box-shadow: 0 14px 22px -8px rgba(20,40,80,.45), 8px 0 18px -6px rgba(20,40,80,.25); }
+.ptrack .fill::before { content: ''; position: absolute; left: 0; right: 0; top: -11px; height: 22px; border-radius: 50%;
+  background-color: inherit; filter: brightness(1.22) saturate(1.1);
+  background-image: radial-gradient(ellipse at 40% 40%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%);
+  box-shadow: inset 0 -2px 4px rgba(0,0,0,.12); }
+.ptrack .fill::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: -9px; height: 18px; border-radius: 50%;
+  background-color: inherit; filter: brightness(.72); z-index: -1; }
+/* 다른 탭 세로 막대(.cols .col .c) — 같은 기둥 모양 */
+.col .c { position: relative; border-radius: 0 0 8px 8px !important;
+  background-image: linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(255,255,255,.38) 28%, rgba(255,255,255,.10) 45%, rgba(0,0,0,.05) 70%, rgba(0,0,0,.30) 100%) !important;
+  box-shadow: 0 10px 16px -8px rgba(20,40,80,.40), 5px 0 12px -5px rgba(20,40,80,.22) !important; }
+.col .c::before { content: ''; position: absolute; left: 0; right: 0; top: -7px; height: 14px; border-radius: 50%;
+  background-color: inherit; filter: brightness(1.22) saturate(1.1);
+  background-image: radial-gradient(ellipse at 40% 40%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%); }
 </style>
 </head>
 <body>
@@ -501,7 +539,7 @@ function startApp() {
     series.forEach(function (c, i) {
       var m = c[0] === D.me, p = c[0] === selected && !m;
       var good = opts.lower ? i >= series.length - cut : i < cut, bad = opts.lower ? i < cut : i >= series.length - cut;
-      var base = opts.plain ? (i === series.length - 1 ? '#1F6FD1' : '#8FB2E0') : good ? '#5DB88E' : bad ? '#E8A867' : '#8FB2E0';
+      var base = opts.plain ? (i === series.length - 1 ? '#1F6FD1' : '#5B8FD8') : judgeColor(good ? 'strong' : bad ? 'weak' : 'middle');   // 한눈에 보기 기둥과 같은 색
       cols.appendChild(el('div', { class: 'col', style: onPick ? 'cursor:pointer' : '', 'data-reg': onPick && REG18.indexOf(c[0]) >= 0 ? '1' : null, onclick: onPick ? function () { onPick(c[0]); } : null }, [
         el('b', { text: big ? fmtK(c[1]) : fmt(c[1], digits || 0), style: 'font-size:11.5px' + (m ? ';color:#1F6FD1' : p ? ';color:#1B3A6B' : '') }),
         el('div', { class: 'c', style: 'height:' + (Math.abs(c[1]) / mx * 82).toFixed(1) + '%;background:' + (m ? '#1F6FD1' : p ? '#1B3A6B' : base) }),
@@ -3604,12 +3642,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-01c', day: '2026-12-01', at: '2026년 12월 1일(화) 22:20', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-02a', day: '2026-12-02', at: '2026년 12월 2일(수) 09:20', by: '동해시 관리자', items: [
+    ['화면', '입체 그래프·새 배경', '막대그래프를 입체 기둥으로, 배경을 밝게 바꿨습니다', 'main'],
     ['새 내용', '경제 › 「AI 데이터센터」', '사업 진행·지역 파급효과·3D 모형·관련 기사', 'economy:dc'],
     ['새 메뉴', '「산불」', '강원 산불 진화 상태·위성지도·바람·예상 확산, 10분마다 확인', 'fire'],
     ['새 내용', '보건 및 의료 › 「사망 분석」', '사망원인 순위·사망률(2025 확정), 올해 사망 신고, 시·군 비교', 'welfare:death'],
     ['새 내용', '인구 › 「출생·사망 월별」', '올해 월별 출생·사망 신고와 18개 시·군 자연증감 순위', 'admin:vital'],
-    ['화면', '휴대폰 가로 보기', '휴대폰을 가로로 돌리면 화면 크기에 딱 맞춰집니다', ''],
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }
