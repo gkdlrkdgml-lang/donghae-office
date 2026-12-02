@@ -924,6 +924,17 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     say('[WL] %s %s 실패 %s' % (r['name'], kw, str(e)[:150]))
         return
+    if os.environ.get('PROBE_ONLY') == 'wfee_reset':   # 18개 수도요금을 다음 수집 때 다시 받게(캐시 날짜만 지움)
+        import store, gzip
+        st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8'))
+        w = (st.get('life') or {}).get('wfee18') or {}
+        w['at'] = '2000-01-01'
+        for v in (w.get('raw') or {}).values():
+            for d in v.values():
+                d['errs'] = d.get('errs') or ['다시 받기']
+        store.put('cache/state.json.gz', gzip.compress(json.dumps(st, ensure_ascii=False).encode('utf-8'), 6), 'application/gzip')
+        say('[WR] reset ok')
+        return
     if os.environ.get('PROBE_ONLY') == 'wfee':
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
