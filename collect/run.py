@@ -180,10 +180,14 @@ def collect(state, S, C):
             log('받기 시작: %s' % key)      # 어느 단계가 오래 걸리는지 로그 시각으로 알 수 있게
         return r
 
+    MONTHLY = {'power', 'port', 'wipan', 'bokjiro', 'waterq', 'attr', 'employ', 'stores', 'tasis', 'licenses', 'social', 'apt'}
+
     def _stale(key, days):
         if '--force-all' in sys.argv:   # 수동 실행 mode=force: 캐시 무시하고 모든 API 다시 호출
             return True
         at = (L.get(key) or {}).get('at')
+        if key in MONTHLY and now().day <= 15:   # 월초(1~15일)는 새 달 자료가 나오는 때 → 월별 자료를 수집할 때마다 확인
+            days = 0
         try:
             return (now().date() - __import__('datetime').date.fromisoformat(at)).days >= days
         except Exception:  # noqa: BLE001
