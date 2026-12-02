@@ -36,8 +36,10 @@ jobs:
           python3 collect/store.py pull >/dev/null 2>&1 || true
           r=$(python3 collect/admin_sync.py --check || echo error)
           # 산불: 목록(발생·진행 상태·대응 단계)이 바뀌면 바로 반영
-          fs=$(cd collect && python3 fire.py --sig 2>/dev/null || echo "")
+          fs=$(cd collect && python3 fire.py --sig 2>/tmp/fire_err || echo "")
           os=$(python3 -c "import json;print(json.load(open('web/data/state.json')).get('fire_sig',''))" 2>/dev/null || echo "")
+          echo "산불 서명: 지금 ${fs:-없음} / 지난 ${os:-없음}"
+          [ -n "$fs" ] || { echo "산불 목록 확인 실패:"; tail -c 400 /tmp/fire_err; }
           if [ -n "$fs" ] && [ "$fs" != "$os" ]; then echo "산불 정보 바뀜 $os → $fs"; r=changed; fi
           echo "확인 결과: $r"
           [ "$r" = "changed" ] || exit 0
