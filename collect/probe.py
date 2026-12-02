@@ -927,6 +927,10 @@ def main():
     if os.environ.get('PROBE_ONLY') == 'wfee':
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        WF = (D.get('life') or {}).get('wfee18') or {}
+        say('[WX] errors %s' % WF.get('errors'))
+        for k, v in (WF.get('regions') or {}).items():
+            say('[WX] %s bill=%s w=%s s=%s base=%s' % (k, v.get('bill'), (v.get('w') or {}).get('cost'), (v.get('s') or {}).get('cost'), (v.get('base') or {}).get('v')))
         F = (D.get('life') or {}).get('waterfee') or {}
         say('[WF] fetched %s' % F.get('fetched'))
         for t in F.get('tables') or []:
