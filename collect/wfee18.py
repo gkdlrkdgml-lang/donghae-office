@@ -52,11 +52,15 @@ def _one(h):
         if re.search(NOISE, t) and not re.search('별표.*(,|및|~|_)|요율|요금표', t):
             continue
         url = (b.get('별표첨부파일명') or '').replace('http://', 'https://')
-        try:
-            md = _file_text(url)
-        except Exception as e:  # noqa: BLE001
-            md = ''
-            out.setdefault('errs', []).append('%s %s' % (t, str(e)[:120]))
+        md = ''
+        for k in range(2):   # 한 번 실패하면 다시
+            try:
+                md = _file_text(url)
+                break
+            except Exception as e:  # noqa: BLE001
+                if k:
+                    out.setdefault('errs', []).append('%s %s' % (t, str(e)[:120]))
+                time.sleep(2)
         if re.search(r'가\s*정|구\s*경', re.sub(r'<[^>]+>', '', md)):
             out['annex'].append({'t': t, 'url': url, 'md': md})
         time.sleep(0.3)
@@ -68,7 +72,8 @@ def fetch_raw(full, k, old=None):
     h = find(full, k)
     if not h:
         raise RuntimeError('조례 못 찾음')
-    if old and old.get('mst') == h.get('자치법규일련번호') and (old.get('annex') or old.get('arts')):
+    if old and old.get('mst') == h.get('자치법규일련번호') and (old.get('annex') or old.get('arts')) and not old.get('errs') \
+            and not (old.get('rule') or {}).get('errs'):
         return old
     out = _one(h)
     if not any(re.search(r'가\s*정', re.sub(r'<[^>]+>', '', a['md'])) and re.search(r'\d\s*[~∼〜-]\s*\d|이상', a['md']) for a in out['annex'] + out['arts']):
@@ -273,6 +278,10 @@ def collect(C, prev=None):
                     raw[r['name']][k] = old
             time.sleep(0.3)
         res[r['name']] = parse_region(raw[r['name']], now)
+    for nm, v in raw.items():   # 별표 파일을 못 읽은 곳은 기록(다음 날 다시 받음)
+        for k, d in v.items():
+            for e in (d.get('errs') or []) + ((d.get('rule') or {}).get('errs') or []):
+                errs.append('%s %s %s' % (nm, k, e[:80]))
     if not any(v.get('bill') for v in res.values()):
         raise RuntimeError('요금을 하나도 읽지 못함: %s' % '; '.join(errs[:3]))
     return {'at': n.isoformat(), 'tons': TONS, 'regions': res, 'raw': raw, 'errors': errs[:8],

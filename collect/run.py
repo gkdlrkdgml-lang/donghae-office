@@ -398,7 +398,7 @@ def collect(state, S, C):
             ok(state, 'waterfee', '표 %d개' % len(L['waterfee']['tables']))
         except Exception as e:  # noqa: BLE001
             fail(state, 'waterfee', e)
-    if stale('wfee18', 7) or '--force-all' in sys.argv:
+    if stale('wfee18', 7) or (stale('wfee18', 1) and (L.get('wfee18') or {}).get('errors')) or '--force-all' in sys.argv:
         log('18개 시·군 수도요금 시작')
         try:   # 강원 18개 시·군 수도급수·하수도 조례 요금 별표(주 1회, 개정 없으면 지난 원문 재사용)
             import wfee18
