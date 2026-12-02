@@ -856,6 +856,30 @@ def fire_probe():
 
 
 def main():
+    if os.environ.get('PROBE_ONLY') == 'wlaw':
+        import landlaw, re as _re, time as _t
+        C = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'codes.json'), encoding='utf-8'))
+        for r in C['regions']:
+            for kw in ('수도 급수 조례', '하수도 사용 조례'):
+                try:
+                    j = landlaw._get(landlaw.SEARCH, {'target': 'ordin', 'query': r['full'] + ' ' + kw.split()[0], 'display': '30'})
+                    hits = [it for it in landlaw._as_list((j.get('OrdinSearch') or {}).get('law')) if (it.get('지자체기관명') or '').endswith(r['full'])]
+                    say('[WL] %s %s 후보: %s' % (r['name'], kw, ' / '.join('%s(%s)' % (h.get('자치법규명'), h.get('자치법규종류')) for h in hits[:8])))
+                    pick = [h for h in hits if h.get('자치법규종류') == '조례' and (('하수도' in kw) == ('하수도' in h.get('자치법규명', ''))) and _re.search('급수|사용|수도 조례|하수도 조례', h.get('자치법규명', ''))]
+                    if not pick:
+                        continue
+                    L = landlaw._get(landlaw.SERVICE, {'target': 'ordin', 'MST': pick[0]['자치법규일련번호']}).get('LawService') or {}
+                    info = L.get('자치법규기본정보') or {}
+                    say('[WL] %s 선택 %s 시행 %s' % (r['name'], info.get('자치법규명'), info.get('시행일자')))
+                    for a in landlaw._as_list((L.get('조문') or {}).get('조')):
+                        if '요금' in (a.get('조제목') or '') or '사용료' in (a.get('조제목') or ''):
+                            say('[WL]   조 %s: %s' % (a.get('조제목'), _re.sub(r'\s+', ' ', a.get('조내용') or '')[:400]))
+                    for b in landlaw._as_list((L.get('별표') or {}).get('별표단위')):
+                        say('[WL]   별표 %s | %s' % (b.get('별표제목'), (b.get('별표첨부파일명') or '')[:120]))
+                    _t.sleep(0.4)
+                except Exception as e:  # noqa: BLE001
+                    say('[WL] %s %s 실패 %s' % (r['name'], kw, str(e)[:150]))
+        return
     if os.environ.get('PROBE_ONLY') == 'wfee':
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
