@@ -856,6 +856,19 @@ def fire_probe():
 
 
 def main():
+    if os.environ.get('PROBE_ONLY') == 'wfee':
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        F = (D.get('life') or {}).get('waterfee') or {}
+        say('[WF] fetched %s' % F.get('fetched'))
+        for t in F.get('tables') or []:
+            say('[WF] == %s %s' % (t.get('kind'), t.get('cap')))
+            for r in t.get('rows') or []:
+                say('[WF] ' + ' | '.join(map(str, r)))
+        for i in D.get('indicators') or []:
+            if i.get('id') in ('w_price', 'w_real'):
+                say('[WI] %s %s %s' % (i.get('id'), i.get('period') or i.get('src'), json.dumps(i.get('values') or i.get('vals') or {k: v for k, v in i.items() if k not in ('id',)}, ensure_ascii=False)[:1500]))
+        return
     if os.environ.get('PROBE_ONLY') == 'dcbld':
         return dcbld_probe()
     if os.environ.get('PROBE_ONLY') == 'dcnews':
