@@ -856,6 +856,36 @@ def fire_probe():
 
 
 def main():
+    if os.environ.get('PROBE_ONLY') == 'wlaw2':
+        import landlaw, hwp, urllib.request, re as _re, time as _t
+        C = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'codes.json'), encoding='utf-8'))
+        PAT = {'w': r'(상)?수도\s*(급수)?\s*(사용)?\s*조례$', 's': r'하수도\s*(사용)?\s*조례$'}
+        for r in C['regions']:
+            for k, q in (('w', '수도'), ('s', '하수도')):
+                try:
+                    j = landlaw._get(landlaw.SEARCH, {'target': 'ordin', 'query': r['full'] + ' ' + q, 'display': '50'})
+                    hits = [it for it in landlaw._as_list((j.get('OrdinSearch') or {}).get('law')) if (it.get('지자체기관명') or '').endswith(r['full']) and it.get('자치법규종류') == '조례']
+                    pick = [h for h in hits if _re.search(PAT[k], h.get('자치법규명', '')) and not _re.search('마을|소규모|직영|회계|설치|원인자|대행|위탁|하수도' if k == 'w' else '마을|직영|회계|설치|원인자|대행|위탁|분뇨|개인', h.get('자치법규명', '').replace(r['full'], ''))]
+                    if not pick:
+                        say('[W2] %s %s 못 찾음: %s' % (r['name'], k, ' / '.join(h.get('자치법규명') for h in hits[:12]))); continue
+                    L = landlaw._get(landlaw.SERVICE, {'target': 'ordin', 'MST': pick[0]['자치법규일련번호']}).get('LawService') or {}
+                    info = L.get('자치법규기본정보') or {}
+                    say('[W2] %s %s %s 시행 %s' % (r['name'], k, info.get('자치법규명'), info.get('시행일자')))
+                    for b in landlaw._as_list((L.get('별표') or {}).get('별표단위')):
+                        t = b.get('별표제목') or ''
+                        if not _re.search('요율|요금|사용료 산정|사용료|정액', t) or _re.search('수질|점용|감면|원인자|분뇨|과태료|구분표', t):
+                            continue
+                        url = (b.get('별표첨부파일명') or '').replace('http://', 'https://')
+                        d = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read()
+                        md = hwp.hwp_text(d)
+                        say('[W2]   ## %s (%d자)' % (t, len(md)))
+                        for ln in md.split('\n'):
+                            if ln.strip() and _re.search('가정|가 정|구경|13|일반|적용|년|단가|원', ln):
+                                say('[W2]     ' + _re.sub(r'\s+', ' ', ln)[:260])
+                        _t.sleep(0.3)
+                except Exception as e:  # noqa: BLE001
+                    say('[W2] %s %s 실패 %s' % (r['name'], k, str(e)[:200]))
+        return
     if os.environ.get('PROBE_ONLY') == 'wlaw':
         import landlaw, re as _re, time as _t
         C = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'codes.json'), encoding='utf-8'))
