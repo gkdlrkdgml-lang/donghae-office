@@ -25,9 +25,13 @@ def _get(path, params):
     q = dict(params)
     q.update({'apiKey': key, 'returnType': 'json', 'metroCd': METRO})
     last = None
-    for i in range(3):   # 한전 서버가 자주 끊겨서 몇 번 더 시도합니다
+    for i in range(3):   # 한전 서버가 자주 끊겨서 몇 번 더 시도합니다(마지막은 국내 중계로)
         try:
-            t = http_get(BASE + path, q, tries=1, timeout=25)
+            if i < 2:
+                t = http_get(BASE + path, q, tries=1, timeout=25)
+            else:
+                from common import kr_get
+                t = kr_get(BASE + path, q, timeout=60)
             j = json.loads(t)
             return j.get('data') or []
         except Exception as e:  # noqa: BLE001
