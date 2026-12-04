@@ -2925,7 +2925,7 @@ function startApp() {
     var bd = bj.disabled || {}, sev = bd['심한 장애'] != null ? bd['심한 장애'] : ds.severe, mil = bd['심하지 않은 장애'] != null ? bd['심하지 않은 장애'] : ds.mild;
     var dd = [['심한 장애', sev, '#1F6FD1'], ['심하지 않은 장애', mil, '#8FB2E0']].filter(function (k) { return k[1]; });
     var sg = S_(bj.single), md = S_(bj.medaid);
-    panel('등록장애인 · 그 밖 대상자 · ' + fullName(SN), (bj.disabled ? ymL + ' · 복지로' : (SO.dis_year || '') + '년') + ' · 명', [dd.length ? (function (dn) { dn.querySelector('svg').style.maxHeight = '190px'; return dn; })(donut(dd.map(function (k) { return [k[0] + ' ' + fmt(k[1], 0), k[1], k[2]]; }), fmt(dis != null ? dis : ds.total, 0), '등록장애인')) : el('div', { class: 'empty', text: '자료 없음' }),
+    panel('등록장애인 · 그 밖 대상자 · ' + fullName(SN), (bj.disabled ? ymL + ' · 복지로' : (SO.dis_year || '') + '년') + ' · 명', [dd.length ? (function (dn) { dn.querySelector('svg').style.maxHeight = '228px'; return dn; })(donut(dd.map(function (k) { return [k[0] + ' ' + fmt(k[1], 0), k[1], k[2]]; }), fmt(dis != null ? dis : ds.total, 0), '등록장애인')) : el('div', { class: 'empty', text: '자료 없음' }),
       el('div', { class: 'chips', style: 'justify-content:center;flex-wrap:nowrap' }, [sg != null ? el('span', { class: 'chip violet', text: '한부모가족 ' + fmt(sg, 0) + '명' }) : null, md != null ? el('span', { class: 'chip navy', text: '의료급여 ' + fmt(md, 0) + '명' }) : null])]);
     var who = isMe ? [D.me, '강원 평균'] : [SN, D.me, '강원 평균'];
     var p4 = panel('복지 대상 비율 비교', who.map(fullName).join(' · ') + ' · 인구 대비 %', groupCols(['기초생활수급자', '등록장애인', '고령인구'], cmpSeries(who, function (n) {
