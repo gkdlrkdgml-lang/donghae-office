@@ -2896,7 +2896,8 @@ function startApp() {
     var lt = (SO.ltc || {})[SN] || {};
     var WK = ((D.welfare_manual || {})[SN] || null);   // 시가 준 사회복지시설 종사자 수(config/welfare_manual.json)
     cardsRow([
-      { l: '사회복지시설', sub: ymL || (SO.fac_year || '') + '년', ic: 'house', v: fmt(fac != null ? fac : f.total, 0), u: '곳', chips: [WK ? ['👥 종사자 ' + fmt(WK.workers, 0) + '명' + (WK.date ? ' · ' + WK.date : ''), 'navy'] : null, rankChip(indFor(ind('soc_fac'), SN)), yy(fac, 'facility') || vs(fac, 'facility')] },
+      { l: '사회복지시설', sub: ymL || (SO.fac_year || '') + '년', ic: 'house', v: fmt(fac != null ? fac : f.total, 0), u: '곳', chips: [rankChip(indFor(ind('soc_fac'), SN)), yy(fac, 'facility') || vs(fac, 'facility')] },
+      WK ? { l: '복지시설 종사자', sub: WK.date ? WK.date + ' 기준' : '동해시 제공', ic: 'hand', col: '#B4457A', bg: '#FBE4EF', v: fmt(WK.workers, 0), u: '명', chips: [fac ? ['시설 1곳당 ' + fmt(WK.workers / fac, 1) + '명', 'navy'] : null] } : null,
       { l: '기초생활수급자', sub: ymL || (SO.rcp_year || '') + '년', ic: 'hand', col: '#C0602B', bg: '#FDEBDD', v: fmt(bas != null ? bas : r.recipients, 0), u: '명', chips: [['가구 ' + fmt(S_(bj.basic_hh), 0) + (pop && bas ? ' · 인구의 ' + fmt(bas / pop * 100, 2) + '%' : ''), 'violet'], yy(bas, 'basic') || vs(bas, 'basic')] },
       { l: '등록장애인', sub: ymL || (SO.dis_year || '') + '년', ic: 'heart', col: '#1F6FD1', bg: '#E4EEFB', v: fmt(dis != null ? dis : ds.total, 0), u: '명', chips: [(bj.disabled || {})['심한 장애'] != null ? ['심한 장애 ' + fmt(bj.disabled['심한 장애'], 0), 'navy'] : null, yy(dis, 'disabled') || vs(dis, 'disabled')] },
       { l: '기초연금 수급자', sub: ymL, ic: 'coin', col: '#2E8B57', bg: '#E2F3E9', v: fmt(pen, 0), u: '명', chips: [o.pop60 != null && pen ? ['60세 이상 ' + fmt(o.pop60, 0) + '명', ''] : null, yy(pen, 'pension') || vs(pen, 'pension')] },
