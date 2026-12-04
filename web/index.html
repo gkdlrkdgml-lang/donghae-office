@@ -2894,8 +2894,9 @@ function startApp() {
     function vs(cur, key) { if (isMe || cur == null) return null; var m = S_(bjm[key]); if (m == null) return null; var d = cur - m; return [D.me + '보다 ' + (d > 0 ? '+' : '') + fmt(d, 0), '']; }
     var fac = S_(bj.facility), bas = S_(bj.basic), dis = S_(bj.disabled), pen = S_(bj.pension);
     var lt = (SO.ltc || {})[SN] || {};
+    var WK = ((D.welfare_manual || {})[SN] || null);   // 시가 준 사회복지시설 종사자 수(config/welfare_manual.json)
     cardsRow([
-      { l: '사회복지시설', sub: ymL || (SO.fac_year || '') + '년', ic: 'house', v: fmt(fac != null ? fac : f.total, 0), u: '곳', chips: [rankChip(indFor(ind('soc_fac'), SN)), yy(fac, 'facility') || vs(fac, 'facility')] },
+      { l: '사회복지시설', sub: ymL || (SO.fac_year || '') + '년', ic: 'house', v: fmt(fac != null ? fac : f.total, 0), u: '곳', chips: [WK ? ['👥 종사자 ' + fmt(WK.workers, 0) + '명' + (WK.date ? ' · ' + WK.date : ''), 'navy'] : null, rankChip(indFor(ind('soc_fac'), SN)), yy(fac, 'facility') || vs(fac, 'facility')] },
       { l: '기초생활수급자', sub: ymL || (SO.rcp_year || '') + '년', ic: 'hand', col: '#C0602B', bg: '#FDEBDD', v: fmt(bas != null ? bas : r.recipients, 0), u: '명', chips: [['가구 ' + fmt(S_(bj.basic_hh), 0) + (pop && bas ? ' · 인구의 ' + fmt(bas / pop * 100, 2) + '%' : ''), 'violet'], yy(bas, 'basic') || vs(bas, 'basic')] },
       { l: '등록장애인', sub: ymL || (SO.dis_year || '') + '년', ic: 'heart', col: '#1F6FD1', bg: '#E4EEFB', v: fmt(dis != null ? dis : ds.total, 0), u: '명', chips: [(bj.disabled || {})['심한 장애'] != null ? ['심한 장애 ' + fmt(bj.disabled['심한 장애'], 0), 'navy'] : null, yy(dis, 'disabled') || vs(dis, 'disabled')] },
       { l: '기초연금 수급자', sub: ymL, ic: 'coin', col: '#2E8B57', bg: '#E2F3E9', v: fmt(pen, 0), u: '명', chips: [o.pop60 != null && pen ? ['60세 이상 ' + fmt(o.pop60, 0) + '명', ''] : null, yy(pen, 'pension') || vs(pen, 'pension')] },
@@ -2919,7 +2920,7 @@ function startApp() {
       var FT = [['노인', '#7A4FC4'], ['장애인', '#1F6FD1'], ['아동', '#E8A867'], ['한부모가족', '#D6457A'], ['정신요양', '#5DB88E'], ['노숙인', '#8FB2E0']];
       parts = FT.filter(function (k) { return f[k[0]]; }).map(function (k) { return [k[0] + ' ' + fmt(f[k[0]], 0) + '곳', f[k[0]], k[1]]; });
     }
-    panel('사회복지시설 종류 · ' + fullName(SN), (bj.facility ? ymL + ' · 복지로' : (SO.fac_year || '') + '년') + ' · 곳', parts.length ? donut(parts, fmt(fac != null ? fac : f.total, 0) + '곳', '사회복지시설') : el('div', { class: 'empty', text: '자료 없음' }));
+    panel('사회복지시설 종류 · ' + fullName(SN), (bj.facility ? ymL + ' · 복지로' : (SO.fac_year || '') + '년') + ' · 곳', parts.length ? donut(parts, fmt(fac != null ? fac : f.total, 0) + '곳', WK ? '종사자 ' + fmt(WK.workers, 0) + '명' : '사회복지시설') : el('div', { class: 'empty', text: '자료 없음' }));
     var bd = bj.disabled || {}, sev = bd['심한 장애'] != null ? bd['심한 장애'] : ds.severe, mil = bd['심하지 않은 장애'] != null ? bd['심하지 않은 장애'] : ds.mild;
     var dd = [['심한 장애', sev, '#1F6FD1'], ['심하지 않은 장애', mil, '#8FB2E0']].filter(function (k) { return k[1]; });
     var sg = S_(bj.single), md = S_(bj.medaid);
