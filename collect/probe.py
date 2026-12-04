@@ -944,6 +944,17 @@ def main():
         store.put('cache/state.json.gz', gzip.compress(json.dumps(st, ensure_ascii=False).encode('utf-8'), 6), 'application/gzip')
         say('[WR] reset ok')
         return
+    if os.environ.get('PROBE_ONLY') == 'bokjiro':   # 복지로 통계표마다 공개된 최근 달
+        import sources
+        for key, v in sources.BJ_SETS.items():
+            n, cl, tbl = v[0], v[1], v[2]
+            try:
+                yms = sources._bj_post('selectParamStatYm.do', {'datsClCrit': 'WS', 'datsClNo': cl, 'datsNo': n, 'datTbl': tbl},
+                                       sources.BOKJIRO + 'SociGuaStatDetailIframe.do?datsNo=22&datsClNo=1041&datsClCrit=WS')
+                say('[BJ] %s %s' % (key, [x.get('statYm') for x in (yms or {}).get('paramStatYm') or []][:3]))
+            except Exception as e:  # noqa: BLE001
+                say('[BJ] %s 실패 %s' % (key, str(e)[:120]))
+        return
     if os.environ.get('PROBE_ONLY') == 'wfee':
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
