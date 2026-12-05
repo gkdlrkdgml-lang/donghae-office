@@ -958,6 +958,9 @@ def main():
         k = h.find('rltmDetail'); say('[SC1] ' + _re.sub(r'\s+', ' ', h[max(0, k - 300):k + 500]))
         r = _j.loads(get(B + '/mhms/forecast/rltmList.do'))
         L = r.get('list') or []
+        say('[SC0] 강원 실황: %s' % [(x.get('lgdngNm'), x.get('frcstIssuKindCd'), x.get('rltmInfoAnlssDtm')) for x in L if '강원' in (x.get('lgdngNm') or '')])
+        import landslide as _ls
+        d = _ls.fetch(); say('[SC0] fetch rltm=%s expect=%s fc=%s' % ([(x['name'], x['kind'], x['at'], [e['name'] for e in x['emd']]) for x in d['rltm']], [(x['name'], x['kind']) for x in d['expect']], d['forecast']))
         say('[SC2] 실황 %d건 %s' % (len(L), [(x.get('lgdngNm'), x.get('frcstIssuKindCd'), x.get('rltmInfoId'), x.get('rltmInfoAnlssDtm')) for x in L[:12]]))
         for x in [y for y in L if '강원' in (y.get('lgdngNm') or '')][:3]:
             for u in ['/mhms/forecast/rltmDetail.do?' + _up.urlencode({'rltmInfoId': x.get('rltmInfoId')})]:
