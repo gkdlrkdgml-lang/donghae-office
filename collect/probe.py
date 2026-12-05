@@ -950,7 +950,25 @@ def main():
         def get(u, data=None):
             rq = urllib.request.Request(u, data=data, headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://sansatai.forest.go.kr/'})
             return urllib.request.urlopen(rq, timeout=30).read().decode('utf-8', 'replace')
-        for u in ['https://sansatai.forest.go.kr/', 'https://sansatai.forest.go.kr/gis/main.do']:
+        B = 'https://sansatai.forest.go.kr/mhms_pub'
+        for u in ['/mhms/forecast/forecastPage.do', '/mhms/forecast/warningLevelPage.do', '/mhms/forecast/expectListPage.do', '/js/common/warningLevel.js']:
+            try:
+                h = get(B + u)
+                say('[S2] == %s %d자' % (u, len(h)))
+                for m in _re.finditer(r'url\s*[:=]\s*["\']([^"\']+)["\']|["\'](/mhms_pub/[^"\']+\.do)["\']', h):
+                    say('[S2]   url %s' % (m.group(1) or m.group(2)))
+                for m in _re.finditer(r'data\s*:\s*(\{[^}]{0,200}\})', h):
+                    say('[S2]   data %s' % _re.sub(r'\s+', ' ', m.group(1))[:200])
+            except Exception as e:  # noqa: BLE001
+                say('[S2] %s 실패 %s' % (u, str(e)[:150]))
+        for u in ['/mhms/main/landslideForecastData.do']:
+            for data in (None, b''):
+                try:
+                    h = get(B + u, data)
+                    say('[S3] %s %s %d자 %s' % (u, 'POST' if data is not None else 'GET', len(h), _re.sub(r'\s+', ' ', h)[:600]))
+                except Exception as e:  # noqa: BLE001
+                    say('[S3] %s 실패 %s' % (u, str(e)[:150]))
+        for u in []:
             try:
                 h = get(u)
                 say('[SS] %s %d자 제목 %s' % (u, len(h), (_re.search(r'<title>(.*?)</title>', h, _re.S) or [0, ''])[1].strip()[:60]))
