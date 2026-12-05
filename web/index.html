@@ -1617,6 +1617,7 @@ function startApp() {
   var LSTILES = [];   // 동해 바탕 지도(저장해 둔 OSM z13 타일)
   [7031, 7032, 7033, 7034, 7035].forEach(function (x) { [3171, 3172, 3173, 3174, 3175].forEach(function (y) { if (x === 7035 && y === 3171) return; var n = Math.pow(2, 13), f = function (yy) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * yy / n))) * 180 / Math.PI; };
     LSTILES.push({ url: 'img/tiles/o_13_' + x + '_' + y + '.png', w: x / n * 360 - 180, e: (x + 1) / n * 360 - 180, n: f(y), s: f(y + 1) }); }); });
+  var lsPick = null;   // 이력 표에서 누른 동해 발령(at|type|name) — 지도에 그 구역 표시
   function screenLandslide() {
     var LS = (D.life || {}).landslide || {}, FC = LS.forecast || [], EX = LS.expect || [], RT = LS.rltm || [], WL = LS.warning || [];
     var LV = { '관심': 1, '주의': 2, '경계': 3, '심각': 4 }, LC = { '관심': '#2E7D32', '주의': '#C68A00', '경계': '#D9632B', '심각': '#C62828' };
@@ -1644,12 +1645,14 @@ function startApp() {
     function addKD(L) { L.forEach(function (x) { (x.emd || []).forEach(function (e) { var k = e.kind || x.kind, id = e.cd || ('n:' + e.name); if ((RK[k] || 0) > (RK[KD[id]] || 0)) KD[id] = k; }); }); }
     var isDh = function (x) { return /^동해/.test(x.name || ''); };
     addKD(EX.concat(RT).filter(isDh));
-    var HI = (LS.hist || []).filter(isDh), past = null;
-    if (!Object.keys(KD).length && HI.length) { past = HI[0]; addKD(HI.filter(function (h) { return h.at === past.at && h.type === past.type; })); }
+    var hk = function (h) { return h.at + '|' + h.type + '|' + h.name; };
+    var past = lsPick ? (LS.hist || []).filter(function (h) { return isDh(h) && hk(h) === lsPick; })[0] : null;
+    if (lsPick && !past) lsPick = null;
+    if (past) { KD = {}; addKD([past]); }
     var mb = el('div', { style: 'height:100%;min-height:300px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#EAF2FB,#F7F9FC)' });
-    panel('동해시 산사태 해당 구역 3D' + (past ? ' · 최근 ' + past.at.slice(5) + ' ' + past.type + (past.end ? ' → ' + past.end.slice(11) + ' 목록 제외' : '') : ''), '산림청 예측·실황 하위 법정동만 크게 · 곳이 늘면 함께 들어옴 · 빨강 경보 · 주황 예비경보 · 노랑 주의보', mb);
+    panel('동해시 산사태 해당 구역 3D' + (past ? ' · 지난 ' + past.at.slice(5) + ' ' + past.type + ' ' + past.kind + (past.end ? ' → ' + past.end.slice(11) + ' 목록 제외' : '') : ' · 지금'), past ? '아래 이력에서 고른 발령 · 같은 줄을 다시 누르면 지금으로' : '산림청 예측·실황 하위 법정동만 크게 · 목록에서 빠지면 지도에서도 빠짐 · 아래 동해 이력을 누르면 그때 구역 · 빨강 경보 · 주황 예비경보 · 노랑 주의보', mb);
     var dhCd = Object.keys(KD);
-    if (!dhCd.length) mb.appendChild(el('div', { class: 'empty', style: 'font-size:22px;color:#2E7D32;height:100%;display:flex;align-items:center;justify-content:center', text: '지금 동해시에 산사태 예측·실황 지역이 없습니다(최근 48시간도 없음)' }));
+    if (!dhCd.length) mb.appendChild(el('div', { class: 'empty', style: 'font-size:22px;color:#2E7D32;height:100%;display:flex;align-items:center;justify-content:center', text: '지금 동해시에 산사태 예측·실황 지역이 없습니다 · 아래 동해 이력을 누르면 그때 구역을 보여 드립니다' }));
     setTimeout(function () {
       var vk = (D.map || {}).vworld;
       if (!vk || !mb.isConnected || !dhCd.length) return;
@@ -1667,12 +1670,13 @@ function startApp() {
     }, 0);
     var rows = FC.map(function (x) { return [x.name, x.kind, x.at, '발령']; }).concat(RT.map(function (x) { return [x.name + ((x.emd || []).length ? ' (' + x.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), x.kind, x.at, '실황']; })).concat(EX.map(function (x) { return [x.name + ((x.emd || []).length ? ' (' + x.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), x.kind, x.at, '예측']; }))
       .concat(WL.map(function (x) { return [x.areas, x.phase, x.at, '위기경보']; }))
-      .concat((LS.hist || []).filter(function (h) { return !EX.concat(RT, FC).some(function (x) { return x.name === h.name && x.at === h.at; }); }).slice(0, 20).map(function (h) {
-        return [h.name + ((h.emd || []).length ? ' (' + h.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), h.kind, h.at.slice(5) + (h.end ? ' → ' + h.end.slice(11) + ' 목록 제외' + (h.end.slice(0, 10) !== h.at.slice(0, 10) ? '(' + h.end.slice(5, 10) + ')' : '') : ' → 진행 중'), h.type + ' · 지난 48시간'];
+      .concat((LS.hist || []).filter(function (h) { return !EX.concat(RT, FC).some(function (x) { return x.name === h.name && x.at === h.at; }); }).slice(0, 40).map(function (h) {
+        var dh = isDh(h) && (h.emd || []).length;
+        return [h.name + ((h.emd || []).length ? ' (' + h.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), h.kind, (h.at.slice(0, 4) !== String(new Date().getFullYear()) ? h.at.slice(0, 10) + ' ' + h.at.slice(11) : h.at.slice(5)) + (h.end ? ' → ' + h.end.slice(11) + ' 목록 제외' + (h.end.slice(0, 10) !== h.at.slice(0, 10) ? '(' + h.end.slice(5, 10) + ')' : '') : ' → 진행 중'), h.type + ' · 이력' + (dh ? ' 🗺' : ''), dh ? hk(h) : null];
       }));
-    panel('발령·예측·실황 목록 · 지금 + 지난 48시간', '산림청 산사태정보시스템 · sansatai.forest.go.kr · 매시 갱신', rows.length ? el('table', { class: 'dt' }, [
+    panel('발령·예측·실황 목록 · 지금 + 이력(강원 48시간 · 동해 1년)', '🗺 표시 줄을 누르면 지도에 그때 구역 · 산림청 산사태정보시스템 · sansatai.forest.go.kr · 매시 갱신', rows.length ? el('table', { class: 'dt' }, [
       el('thead', {}, [el('tr', {}, ['구분', '지역', '단계', '발령 → 산림청 목록 제외'].map(function (h) { return el('th', { text: h }); }))]),
-      el('tbody', {}, rows.map(function (r) { return el('tr', {}, [el('td', { text: r[3] }), el('td', { text: r[0] }), el('td', { html: '<b>' + r[1] + '</b>' }), el('td', { text: r[2] })]); }))])
+      el('tbody', {}, rows.map(function (r) { return el('tr', r[4] ? { style: 'cursor:pointer' + (r[4] === lsPick ? ';background:#FFF4D6;font-weight:800' : ''), onclick: function () { lsPick = lsPick === r[4] ? null : r[4]; render(); } } : {}, [el('td', { text: r[3] }), el('td', { text: r[0] }), el('td', { html: '<b>' + r[1] + '</b>' }), el('td', { text: r[2] })]); }))])
       : el('div', { class: 'empty', style: 'font-size:20px', text: '지금 강원에 산사태 예보·예측·위기경보가 없습니다' }));
   }
   function screenFire() {
@@ -3749,12 +3753,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-05a', day: '2026-12-05', at: '2026년 12월 5일(토) 22:30', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-05b', day: '2026-12-05', at: '2026년 12월 5일(토) 23:00', by: '동해시 관리자', items: [
+    ['새 내용', '산사태 · 이력 지도', '동해 발령 이력을 누르면 그때 구역을 3D 지도에 표시(1년 보관)', 'fire:ls'],
     ['새 탭', '재난 및 산불 › 「산사태」', '강원 18개 시·군 산사태 예보·예측·위기경보', 'fire:ls'],
     ['새 내용', '복지 · 복지시설 종사자', '사회복지시설 종사자 2,110명 카드 추가', 'social'],
     ['자료 교체', '18개 시·군 수도요금 비교', '각 시·군 조례 요금표로 다시 계산(월 15톤)', 'water:fee'],
     ['화면', '입체 그래프·새 배경', '막대그래프를 입체 기둥으로, 배경을 밝게 바꿨습니다', 'main'],
-    ['새 내용', '경제 › 「AI 데이터센터」', '사업 진행·지역 파급효과·3D 모형·관련 기사', 'economy:dc'],
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }

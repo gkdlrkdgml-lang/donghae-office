@@ -881,7 +881,7 @@ def main():
         import landslide
         ld = landslide.fetch()
         ld['fetched'] = now().strftime('%Y-%m-%d %H:%M')
-        # 이력: 강원 실황·예측·발령을 48시간 보관. 같은 곳이 매시 이어지면 한 건(at=처음, last=마지막, emd 합침),
+        # 이력: 강원 실황·예측·발령을 48시간(동해는 1년) 보관. 같은 곳이 매시 이어지면 한 건(at=처음, last=마지막, emd 합침),
         # 빠지면 end=빠진 첫 분석 시각(산림청은 실황·예측 해제 시각을 따로 주지 않음)
         old = ((state.get('life') or {}).get('landslide') or {}).get('hist') or []
         cut = (now() - __import__('datetime').timedelta(hours=48)).strftime('%Y-%m-%d %H:%M')
@@ -902,7 +902,8 @@ def main():
         for h in old:
             if not h.get('end') and (h['type'], h['name']) not in cur and tm[h['type']] > h.get('last', h['at']):
                 h['end'] = tm[h['type']]
-        ld['hist'] = sorted([h for h in old if h['at'] >= cut], key=lambda h: h['at'], reverse=True)
+        cutD = (now() - __import__('datetime').timedelta(days=365)).strftime('%Y-%m-%d %H:%M')   # 동해는 1년 보관(이력 눌러 지도에 다시 표시)
+        ld['hist'] = sorted([h for h in old if h['at'] >= (cutD if str(h.get('name', '')).startswith('동해') else cut)], key=lambda h: h['at'], reverse=True)
         state.setdefault('life', {})['landslide'] = ld
         ok(state, 'landslide', '강원 예보 %d · 예측 %d · 실황 %d · 위기경보 %s' % (len(ld['forecast']), len(ld['expect']), len(ld['rltm']), (ld['warning'][0]['phase'] if ld['warning'] else '없음')))
     except Exception as e:  # noqa: BLE001
