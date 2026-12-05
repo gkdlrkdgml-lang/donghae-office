@@ -1617,6 +1617,7 @@ function startApp() {
   var LSTILES = [];   // 동해 바탕 지도(저장해 둔 OSM z13 타일)
   [7031, 7032, 7033, 7034, 7035].forEach(function (x) { [3171, 3172, 3173, 3174, 3175].forEach(function (y) { if (x === 7035 && y === 3171) return; var n = Math.pow(2, 13), f = function (yy) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * yy / n))) * 180 / Math.PI; };
     LSTILES.push({ url: 'img/tiles/o_13_' + x + '_' + y + '.png', w: x / n * 360 - 180, e: (x + 1) / n * 360 - 180, n: f(y), s: f(y + 1) }); }); });
+  var lsCheck = '';   // 감시가 마지막으로 산사태를 확인한 시각(data/ls_check.txt, 1분마다 읽음)
   var lsPick = null;   // 이력 표에서 누른 동해 발령(at|type|name) — 지도에 그 구역 표시
   function screenLandslide() {
     var LS = (D.life || {}).landslide || {}, FC = LS.forecast || [], EX = LS.expect || [], RT = LS.rltm || [], WL = LS.warning || [];
@@ -1631,7 +1632,7 @@ function startApp() {
     view.style.gridTemplateColumns = 'minmax(0, 1.35fr) minmax(0, 1fr)';
     view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
     view.appendChild(el('div', { class: 'title' }, [el('h1', { text: '산사태 · 강원 18개 시·군' }),
-      el('span', { class: 'sub', text: '산림청 산사태정보시스템 · ' + (LS.fetched || '') + ' 확인 · 비가 많이 올 때 매시 예측' })]));
+      el('span', { class: 'sub', id: 'lsChk', text: '산림청 산사태정보시스템 · ' + (lsCheck > (LS.fetched || '') ? lsCheck : (LS.fetched || '')) + ' 확인 · 바뀌면 바로 반영(비 올 때 1분마다 확인)' })]));
     cardsRow([
       { l: '동해시', sub: '산사태 예보', ic: 'warn', v: me ? me.k : '없음', u: '', heroBg: me ? (me.r >= 4 ? '#C62828' : me.r >= 3 ? '#D9632B' : '#C68A00') : '#2E7D32', chips: [[me ? '대피소·취약지역 확인' : '지금 발령·예측 없음', '']].concat((LS.hist || []).filter(function (h) { return /^동해/.test(h.name || ''); }).slice(0, 1).map(function (h) { return ['최근 ' + h.at.slice(5) + ' ' + h.type + ' ' + h.kind + (h.end ? ' · ' + h.end.slice(11) + ' 목록 제외' : ''), 'violet']; })) },
       { l: '강원 예보 발령', sub: '주의보·경보', ic: 'warn', col: '#D9632B', bg: '#FDE8DD', v: fmt(FC.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.forecast_all || 0, 0) + '곳', '']] },
@@ -1678,6 +1679,7 @@ function startApp() {
       el('thead', {}, [el('tr', {}, ['구분', '지역', '단계', '발령 → 산림청 목록 제외'].map(function (h) { return el('th', { text: h }); }))]),
       el('tbody', {}, rows.map(function (r) { return el('tr', r[4] ? { style: 'cursor:pointer' + (r[4] === lsPick ? ';background:#FFF4D6;font-weight:800' : ''), onclick: function () { lsPick = lsPick === r[4] ? null : r[4]; render(); } } : {}, [el('td', { text: r[3] }), el('td', { text: r[0] }), el('td', { html: '<b>' + r[1] + '</b>' }), el('td', { text: r[2] })]); }))])
       : el('div', { class: 'empty', style: 'font-size:20px', text: '지금 강원에 산사태 예보·예측·위기경보가 없습니다' }));
+    setTimeout(lsCheckLoad, 0);
   }
   function screenFire() {
     var F = (D.life || {}).fire || {}, LS = (F.list || []).map(function (x) { return Object.assign({}, x, { st: x.st === '진화완료' ? '주불 진화 완료' : x.st }); }), NK = F.near_km || 60;
@@ -3741,6 +3743,15 @@ function startApp() {
   setInterval(tick, 10000); tick();
   // 30분마다 새 데이터 파일을 다시 읽습니다(지금 보고 있던 화면 유지).
   setTimeout(function () { try { sessionStorage.setItem('dh_auto_reload', '1'); } catch (e) { /* 무시 */ } location.reload(); }, 30 * 60 * 1000);
+  function lsCheckLoad() {
+    try {
+      window.DHAuth.client.storage.from('dash').download('data/ls_check.txt?t=' + Date.now()).then(function (r) { return r.data ? r.data.text() : ''; }).then(function (t) {
+        t = String(t || '').trim(); if (!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t)) return;
+        lsCheck = t; var e = document.getElementById('lsChk'), f = ((D.life || {}).landslide || {}).fetched || '';
+        if (e) e.textContent = '산림청 산사태정보시스템 · ' + (t > f ? t : f) + ' 확인 · 바뀌면 바로 반영(비 올 때 1분마다 확인)';
+      }).catch(function () { /* 다음에 다시 */ });
+    } catch (e) { /* 무시 */ }
+  }
   // 1분마다 새 자료가 올라왔는지(data/version.txt) 보고, 바뀌었으면 바로 다시 읽음 — 산불·산사태 경보가 켜 둔 화면에 곧바로 뜨게(2026-12-05)
   setInterval(function () {
     try {
@@ -3748,6 +3759,7 @@ function startApp() {
         v = String(v || '').trim();
         if (v && D.generated_at && v !== D.generated_at) { try { sessionStorage.setItem('dh_auto_reload', '1'); } catch (e) { /* 무시 */ } location.reload(); }
       }).catch(function () { /* 다음에 다시 */ });
+      if (document.getElementById('lsChk')) lsCheckLoad();
     } catch (e) { /* 무시 */ }
   }, 60 * 1000);
 

@@ -46,12 +46,14 @@ jobs:
           # (매시 분석이 올라오면 곧바로 반영, 최대 1~2분 늦음). 맑을 때는 10분마다 한 번만.
           rain=0; [ "$r" != "changed" ] && [ -n "$fs" ] && rain=$(cd collect && python3 -c "import fire;print(fire.ls_rain())" 2>/dev/null || echo 0)
           echo "산사태 1분 감시: $rain"
+          [ -n "$fs" ] && (cd collect && python3 -c "import fire;fire.ls_mark()") || true
           if [ "$rain" = "1" ]; then
             ols="${os##*|}"
             for i in 1 2 3 4 5 6 7; do
               sleep 60
               nls=$(cd collect && python3 -c "import fire;print(fire.ls_sig())" 2>/dev/null || echo "")
               if [ -n "$nls" ] && [ "$nls" != "$ols" ]; then echo "산사태 바뀜 ($i분 뒤) $ols → $nls"; r=changed; break; fi
+              [ -n "$nls" ] && (cd collect && python3 -c "import fire;fire.ls_mark()") || true
             done
           fi
           [ "$r" = "changed" ] || exit 0

@@ -238,6 +238,16 @@ def ls_sig(d=None):
         return ''
 
 
+def ls_mark():
+    """감시가 산사태를 확인한 시각을 data/ls_check.txt에 남김 — 자료가 안 바뀌어도 화면에 「몇 시 몇 분 확인」이 맞게 보이도록."""
+    try:
+        import store, datetime
+        t = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).strftime('%Y-%m-%d %H:%M')
+        store.put('data/ls_check.txt', t.encode(), 'text/plain')
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def ls_rain():
     """산사태 1분 감시가 필요한지 — 비가 와서 산림청 예보·예측·실황이 어디든(전국) 나와 있으면 1, 없으면 0."""
     try:
