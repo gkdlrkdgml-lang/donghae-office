@@ -150,3 +150,4 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 - 월초 집중(2026-12-02 사용자 요청): run.py MONTHLY 집합(전력·항만·위판·복지·수질·관광지·고용·상가·국세·인허가·사회·아파트)은 매월 1~15일 수집할 때마다 새 달 자료 확인(평소 1~3일 간격). 인구·자동차·인구이동은 원래 매번.
 - 늦어짐 감시(2026-12-02): health.py late() — 매월 20일부터 월별 자료(LAG 표)가 이번 달-LAG보다 옛 달이면 점검 이슈 + 아침 카톡에 「⚠ 늦어짐」.
 - 복지 종사자(2026-12-04 시장님 요청): config/welfare_manual.json(동해 workers 2110, 기준 2026년 11월) → D.welfare_manual → 복지 탭 「복지시설 종사자」 카드·원그래프 가운데. 숫자 바뀌면 파일만 수정.
+- 산사태(2026-12-05): collect/landslide.py — sansatai.forest.go.kr/mhms_pub/mhms forecast/forecastList.do(발령), forecast/expectList.do(예측, 매시), main/landslideWarningList.do(위기경보), 키 없음·GitHub에서 접속됨. 매 실행 받음, 서명은 fire.py --sig 뒤에 붙어 10분 감시. 화면: 산불·재난 › 산사태(fireTab 'ls').

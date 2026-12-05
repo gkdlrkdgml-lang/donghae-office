@@ -1602,6 +1602,50 @@ function startApp() {
   // 철도: 기본 동해시 역(동해·묵호·망상해변·추암), 강원 다른 역도 고를 수 있음 — 오늘 시간표(TAGO) + 정차 실적(한국철도공사)
   var railSt = '동해';
   // ---------- 산불(산림청 산불상황관제시스템, 10분 감시) ----------
+  // ---------- 산불·재난 › 산사태(산림청 산사태정보시스템: 예보 발령·예측정보·위기경보, 강원 18개 시·군) ----------
+  var fireTab = 'fire';
+  function screenFireTabs() {
+    var LS = (D.life || {}).landslide, tabs = [['fire', '산불']];
+    if (LS) tabs.push(['ls', '산사태']);
+    if (!tabs.some(function (t) { return t[0] === fireTab; })) fireTab = 'fire';
+    if (fireTab === 'ls') screenLandslide(); else screenFire();
+    var title = view.querySelector('.title');
+    if (title && tabs.length > 1) title.insertBefore(tabsBar(tabs, fireTab, function (k) { fireTab = k; }), title.children[1] || null);
+  }
+  function screenLandslide() {
+    var LS = (D.life || {}).landslide || {}, FC = LS.forecast || [], EX = LS.expect || [], WL = LS.warning || [];
+    var LV = { '관심': 1, '주의': 2, '경계': 3, '심각': 4 }, LC = { '관심': '#2E7D32', '주의': '#C68A00', '경계': '#D9632B', '심각': '#C62828' };
+    var top = WL.reduce(function (m, x) { return (LV[x.phase] || 0) > (LV[m && m.phase] || 0) ? x : m; }, null);
+    var st = {};   // 시·군별 가장 높은 상태
+    function put(n, k) { var r = { '경보': 4, '주의보': 3 }[k] || 0; n = String(n || '').split(' ')[0]; if (!st[n] || st[n].r < r) st[n] = { r: r, k: k }; }
+    FC.forEach(function (x) { put(x.name, x.kind); });
+    EX.forEach(function (x) { var n = String(x.name || '').split(' ')[0]; if (!st[n]) st[n] = { r: 1, k: '예측 ' + x.kind }; });
+    var me = st[D.me] || st[D.me + '시'];
+    view.style.gridTemplateColumns = 'minmax(0, 1.1fr) minmax(0, 1fr)';
+    view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
+    view.appendChild(el('div', { class: 'title' }, [el('h1', { text: '산사태 · 강원 18개 시·군' }),
+      el('span', { class: 'sub', text: '산림청 산사태정보시스템 · ' + (LS.fetched || '') + ' 확인 · 비가 많이 올 때 매시 예측' })]));
+    cardsRow([
+      { l: '동해시', sub: '산사태 예보', ic: 'warn', v: me ? me.k : '없음', u: '', heroBg: me ? (me.r >= 4 ? '#C62828' : me.r >= 3 ? '#D9632B' : '#C68A00') : '#2E7D32', chips: [[me ? '대피소·취약지역 확인' : '발령·예측 없음', '']] },
+      { l: '강원 예보 발령', sub: '주의보·경보', ic: 'warn', col: '#D9632B', bg: '#FDE8DD', v: fmt(FC.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.forecast_all || 0, 0) + '곳', '']] },
+      { l: '강원 예측정보', sub: LS.expect_at ? LS.expect_at.slice(5) + ' 분석' : '', ic: 'cloud', col: '#C68A00', bg: '#FFF4D6', v: fmt(EX.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.expect_all || 0, 0) + '곳', '']] },
+      { l: '산사태 위기경보', sub: '전국', ic: 'warn', col: top ? LC[top.phase] : '#2E7D32', bg: '#EEF2F6', v: top ? top.phase : '발령 없음', u: '', chips: [top ? [top.at, ''] : ['관심 단계 아님', '']] }
+    ]);
+    // 18개 시·군 상태 판
+    var R = (D.regions || []).map(function (r) { return r.name || r; });
+    var grid = el('div', { style: 'display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:6px 2px' }, R.map(function (n) {
+      var x = st[n] || st[n + '시'] || st[n + '군'], c = !x ? ['#EEF6EF', '#2E7D32', '없음'] : x.r >= 4 ? ['#FDE3E3', '#C62828', x.k] : x.r >= 3 ? ['#FDE8DD', '#D9632B', x.k] : ['#FFF4D6', '#9A6B00', x.k];
+      return el('div', { style: 'background:' + c[0] + ';border-radius:14px;padding:14px 6px;text-align:center;' + (n === D.me ? 'outline:3px solid #1F6FD1' : '') }, [
+        el('div', { style: 'font-size:20px;font-weight:800;color:#1B2A3D', text: n }), el('div', { style: 'font-size:15px;font-weight:700;margin-top:4px;color:' + c[1], text: c[2] })]);
+    }));
+    panel('강원 18개 시·군 산사태 예보 상태', '빨강 경보 · 주황 주의보 · 노랑 예측정보(발령 기준을 넘은 예측) · 초록 없음', grid);
+    var rows = FC.map(function (x) { return [x.name, x.kind, x.at, '발령']; }).concat(EX.map(function (x) { return [x.name, x.kind, x.at, '예측']; }))
+      .concat(WL.map(function (x) { return [x.areas, x.phase, x.at, '위기경보']; }));
+    panel('발령·예측 목록', '산림청 산사태정보시스템 · sansatai.forest.go.kr', rows.length ? el('table', { class: 'dt' }, [
+      el('thead', {}, [el('tr', {}, ['구분', '지역', '단계', '시각'].map(function (h) { return el('th', { text: h }); }))]),
+      el('tbody', {}, rows.map(function (r) { return el('tr', {}, [el('td', { text: r[3] }), el('td', { text: r[0] }), el('td', { html: '<b>' + r[1] + '</b>' }), el('td', { text: r[2] })]); }))])
+      : el('div', { class: 'empty', style: 'font-size:20px', text: '지금 강원에 산사태 예보·예측·위기경보가 없습니다' }));
+  }
   function screenFire() {
     var F = (D.life || {}).fire || {}, LS = (F.list || []).map(function (x) { return Object.assign({}, x, { st: x.st === '진화완료' ? '주불 진화 완료' : x.st }); }), NK = F.near_km || 60;
     var W = ((F.warn || {}).fireWarningList || [])[0] || {};
@@ -3580,7 +3624,7 @@ function startApp() {
     panel('날짜별 위판 금액 · ' + short(C.name), ymL + ' · 백만원', dk.length ? lineChart(dk.map(function (d) { return +d.slice(8) + '일'; }), [{ name: '', color: '#1F6FD1', area: true, width: 3, values: dk.map(function (d) { return C.days[d][0] / 1e6; }) }], { fit: true, step: 3 }) : el('div', { class: 'empty', text: isMe ? '자료 없음' : '날짜별은 동해시수협만 봅니다' }));
   }
 
-  var SCREENS = { agri: screenAgriTabs, flow: screenFlow, main: screenMain, admin: screenAdminTabs, welfare: screenWelfareTabs, social: screenSocial, traffic: screenTrafficTabs, rail: screenRail, fire: screenFire, port: screenPort, env: screenEnvTabs, water: screenWaterTabs, power: screenPower, land: function () { window.DHLand.screen({ el: el, panel: panel, view: view, render: render, D: D, baseLayer: baseLayer, rankList: rankList }); }, tour: screenTourTabs, economy: screenEconomyTabs, finance: screenFinance, frame: screenFrame };
+  var SCREENS = { agri: screenAgriTabs, flow: screenFlow, main: screenMain, admin: screenAdminTabs, welfare: screenWelfareTabs, social: screenSocial, traffic: screenTrafficTabs, rail: screenRail, fire: screenFireTabs, port: screenPort, env: screenEnvTabs, water: screenWaterTabs, power: screenPower, land: function () { window.DHLand.screen({ el: el, panel: panel, view: view, render: render, D: D, baseLayer: baseLayer, rankList: rankList }); }, tour: screenTourTabs, economy: screenEconomyTabs, finance: screenFinance, frame: screenFrame };
   function render() {
     view.textContent = '';
     view.className = '';
@@ -3667,12 +3711,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-04a', day: '2026-12-04', at: '2026년 12월 4일(금) 13:30', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-05a', day: '2026-12-05', at: '2026년 12월 5일(토) 22:30', by: '동해시 관리자', items: [
+    ['새 탭', '산불·재난 › 「산사태」', '강원 18개 시·군 산사태 예보·예측·위기경보', 'fire:ls'],
     ['새 내용', '복지 · 복지시설 종사자', '사회복지시설 종사자 2,110명 카드 추가', 'social'],
     ['자료 교체', '18개 시·군 수도요금 비교', '각 시·군 조례 요금표로 다시 계산(월 15톤)', 'water:fee'],
     ['화면', '입체 그래프·새 배경', '막대그래프를 입체 기둥으로, 배경을 밝게 바꿨습니다', 'main'],
     ['새 내용', '경제 › 「AI 데이터센터」', '사업 진행·지역 파급효과·3D 모형·관련 기사', 'economy:dc'],
-    ['새 메뉴', '「산불」', '강원 산불 진화 상태·위성지도·바람·예상 확산, 10분마다 확인', 'fire'],
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }
@@ -3694,6 +3738,7 @@ function startApp() {
             if (t[0] === 'water' && t[1]) wtrTab = t[1];
             if (t[0] === 'welfare' && t[1]) welTab = t[1];
             if (t[0] === 'admin' && t[1]) admTab = t[1];
+            if (t[0] === 'fire' && t[1]) fireTab = t[1];
             go(t[0]);
           } }));
           return el('li', {}, kids); })),

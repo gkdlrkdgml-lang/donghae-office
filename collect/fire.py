@@ -228,9 +228,19 @@ def news(x):
     return {'items': items[:6], 'nums': nums}
 
 
+def ls_sig(d=None):
+    """산사태(예보·예측·위기경보) 서명 — 산불 서명 뒤에 붙여 10분 감시에서 함께 봄. 실패하면 빈 값."""
+    import hashlib
+    try:
+        import landslide
+        return hashlib.md5(landslide.sig(d).encode()).hexdigest()[:10]
+    except Exception:  # noqa: BLE001
+        return ''
+
+
 if __name__ == '__main__':
     d = fetch()
     if '--sig' in sys.argv:
-        print(sig(d))
+        print(sig(d) + '|' + ls_sig())
     else:
         print(json.dumps(d, ensure_ascii=False)[:3000])

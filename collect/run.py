@@ -877,6 +877,14 @@ def main():
             log('관리자 입력 받음 · ' + sig)
     except Exception as e:  # noqa: BLE001
         log('관리자 입력(Supabase) 받기 실패 · 지난 값 사용 · %s' % e)
+    try:   # 산사태(산림청 산사태정보시스템, 키 없음) — 매 실행
+        import landslide
+        ld = landslide.fetch()
+        ld['fetched'] = now().strftime('%Y-%m-%d %H:%M')
+        state.setdefault('life', {})['landslide'] = ld
+        ok(state, 'landslide', '강원 예보 %d · 예측 %d · 위기경보 %s' % (len(ld['forecast']), len(ld['expect']), (ld['warning'][0]['phase'] if ld['warning'] else '없음')))
+    except Exception as e:  # noqa: BLE001
+        fail(state, 'landslide', e)
     try:   # 산림청 산불 정보(키 없음, 몇 초) — 관리자 반영·정상 수집 때마다
         import fire
         fd = fire.add_wind(fire.fetch()); fd['at'] = now().strftime('%Y-%m-%d %H:%M')
@@ -908,7 +916,7 @@ def main():
                 x['news']['nums'] = N
                 if (N.get('rate') or {}).get('v') != '100':
                     N['rate'] = {'v': '100', 'src': '산림청 주불 진화', 'at': str(x['end'])[:16]}
-        state.setdefault('life', {})['fire'] = fd; state['life'].pop('dmsg', None); state['status'].pop('dmsg', None); state['fire_sig'] = fire.sig(fd)
+        state.setdefault('life', {})['fire'] = fd; state['life'].pop('dmsg', None); state['status'].pop('dmsg', None); state['fire_sig'] = fire.sig(fd) + '|' + fire.ls_sig(state['life'].get('landslide'))
         ok(state, 'fire', '강원 %d건 · 인근 %d건' % (len(fd['list']), len([x for x in fd['list'] if x['km'] is not None and x['km'] <= fd['near_km']])))
     except Exception as e:  # noqa: BLE001
         fail(state, 'fire', e)
