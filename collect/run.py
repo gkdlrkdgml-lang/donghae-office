@@ -881,14 +881,27 @@ def main():
         import landslide
         ld = landslide.fetch()
         ld['fetched'] = now().strftime('%Y-%m-%d %H:%M')
-        # 이력: 강원 실황·예측·발령을 48시간 보관(매시 바뀌어 해제된 것도 「최근」으로 보여 주려고)
+        # 이력: 강원 실황·예측·발령을 48시간 보관. 같은 곳이 매시 이어지면 한 건(at=처음, last=마지막, emd 합침),
+        # 빠지면 end=빠진 첫 분석 시각(산림청은 실황·예측 해제 시각을 따로 주지 않음)
         old = ((state.get('life') or {}).get('landslide') or {}).get('hist') or []
         cut = (now() - __import__('datetime').timedelta(hours=48)).strftime('%Y-%m-%d %H:%M')
-        seen = {(h['type'], h['name'], h['at']) for h in old}
+        hr = ld['fetched'][:14] + '00'   # 목록이 비면 분석 시각 대신 지금 시각의 정시
+        tm = {'실황': ld.get('rltm_at') or hr, '예측': ld.get('expect_at') or hr, '발령': ld['fetched']}
+        cur = {}
         for t, L in (('실황', ld['rltm']), ('예측', ld['expect']), ('발령', ld['forecast'])):
             for x in L:
-                if (t, x['name'], x['at']) not in seen:
-                    old.append(dict(x, type=t)); seen.add((t, x['name'], x['at']))
+                cur[(t, x['name'])] = x
+        for (t, nm), x in cur.items():
+            h = next((h for h in old if h['type'] == t and h['name'] == nm and not h.get('end')), None)
+            if h:
+                h['last'] = x['at']; h['kind'] = x['kind'] if {'경보': 3, '예비경보': 2}.get(x['kind'], 1) >= {'경보': 3, '예비경보': 2}.get(h['kind'], 1) else h['kind']
+                names = {e['name'] for e in h.get('emd') or []}
+                h['emd'] = (h.get('emd') or []) + [e for e in x.get('emd') or [] if e['name'] not in names]
+            else:
+                old.append(dict(x, type=t, last=x['at']))
+        for h in old:
+            if not h.get('end') and (h['type'], h['name']) not in cur and tm[h['type']] > h.get('last', h['at']):
+                h['end'] = tm[h['type']]
         ld['hist'] = sorted([h for h in old if h['at'] >= cut], key=lambda h: h['at'], reverse=True)
         state.setdefault('life', {})['landslide'] = ld
         ok(state, 'landslide', '강원 예보 %d · 예측 %d · 실황 %d · 위기경보 %s' % (len(ld['forecast']), len(ld['expect']), len(ld['rltm']), (ld['warning'][0]['phase'] if ld['warning'] else '없음')))
