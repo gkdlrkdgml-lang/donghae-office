@@ -924,6 +924,11 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     say('[WL] %s %s 실패 %s' % (r['name'], kw, str(e)[:150]))
         return
+    if os.environ.get('PROBE_ONLY') == 'ls_hist':
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        say('[LH] %s %s' % (D.get('generated_at'), json.dumps(((D.get('life') or {}).get('landslide') or {}).get('hist'), ensure_ascii=False)[:800]))
+        return
     if os.environ.get('PROBE_ONLY') == 'ls_seed':   # 수집 전에 지나간 동해 21시 실황 경보(산림청 알림톡) 이력에 넣기
         import store, gzip
         st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8'))
