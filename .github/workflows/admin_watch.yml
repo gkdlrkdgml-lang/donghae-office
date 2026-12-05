@@ -42,6 +42,15 @@ jobs:
           [ -n "$fs" ] || { echo "산불 목록 확인 실패:"; tail -c 400 /tmp/fire_err; }
           if [ -n "$fs" ] && [ "$fs" != "$os" ]; then echo "산불 정보 바뀜 $os → $fs"; r=changed; fi
           echo "확인 결과: $r"
+          # 산사태: 산림청이 매시 분석을 올리므로 이번 10분 동안 1분마다 다시 봄 — 바뀌면 곧바로 반영(최대 1~2분 늦음)
+          if [ "$r" != "changed" ] && [ -n "$fs" ]; then
+            ols="${os##*|}"
+            for i in 1 2 3 4 5 6 7; do
+              sleep 60
+              nls=$(cd collect && python3 -c "import fire;print(fire.ls_sig())" 2>/dev/null || echo "")
+              if [ -n "$nls" ] && [ "$nls" != "$ols" ]; then echo "산사태 바뀜 ($i분 뒤) $ols → $nls"; r=changed; break; fi
+            done
+          fi
           [ "$r" = "changed" ] || exit 0
           busy=$(gh run list -w collect.yml --json status -q '[.[] | select(.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending")] | length')
           if [ "$busy" != "0" ]; then echo "이미 반영 실행이 돌고 있어 다음 확인 때 다시 봅니다"; exit 0; fi
