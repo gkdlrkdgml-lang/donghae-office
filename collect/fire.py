@@ -238,6 +238,16 @@ def ls_sig(d=None):
         return ''
 
 
+def ls_rain():
+    """산사태 1분 감시가 필요한지 — 비가 와서 산림청 예보·예측·실황이 어디든(전국) 나와 있으면 1, 없으면 0."""
+    try:
+        import landslide
+        d = landslide.fetch()
+        return int(bool(d['forecast'] or d['expect'] or d.get('rltm') or d.get('forecast_all') or d.get('expect_all') or d.get('rltm_all')))
+    except Exception:  # noqa: BLE001
+        return 0
+
+
 if __name__ == '__main__':
     d = fetch()
     if '--sig' in sys.argv:

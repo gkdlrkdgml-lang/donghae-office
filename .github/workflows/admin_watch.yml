@@ -42,8 +42,11 @@ jobs:
           [ -n "$fs" ] || { echo "산불 목록 확인 실패:"; tail -c 400 /tmp/fire_err; }
           if [ -n "$fs" ] && [ "$fs" != "$os" ]; then echo "산불 정보 바뀜 $os → $fs"; r=changed; fi
           echo "확인 결과: $r"
-          # 산사태: 산림청이 매시 분석을 올리므로 이번 10분 동안 1분마다 다시 봄 — 바뀌면 곧바로 반영(최대 1~2분 늦음)
-          if [ "$r" != "changed" ] && [ -n "$fs" ]; then
+          # 산사태: 비가 와서 산림청 예보·예측·실황이 전국 어디든 나와 있을 때만, 이번 10분 동안 1분마다 다시 봄
+          # (매시 분석이 올라오면 곧바로 반영, 최대 1~2분 늦음). 맑을 때는 10분마다 한 번만.
+          rain=0; [ "$r" != "changed" ] && [ -n "$fs" ] && rain=$(cd collect && python3 -c "import fire;print(fire.ls_rain())" 2>/dev/null || echo 0)
+          echo "산사태 1분 감시: $rain"
+          if [ "$rain" = "1" ]; then
             ols="${os##*|}"
             for i in 1 2 3 4 5 6 7; do
               sleep 60
