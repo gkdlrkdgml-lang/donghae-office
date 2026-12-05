@@ -951,20 +951,22 @@ def main():
             rq = urllib.request.Request(u, data=data, headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://sansatai.forest.go.kr/'})
             return urllib.request.urlopen(rq, timeout=30).read().decode('utf-8', 'replace')
         B = 'https://sansatai.forest.go.kr/mhms_pub'
-        import urllib.parse as _up
-        for u in ['/mhms/main/landslideWarningList.do', '/mhms/forecast/expectList.do?lgdngCtprvCd=51', '/mhms/forecast/expectList.do']:
-            try:
-                say('[SA1] %s → %s' % (u, _re.sub(r'\s+', ' ', get(B + u))[:600]))
-            except Exception as e:  # noqa: BLE001
-                say('[SA1] %s 실패 %s' % (u, str(e)[:150]))
-        h = get(B + '/mhms/forecast/forecastPage.do')
-        k = h.find('function renderForecastList'); say('[SA2] ' + _re.sub(r'\s+', ' ', h[k:k + 1800]))
+        import urllib.parse as _up, json as _j
         h = get(B + '/mhms/forecast/expectListPage.do')
-        k = h.find('function renderPrctnInfo'); say('[SA3] ' + _re.sub(r'\s+', ' ', h[k:k + 1800]))
-        h = get(B + '/js/common/warningLevel.js')
-        k = h.find('rows +='); say('[SA4] ' + _re.sub(r'\s+', ' ', h[k - 900:k + 100]))
-        h = get(B + '/js/common.js')
-        k = h.find('setSidoSigungu'); say('[SA5] ' + _re.sub(r'\s+', ' ', h[k:k + 900]))
+        for key in ('expectDetail.do', 'getPrctnInfoMapData.do'):
+            k = h.find(key); say('[SB1] ' + _re.sub(r'\s+', ' ', h[max(0, k - 700):k + 1200]))
+        h = get(B + '/mhms/forecast/forecastPage.do')
+        k = h.find('getForecastMapData.do'); say('[SB2] ' + _re.sub(r'\s+', ' ', h[max(0, k - 700):k + 1200]))
+        ex = _j.loads(get(B + '/mhms/forecast/expectList.do')).get('list') or []
+        say('[SB3] 예측 %d건 %s' % (len(ex), [(x['lgdngNm'], x['prctnInfoId'], x['prctnInfoArcd']) for x in ex[:5]]))
+        if ex:
+            x = ex[0]
+            for u in ['/mhms/forecast/expectDetail.do?' + _up.urlencode({'prctnInfoId': x['prctnInfoId'], 'prctnInfoArcd': x['prctnInfoArcd']}),
+                      '/mhms/forecast/getPrctnInfoMapData.do?' + _up.urlencode({'prctnInfoId': x['prctnInfoId'], 'prctnInfoArcd': x['prctnInfoArcd']})]:
+                try:
+                    say('[SB4] %s → %s' % (u, _re.sub(r'\s+', ' ', get(B + u))[:1500]))
+                except Exception as e:  # noqa: BLE001
+                    say('[SB4] %s 실패 %s' % (u, str(e)[:150]))
         for u in []:
             try:
                 h = get(u)
