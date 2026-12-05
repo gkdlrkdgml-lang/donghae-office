@@ -951,23 +951,15 @@ def main():
             rq = urllib.request.Request(u, data=data, headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://sansatai.forest.go.kr/'})
             return urllib.request.urlopen(rq, timeout=30).read().decode('utf-8', 'replace')
         B = 'https://sansatai.forest.go.kr/mhms_pub'
-        for u in ['/mhms/forecast/forecastPage.do', '/mhms/forecast/warningLevelPage.do', '/mhms/forecast/expectListPage.do', '/js/common/warningLevel.js']:
-            try:
-                h = get(B + u)
-                say('[S2] == %s %d자' % (u, len(h)))
-                for m in _re.finditer(r'url\s*[:=]\s*["\']([^"\']+)["\']|["\'](/mhms_pub/[^"\']+\.do)["\']', h):
-                    say('[S2]   url %s' % (m.group(1) or m.group(2)))
-                for m in _re.finditer(r'data\s*:\s*(\{[^}]{0,200}\})', h):
-                    say('[S2]   data %s' % _re.sub(r'\s+', ' ', m.group(1))[:200])
-            except Exception as e:  # noqa: BLE001
-                say('[S2] %s 실패 %s' % (u, str(e)[:150]))
-        for u in ['/mhms/main/landslideForecastData.do']:
-            for data in (None, b''):
-                try:
-                    h = get(B + u, data)
-                    say('[S3] %s %s %d자 %s' % (u, 'POST' if data is not None else 'GET', len(h), _re.sub(r'\s+', ' ', h)[:600]))
-                except Exception as e:  # noqa: BLE001
-                    say('[S3] %s 실패 %s' % (u, str(e)[:150]))
+        h = get(B + '/mhms/forecast/forecastPage.do')
+        for key in ('forecastList.do', 'getForecastHistory.do'):
+            k = h.find(key)
+            say('[S4] ' + _re.sub(r'\s+', ' ', h[max(0, k - 1500):k + 900]))
+        k = h.find('<form'); say('[S5] ' + _re.sub(r'\s+', ' ', h[k:k + 2500]))
+        h = get(B + '/mhms/forecast/warningLevelPage.do')
+        t = _re.sub(r'<script.*?</script>|<style.*?</style>', '', h, flags=_re.S)
+        t = _re.sub(r'<[^>]+>', ' ', t); t = _re.sub(r'\s+', ' ', t)
+        k = t.find('위기경보'); say('[S6] ' + t[k:k + 2500])
         for u in []:
             try:
                 h = get(u)
