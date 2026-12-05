@@ -974,6 +974,9 @@ def main():
         k = h.find('rltmDetail'); say('[SC1] ' + _re.sub(r'\s+', ' ', h[max(0, k - 300):k + 500]))
         r = _j.loads(get(B + '/mhms/forecast/rltmList.do'))
         L = r.get('list') or []
+        say('[SC0] 실황 전체 %d건, 분석시각 %s' % (len(L), sorted({x.get('rltmInfoAnlssDtm') for x in L})))
+        E = _j.loads(get(B + '/mhms/forecast/expectList.do')).get('list') or []
+        say('[SC0] 예측 전체 %d건, 분석시각 %s, 강원 %s' % (len(E), sorted({x.get('prctnInfoAnlssDtm') for x in E}), [(x.get('lgdngNm'), x.get('frcstIssuKindCd')) for x in E if '강원' in (x.get('lgdngNm') or '')]))
         say('[SC0] 강원 실황: %s' % [(x.get('lgdngNm'), x.get('frcstIssuKindCd'), x.get('rltmInfoAnlssDtm')) for x in L if '강원' in (x.get('lgdngNm') or '')])
         import landslide as _ls
         d = _ls.fetch(); say('[SC0] fetch rltm=%s expect=%s fc=%s' % ([(x['name'], x['kind'], x['at'], [e['name'] for e in x['emd']]) for x in d['rltm']], [(x['name'], x['kind']) for x in d['expect']], d['forecast']))
