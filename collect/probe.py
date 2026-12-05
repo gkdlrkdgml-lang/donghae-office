@@ -944,6 +944,24 @@ def main():
         store.put('cache/state.json.gz', gzip.compress(json.dumps(st, ensure_ascii=False).encode('utf-8'), 6), 'application/gzip')
         say('[WR] reset ok')
         return
+    if os.environ.get('PROBE_ONLY') == 'sansatai':   # 산사태정보시스템 주소·자료 찾기
+        import urllib.request, re as _re
+        seen = set()
+        def get(u, data=None):
+            rq = urllib.request.Request(u, data=data, headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://sansatai.forest.go.kr/'})
+            return urllib.request.urlopen(rq, timeout=30).read().decode('utf-8', 'replace')
+        for u in ['https://sansatai.forest.go.kr/', 'https://sansatai.forest.go.kr/gis/main.do']:
+            try:
+                h = get(u)
+                say('[SS] %s %d자 제목 %s' % (u, len(h), (_re.search(r'<title>(.*?)</title>', h, _re.S) or [0, ''])[1].strip()[:60]))
+                for m in sorted(set(_re.findall(r'["\'](/[A-Za-z0-9_/.-]+\.(?:do|jsp|js|json))', h))):
+                    if m not in seen:
+                        seen.add(m); say('[SS]   ' + m)
+                for m in _re.findall(r'<a[^>]+href="([^"]+)"[^>]*>\s*([^<]{2,30})<', h)[:80]:
+                    say('[SA] %s | %s' % (m[1].strip(), m[0]))
+            except Exception as e:  # noqa: BLE001
+                say('[SS] %s 실패 %s' % (u, str(e)[:150]))
+        return
     if os.environ.get('PROBE_ONLY') == 'bokjiro':   # 복지로 통계표마다 공개된 최근 달
         import sources
         for key, v in sources.BJ_SETS.items():
