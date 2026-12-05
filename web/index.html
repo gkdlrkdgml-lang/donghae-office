@@ -3771,7 +3771,7 @@ function startApp() {
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
   var NEWS = { id: '2026-12-06a', day: '2026-12-06', at: '2026년 12월 6일(일) 00:30', by: '동해시 관리자', items: [
-    ['새 내용', '맨 위 「▦ QR」', '휴대폰 카메라로 찍으면 시장실 주소가 바로 열림', 'main'],
+    ['새 내용', '맨 위 「▦ QR」', '휴대폰 카메라로 찍으면 시장실이 바로 열림 · 주소 복사', 'main'],
     ['새 내용', '산사태 · 이력 지도', '동해 발령 이력을 누르면 그때 구역을 3D 지도에 표시(1년 보관)', 'fire:ls'],
     ['새 탭', '재난 및 산불 › 「산사태」', '강원 18개 시·군 산사태 예보·예측·위기경보', 'fire:ls'],
     ['새 내용', '복지 · 복지시설 종사자', '사회복지시설 종사자 2,110명 카드 추가', 'social'],
@@ -3846,8 +3846,19 @@ function startApp() {
     b.innerHTML = '<div class="qbox"><div style="font-size:24px;font-weight:900;color:#1B3A6B">동해시 AI 시장실</div>' +
       '<div style="font-size:16px;color:#5A6B82;margin-top:4px">휴대폰 카메라로 찍으면 바로 열립니다 · 승인된 계정으로 로그인</div>' +
       '<img src="img/qr.svg" alt="시장실 주소 QR 코드"><div style="font-size:15px;color:#1B3A6B;font-weight:700">' + u + '</div>' +
-      '<button type="button" style="margin-top:14px;font:inherit;font-size:17px;font-weight:800;padding:8px 26px;border-radius:9px;border:0;background:#1B3A6B;color:#fff;cursor:pointer">닫기</button></div>';
-    b.onclick = function (e) { if (e.target === b || e.target.tagName === 'BUTTON') b.remove(); };
+      '<div style="margin-top:14px;display:flex;gap:10px;justify-content:center">' +
+      '<button type="button" data-k="copy" style="font:inherit;font-size:17px;font-weight:800;padding:8px 22px;border-radius:9px;border:1.5px solid #1B3A6B;background:#fff;color:#1B3A6B;cursor:pointer">📋 주소 복사</button>' +
+      '<button type="button" data-k="close" style="font:inherit;font-size:17px;font-weight:800;padding:8px 26px;border-radius:9px;border:0;background:#1B3A6B;color:#fff;cursor:pointer">닫기</button></div></div>';
+    b.onclick = function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute('data-k');
+      if (k === 'copy') {
+        var done = function () { e.target.textContent = '✅ 복사했습니다'; setTimeout(function () { e.target.textContent = '📋 주소 복사'; }, 2000); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function () { window.prompt('주소를 복사하세요', u); });
+        else window.prompt('주소를 복사하세요', u);
+        return;
+      }
+      if (e.target === b || k === 'close') b.remove();
+    };
     document.body.appendChild(b);
   }
 </script>
