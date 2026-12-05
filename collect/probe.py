@@ -952,21 +952,20 @@ def main():
             return urllib.request.urlopen(rq, timeout=30).read().decode('utf-8', 'replace')
         B = 'https://sansatai.forest.go.kr/mhms_pub'
         import urllib.parse as _up, json as _j
-        h = get(B + '/mhms/forecast/expectListPage.do')
-        for key in ('expectDetail.do', 'getPrctnInfoMapData.do'):
-            k = h.find(key); say('[SB1] ' + _re.sub(r'\s+', ' ', h[max(0, k - 700):k + 1200]))
-        h = get(B + '/mhms/forecast/forecastPage.do')
-        k = h.find('getForecastMapData.do'); say('[SB2] ' + _re.sub(r'\s+', ' ', h[max(0, k - 700):k + 1200]))
-        ex = _j.loads(get(B + '/mhms/forecast/expectList.do')).get('list') or []
-        say('[SB3] 예측 %d건 %s' % (len(ex), [(x['lgdngNm'], x['prctnInfoId'], x['prctnInfoArcd']) for x in ex[:5]]))
-        if ex:
-            x = ex[0]
-            for u in ['/mhms/forecast/expectDetail.do?' + _up.urlencode({'prctnInfoId': x['prctnInfoId'], 'prctnInfoArcd': x['prctnInfoArcd']}),
-                      '/mhms/forecast/getPrctnInfoMapData.do?' + _up.urlencode({'prctnInfoId': x['prctnInfoId'], 'prctnInfoArcd': x['prctnInfoArcd']})]:
+        h = get(B + '/mhms/forecast/rltmListPage.do')
+        for m in sorted(set(_re.findall(r'url\s*:\s*["\']([^"\']+\.do)', h))):
+            say('[SC1] url ' + m)
+        k = h.find('rltmDetail'); say('[SC1] ' + _re.sub(r'\s+', ' ', h[max(0, k - 300):k + 500]))
+        r = _j.loads(get(B + '/mhms/forecast/rltmList.do'))
+        L = r.get('list') or []
+        say('[SC2] 실황 %d건 %s' % (len(L), [(x.get('lgdngNm'), x.get('frcstIssuKindCd'), x.get('rltmInfoId'), x.get('rltmInfoAnlssDtm')) for x in L[:12]]))
+        for x in [y for y in L if '강원' in (y.get('lgdngNm') or '')][:3]:
+            for u in ['/mhms/forecast/rltmDetail.do?' + _up.urlencode({'rltmInfoId': x.get('rltmInfoId')})]:
                 try:
-                    say('[SB4] %s → %s' % (u, _re.sub(r'\s+', ' ', get(B + u))[:1500]))
+                    d = _j.loads(get(B + u))
+                    say('[SC3] %s → %s' % (u, [(y.get('lgdngNm'), y.get('frcstIssuKindCd'), y.get('rltmInfoEmndnCd')) for y in d.get('list') or []]))
                 except Exception as e:  # noqa: BLE001
-                    say('[SB4] %s 실패 %s' % (u, str(e)[:150]))
+                    say('[SC3] %s 실패 %s' % (u, str(e)[:150]))
         for u in []:
             try:
                 h = get(u)
