@@ -962,7 +962,7 @@ def main():
         h = get(B + '/mhms/forecast/expectListPage.do')
         k = h.find('function renderPrctnInfo'); say('[SA3] ' + _re.sub(r'\s+', ' ', h[k:k + 1800]))
         h = get(B + '/js/common/warningLevel.js')
-        k = h.find('rows +='); say('[SA4] ' + _re.sub(r'\s+', ' ', h[k:k + 900]))
+        k = h.find('rows +='); say('[SA4] ' + _re.sub(r'\s+', ' ', h[k - 900:k + 100]))
         h = get(B + '/js/common.js')
         k = h.find('setSidoSigungu'); say('[SA5] ' + _re.sub(r'\s+', ' ', h[k:k + 900]))
         for u in []:
