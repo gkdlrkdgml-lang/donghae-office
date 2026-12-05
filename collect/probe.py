@@ -952,19 +952,19 @@ def main():
             return urllib.request.urlopen(rq, timeout=30).read().decode('utf-8', 'replace')
         B = 'https://sansatai.forest.go.kr/mhms_pub'
         import urllib.parse as _up
-        for q in ({}, {'lgdngCtprvCd': '51'}, {'lgdngCtprvCd': '42'}):
+        for u in ['/mhms/main/landslideWarningList.do', '/mhms/forecast/expectList.do?lgdngCtprvCd=51', '/mhms/forecast/expectList.do']:
             try:
-                say('[S7] forecastList %s → %s' % (q, _re.sub(r'\s+', ' ', get(B + '/mhms/forecast/forecastList.do?' + _up.urlencode(q)))[:700]))
+                say('[SA1] %s → %s' % (u, _re.sub(r'\s+', ' ', get(B + u))[:600]))
             except Exception as e:  # noqa: BLE001
-                say('[S7] %s 실패 %s' % (q, str(e)[:150]))
-        h = get(B + '/js/common/warningLevel.js')
-        for m in _re.finditer(r'url\s*:\s*["\']([^"\']+)', h):
-            say('[S8] wl url ' + m.group(1))
-        say('[S8] ' + _re.sub(r'\s+', ' ', h)[:1500])
+                say('[SA1] %s 실패 %s' % (u, str(e)[:150]))
+        h = get(B + '/mhms/forecast/forecastPage.do')
+        k = h.find('function renderForecastList'); say('[SA2] ' + _re.sub(r'\s+', ' ', h[k:k + 1800]))
         h = get(B + '/mhms/forecast/expectListPage.do')
-        for m in set(_re.findall(r'url\s*:\s*["\']([^"\']+\.do)', h)):
-            say('[S9] expect url ' + m)
-        k = h.find('$.ajax'); say('[S9] ' + _re.sub(r'\s+', ' ', h[max(0, k - 800):k + 600]))
+        k = h.find('function renderPrctnInfo'); say('[SA3] ' + _re.sub(r'\s+', ' ', h[k:k + 1800]))
+        h = get(B + '/js/common/warningLevel.js')
+        k = h.find('rows +='); say('[SA4] ' + _re.sub(r'\s+', ' ', h[k:k + 900]))
+        h = get(B + '/js/common.js')
+        k = h.find('setSidoSigungu'); say('[SA5] ' + _re.sub(r'\s+', ' ', h[k:k + 900]))
         for u in []:
             try:
                 h = get(u)
