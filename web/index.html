@@ -1638,17 +1638,16 @@ function startApp() {
     EX.forEach(function (x) { var sg = String(x.name || '').split(' ')[0].replace(/[시군]$/, ''); (x.emd || []).forEach(function (e) { EM[sg + '|' + e.name] = e.kind || x.kind; }); });
     function sgOf(n) { return st[n] || st[n + '시'] || st[n + '군']; }
     var mb = el('div', { style: 'height:100%;min-height:300px;border-radius:12px;overflow:hidden' });
-    panel('발령·예측 지역 지도 · 강원', '시·군: 빨강 경보·주황 주의보 발령, 노랑 예측정보 · 칠한 읍·면·동 = 예측정보 하위 구역(주황 주의보·빨강 경보) · 파란 테두리 동해', mb);
+    panel('동해시 동별 산사태 발령·예측 지도', '빨강 경보 · 주황 주의보 · 초록 없음 · 시 전체 발령이면 모든 동 · 예측정보는 하위 동까지', mb);
     setTimeout(function () {
       if (!window.L || !mb.isConnected) return;
       var map = window.L.map(mb, { zoomControl: false, attributionControl: true, zoomSnap: 0.25 }); baseLayer().addTo(map);
       function col(k) { return /경보/.test(k) && !/주의/.test(k) ? '#C62828' : /주의보/.test(k) && !/예측/.test(k) ? '#E8590C' : '#F2B51C'; }
-      Promise.all([fetch('img/gw_sgg.geojson').then(function (r) { return r.json(); }), fetch('img/gw_emd.geojson').then(function (r) { return r.json(); })]).then(function (g) {
-        var sg = window.L.geoJSON(g[0], { style: function (f) { var x = sgOf(f.properties.name); return { color: f.properties.name === D.me ? '#1F6FD1' : '#3B4A5E', weight: f.properties.name === D.me ? 3.5 : 1.2, fillColor: x ? col(x.k) : '#9BB5A0', fillOpacity: x ? (x.r >= 3 ? .45 : .18) : .06 }; },
-          onEachFeature: function (f, l) { var x = sgOf(f.properties.name); l.bindTooltip(f.properties.name + (x && x.r >= 3 ? ' · ' + x.k : ''), { permanent: true, direction: 'center', className: 'lsTip' }); } }).addTo(map);
-        window.L.geoJSON({ type: 'FeatureCollection', features: g[1].features.filter(function (f) { return EM[f.properties.sgg + '|' + f.properties.name]; }) },
-          { style: function (f) { return { color: '#7A4A00', weight: 1.5, fillColor: col(EM[f.properties.sgg + '|' + f.properties.name]), fillOpacity: .75 }; },
-            onEachFeature: function (f, l) { l.bindTooltip(f.properties.name + ' ' + EM[f.properties.sgg + '|' + f.properties.name], { permanent: true, direction: 'center', className: 'lsTip emd' }); } }).addTo(map);
+      fetch('img/gw_emd.geojson').then(function (r) { return r.json(); }).then(function (g) {
+        var me = sgOf(D.me);   // 동해시 전체 발령(주의보·경보)이면 모든 동을 그 색으로
+        var sg = window.L.geoJSON({ type: 'FeatureCollection', features: g.features.filter(function (f) { return f.properties.sgg === D.me; }) }, {
+          style: function (f) { var k = EM[D.me + '|' + f.properties.name] || (me && me.r >= 3 ? me.k : ''); return { color: '#1B3A6B', weight: 1.6, fillColor: k ? col(k) : '#7FB58A', fillOpacity: k ? .7 : .18 }; },
+          onEachFeature: function (f, l) { var k = EM[D.me + '|' + f.properties.name] || (me && me.r >= 3 ? me.k : ''); l.bindTooltip(f.properties.name + (k ? ' · ' + k : ''), { permanent: true, direction: 'center', className: 'lsTip' + (k ? ' emd' : '') }); } }).addTo(map);
         function fit() { map.invalidateSize(); map.fitBounds(sg.getBounds(), { padding: [4, 4] }); }
         fit(); setTimeout(fit, 400);
       });
