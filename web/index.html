@@ -63,11 +63,11 @@
   #moreMenu { position: absolute; right: 0; top: 52px; z-index: 95; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15,30,60,.25); padding: 8px; min-width: 220px; }
   #moreMenu button { display: block; width: 100%; text-align: left; font: inherit; font-size: 22px; font-weight: 800; color: #2B3443; background: none; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
   #moreMenu button:hover, #moreMenu button.cur { background: #E8F0FC; color: #1F6FD1; }
-  #qrBtn { font: inherit; font-size: 16px; font-weight: 800; color: #1B3A6B; background: #fff; border: 1.5px solid #1B3A6B; border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  #qrBtn, #cpBtn { font: inherit; font-size: 16px; font-weight: 800; color: #1B3A6B; background: #fff; border: 1.5px solid #1B3A6B; border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
   #qrBack { position: fixed; inset: 0; z-index: 9999; background: rgba(10,20,40,.55); display: flex; align-items: center; justify-content: center; }
   #qrBack .qbox { background: #fff; border-radius: 18px; padding: 26px 30px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
   #qrBack img { width: 360px; height: 360px; display: block; margin: 8px auto; }
-  @media print { #qrBtn { display: none; } }
+  @media print { #qrBtn, #cpBtn { display: none; } }
   #instBtn { font: inherit; font-size: 16px; font-weight: 800; color: #1B3A6B; background: #fff; border: 1.5px solid #1B3A6B; border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
   #flowBtn { font: inherit; font-size: 16px; font-weight: 800; color: #fff; background: #1B3A6B; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
   #printBtn:hover { background: #EEF4FD; border-color: var(--blue); }
@@ -392,7 +392,7 @@
   <header>
     <div class="brand"><a href="admin.html" class="emblink" aria-label="관리자" tabindex="-1"><img class="emblem" src="img/emblem.png" alt="동해시 상징마크"></a><span id="appTitle" title="새로 고침" style="cursor:pointer" onclick="location.reload()">동해시 AI 시장실</span><span id="appSlogan" class="slogan"></span></div>
     <nav id="nav" aria-label="화면 메뉴"></nav>
-    <div class="hright"><span id="badges"></span><button id="instBtn" type="button" title="바탕화면·홈 화면에 앱처럼 설치" onclick="window.DHInstall && DHInstall.open()">📲 앱 설치</button><button id="qrBtn" type="button" title="휴대폰으로 시장실 주소 열기(QR 코드)" onclick="dhQR()">▦ QR</button><button id="flowBtn" type="button" title="여러 화면을 정해진 간격으로 돌려 보기" onclick="location.hash='flow'">▶ 흘러가기</button><button id="printBtn" type="button" title="지금 화면 인쇄(PDF 저장 가능)" onclick="dhPrint()" aria-label="인쇄">🖨</button><span id="updated"></span><span id="clock"></span></div>
+    <div class="hright"><span id="badges"></span><button id="instBtn" type="button" title="바탕화면·홈 화면에 앱처럼 설치" onclick="window.DHInstall && DHInstall.open()">📲 앱 설치</button><button id="qrBtn" type="button" title="휴대폰으로 시장실 주소 열기(QR 코드)" onclick="dhQR()">▦ QR</button><button id="cpBtn" type="button" title="시장실 주소를 복사(문자·메신저로 보내기)" onclick="dhCopy(this)">📋 주소 복사</button><button id="flowBtn" type="button" title="여러 화면을 정해진 간격으로 돌려 보기" onclick="location.hash='flow'">▶ 흘러가기</button><button id="printBtn" type="button" title="지금 화면 인쇄(PDF 저장 가능)" onclick="dhPrint()" aria-label="인쇄">🖨</button><span id="updated"></span><span id="clock"></span></div>
   </header>
   <main id="view"></main>
 </div>
@@ -3771,7 +3771,7 @@ function startApp() {
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
   var NEWS = { id: '2026-12-06a', day: '2026-12-06', at: '2026년 12월 6일(일) 00:30', by: '동해시 관리자', items: [
-    ['새 내용', '맨 위 「▦ QR」', '휴대폰 카메라로 찍으면 시장실이 바로 열림 · 주소 복사', 'main'],
+    ['새 내용', '맨 위 「▦ QR」·「📋 주소 복사」', '휴대폰 카메라로 찍으면 시장실이 바로 열림 · 옆 「📋 주소 복사」', 'main'],
     ['새 내용', '산사태 · 이력 지도', '동해 발령 이력을 누르면 그때 구역을 3D 지도에 표시(1년 보관)', 'fire:ls'],
     ['새 탭', '재난 및 산불 › 「산사태」', '강원 18개 시·군 산사태 예보·예측·위기경보', 'fire:ls'],
     ['새 내용', '복지 · 복지시설 종사자', '사회복지시설 종사자 2,110명 카드 추가', 'social'],
@@ -3839,6 +3839,12 @@ function startApp() {
 </script>
 <script>
   // QR: 휴대폰 카메라로 찍으면 시장실 주소가 열림(img/qr.svg, 주소 바뀌면 다시 만들기)
+  function dhCopy(btn) {
+    var u = 'https://gkdlrkdgml-lang.github.io/donghae-office/', t = btn.textContent;
+    var done = function () { btn.textContent = '✅ 복사했습니다'; setTimeout(function () { btn.textContent = t; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function () { window.prompt('주소를 복사하세요', u); });
+    else window.prompt('주소를 복사하세요', u);
+  }
   function dhQR() {
     var old = document.getElementById('qrBack'); if (old) { old.remove(); return; }
     var u = 'https://gkdlrkdgml-lang.github.io/donghae-office/', b = document.createElement('div');
