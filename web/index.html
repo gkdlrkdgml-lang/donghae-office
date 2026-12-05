@@ -325,6 +325,8 @@
   .calleg { display: flex; gap: 10px; font-size: 13px; color: var(--sub); flex-wrap: wrap; }
   .calleg i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
   .tmap { flex: 1; min-height: 0; border-radius: 10px; overflow: hidden; background: #EEF3F8; position: relative; z-index: 0; isolation: isolate; }
+  .lsTip { background: rgba(255,255,255,.85); border: 0; box-shadow: none; font: 700 12.5px/1.2 Pretendard, system-ui, sans-serif; padding: 1px 5px; color: #1B2A3D; }
+  .lsTip.emd { background: #7A4A00; color: #fff; font-size: 13px; } .lsTip::before { display: none; }
   .tmap .leaflet-tooltip { font: inherit; font-size: 13px; font-weight: 700; padding: 1px 6px; }
   .ins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .ins div { background: #F3F7FD; border-left: 4px solid var(--blue); border-radius: 8px; padding: 8px 12px; font-size: 15.5px; line-height: 1.35; }
@@ -1621,7 +1623,7 @@ function startApp() {
     FC.forEach(function (x) { put(x.name, x.kind); });
     EX.forEach(function (x) { var n = String(x.name || '').split(' ')[0]; if (!st[n]) st[n] = { r: 1, k: '예측 ' + x.kind }; });
     var me = st[D.me] || st[D.me + '시'];
-    view.style.gridTemplateColumns = 'minmax(0, 1.1fr) minmax(0, 1fr)';
+    view.style.gridTemplateColumns = 'minmax(0, 1.35fr) minmax(0, 1fr)';
     view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
     view.appendChild(el('div', { class: 'title' }, [el('h1', { text: '산사태 · 강원 18개 시·군' }),
       el('span', { class: 'sub', text: '산림청 산사태정보시스템 · ' + (LS.fetched || '') + ' 확인 · 비가 많이 올 때 매시 예측' })]));
@@ -1631,15 +1633,27 @@ function startApp() {
       { l: '강원 예측정보', sub: LS.expect_at ? LS.expect_at.slice(5) + ' 분석' : '', ic: 'cloud', col: '#C68A00', bg: '#FFF4D6', v: fmt(EX.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.expect_all || 0, 0) + '곳', '']] },
       { l: '산사태 위기경보', sub: '전국', ic: 'warn', col: top ? LC[top.phase] : '#2E7D32', bg: '#EEF2F6', v: top ? top.phase : '발령 없음', u: '', chips: [top ? [top.at, ''] : ['관심 단계 아님', '']] }
     ]);
-    // 18개 시·군 상태 판
-    var R = (D.regions || []).map(function (r) { return r.name || r; });
-    var grid = el('div', { style: 'display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:6px 2px' }, R.map(function (n) {
-      var x = st[n] || st[n + '시'] || st[n + '군'], c = !x ? ['#EEF6EF', '#2E7D32', '없음'] : x.r >= 4 ? ['#FDE3E3', '#C62828', x.k] : x.r >= 3 ? ['#FDE8DD', '#D9632B', x.k] : ['#FFF4D6', '#9A6B00', x.k];
-      return el('div', { style: 'background:' + c[0] + ';border-radius:14px;padding:14px 6px;text-align:center;' + (n === D.me ? 'outline:3px solid #1F6FD1' : '') }, [
-        el('div', { style: 'font-size:20px;font-weight:800;color:#1B2A3D', text: n }), el('div', { style: 'font-size:15px;font-weight:700;margin-top:4px;color:' + c[1], text: c[2] })]);
-    }));
-    panel('강원 18개 시·군 산사태 예보 상태', '빨강 경보 · 주황 주의보 · 노랑 예측정보(발령 기준을 넘은 예측) · 초록 없음', grid);
-    var rows = FC.map(function (x) { return [x.name, x.kind, x.at, '발령']; }).concat(EX.map(function (x) { return [x.name, x.kind, x.at, '예측']; }))
+    // 발령·예측 지역 지도(시·군 + 읍·면·동). 경계: 통계청 2013 행정경계(web/img/gw_sgg·gw_emd.geojson)
+    var EM = {};   // '삼척|도계읍' → 주의보/경보
+    EX.forEach(function (x) { var sg = String(x.name || '').split(' ')[0].replace(/[시군]$/, ''); (x.emd || []).forEach(function (e) { EM[sg + '|' + e.name] = e.kind || x.kind; }); });
+    function sgOf(n) { return st[n] || st[n + '시'] || st[n + '군']; }
+    var mb = el('div', { style: 'height:100%;min-height:300px;border-radius:12px;overflow:hidden' });
+    panel('발령·예측 지역 지도 · 강원', '시·군: 빨강 경보·주황 주의보 발령, 노랑 예측정보 · 칠한 읍·면·동 = 예측정보 하위 구역(주황 주의보·빨강 경보) · 파란 테두리 동해', mb);
+    setTimeout(function () {
+      if (!window.L || !mb.isConnected) return;
+      var map = window.L.map(mb, { zoomControl: false, attributionControl: true, zoomSnap: 0.25 }); baseLayer().addTo(map);
+      function col(k) { return /경보/.test(k) && !/주의/.test(k) ? '#C62828' : /주의보/.test(k) && !/예측/.test(k) ? '#E8590C' : '#F2B51C'; }
+      Promise.all([fetch('img/gw_sgg.geojson').then(function (r) { return r.json(); }), fetch('img/gw_emd.geojson').then(function (r) { return r.json(); })]).then(function (g) {
+        var sg = window.L.geoJSON(g[0], { style: function (f) { var x = sgOf(f.properties.name); return { color: f.properties.name === D.me ? '#1F6FD1' : '#3B4A5E', weight: f.properties.name === D.me ? 3.5 : 1.2, fillColor: x ? col(x.k) : '#9BB5A0', fillOpacity: x ? (x.r >= 3 ? .45 : .18) : .06 }; },
+          onEachFeature: function (f, l) { var x = sgOf(f.properties.name); l.bindTooltip(f.properties.name + (x && x.r >= 3 ? ' · ' + x.k : ''), { permanent: true, direction: 'center', className: 'lsTip' }); } }).addTo(map);
+        window.L.geoJSON({ type: 'FeatureCollection', features: g[1].features.filter(function (f) { return EM[f.properties.sgg + '|' + f.properties.name]; }) },
+          { style: function (f) { return { color: '#7A4A00', weight: 1.5, fillColor: col(EM[f.properties.sgg + '|' + f.properties.name]), fillOpacity: .75 }; },
+            onEachFeature: function (f, l) { l.bindTooltip(f.properties.name + ' ' + EM[f.properties.sgg + '|' + f.properties.name], { permanent: true, direction: 'center', className: 'lsTip emd' }); } }).addTo(map);
+        function fit() { map.invalidateSize(); map.fitBounds(sg.getBounds(), { padding: [4, 4] }); }
+        fit(); setTimeout(fit, 400);
+      });
+    }, 0);
+    var rows = FC.map(function (x) { return [x.name, x.kind, x.at, '발령']; }).concat(EX.map(function (x) { return [x.name + ((x.emd || []).length ? ' (' + x.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), x.kind, x.at, '예측']; }))
       .concat(WL.map(function (x) { return [x.areas, x.phase, x.at, '위기경보']; }));
     panel('발령·예측 목록', '산림청 산사태정보시스템 · sansatai.forest.go.kr', rows.length ? el('table', { class: 'dt' }, [
       el('thead', {}, [el('tr', {}, ['구분', '지역', '단계', '시각'].map(function (h) { return el('th', { text: h }); }))]),

@@ -20,10 +20,17 @@ def fetch():
     ex = (_get('/forecast/expectList.do') or {}).get('list') or []            # 예측정보(발령 기준 넘은 곳, 매시)
     wl = _get('/main/landslideWarningList.do') or []                         # 위기경보(관심·주의·경계·심각)
     nm = lambda x: (x.get('lgdngNm') or '').replace('강원특별자치도 ', '').replace('강원도 ', '')
+
+    def emd(x):   # 예측정보 하위 읍·면·동
+        try:
+            L = (_get('/forecast/expectDetail.do?prctnInfoId=%s' % x.get('prctnInfoId')) or {}).get('list') or []
+            return [{'name': (y.get('lgdngNm') or '').split()[-1], 'kind': y.get('frcstIssuKindCd'), 'cd': y.get('prctnInfoEmndnCd')} for y in L]
+        except Exception:  # noqa: BLE001
+            return []
     return {
         'forecast': [{'name': nm(x), 'kind': x.get('frcstIssuKindCd'), 'at': (x.get('frstFrcstIssuDtm') or '')[:16]} for x in fc if _gw(x.get('lgdngNm'))],
         'forecast_all': len(fc),
-        'expect': [{'name': nm(x), 'kind': x.get('frcstIssuKindCd'), 'at': (x.get('prctnInfoAnlssDtm') or '')[:16]} for x in ex if _gw(x.get('lgdngNm'))],
+        'expect': [{'name': nm(x), 'kind': x.get('frcstIssuKindCd'), 'at': (x.get('prctnInfoAnlssDtm') or '')[:16], 'emd': emd(x)} for x in ex if _gw(x.get('lgdngNm'))],
         'expect_all': len(ex),
         'expect_at': max([(x.get('prctnInfoAnlssDtm') or '')[:16] for x in ex] or ['']),
         'warning': [{'phase': x.get('lndslPhase'), 'areas': x.get('lndslDstrtNm'), 'at': (x.get('lndslFrcstIssueDtm') or '')[:16]} for x in wl],
