@@ -1614,14 +1614,18 @@ function startApp() {
     var title = view.querySelector('.title');
     if (title && tabs.length > 1) title.insertBefore(tabsBar(tabs, fireTab, function (k) { fireTab = k; }), title.children[1] || null);
   }
+  var LSTILES = [];   // 동해 바탕 지도(저장해 둔 OSM z13 타일)
+  [7031, 7032, 7033, 7034, 7035].forEach(function (x) { [3171, 3172, 3173, 3174, 3175].forEach(function (y) { if (x === 7035 && y === 3171) return; var n = Math.pow(2, 13), f = function (yy) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * yy / n))) * 180 / Math.PI; };
+    LSTILES.push({ url: 'img/tiles/o_13_' + x + '_' + y + '.png', w: x / n * 360 - 180, e: (x + 1) / n * 360 - 180, n: f(y), s: f(y + 1) }); }); });
   function screenLandslide() {
-    var LS = (D.life || {}).landslide || {}, FC = LS.forecast || [], EX = LS.expect || [], WL = LS.warning || [];
+    var LS = (D.life || {}).landslide || {}, FC = LS.forecast || [], EX = LS.expect || [], RT = LS.rltm || [], WL = LS.warning || [];
     var LV = { '관심': 1, '주의': 2, '경계': 3, '심각': 4 }, LC = { '관심': '#2E7D32', '주의': '#C68A00', '경계': '#D9632B', '심각': '#C62828' };
     var top = WL.reduce(function (m, x) { return (LV[x.phase] || 0) > (LV[m && m.phase] || 0) ? x : m; }, null);
     var st = {};   // 시·군별 가장 높은 상태
     function put(n, k) { var r = { '경보': 4, '주의보': 3 }[k] || 0; n = String(n || '').split(' ')[0]; if (!st[n] || st[n].r < r) st[n] = { r: r, k: k }; }
     FC.forEach(function (x) { put(x.name, x.kind); });
     EX.forEach(function (x) { var n = String(x.name || '').split(' ')[0]; if (!st[n]) st[n] = { r: 1, k: '예측 ' + x.kind }; });
+    RT.forEach(function (x) { var n = String(x.name || '').split(' ')[0], r = { '경보': 2.6, '예비경보': 2.3 }[x.kind] || 2; if (!st[n] || st[n].r < r) st[n] = { r: r, k: '실황 ' + x.kind }; });
     var me = st[D.me] || st[D.me + '시'];
     view.style.gridTemplateColumns = 'minmax(0, 1.35fr) minmax(0, 1fr)';
     view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
@@ -1630,29 +1634,32 @@ function startApp() {
     cardsRow([
       { l: '동해시', sub: '산사태 예보', ic: 'warn', v: me ? me.k : '없음', u: '', heroBg: me ? (me.r >= 4 ? '#C62828' : me.r >= 3 ? '#D9632B' : '#C68A00') : '#2E7D32', chips: [[me ? '대피소·취약지역 확인' : '발령·예측 없음', '']] },
       { l: '강원 예보 발령', sub: '주의보·경보', ic: 'warn', col: '#D9632B', bg: '#FDE8DD', v: fmt(FC.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.forecast_all || 0, 0) + '곳', '']] },
+      { l: '강원 실황정보', sub: LS.rltm_at ? LS.rltm_at.slice(5) + ' 분석' : '', ic: 'drop', col: '#D9632B', bg: '#FDE8DD', v: fmt(RT.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.rltm_all || 0, 0) + '곳', '']] },
       { l: '강원 예측정보', sub: LS.expect_at ? LS.expect_at.slice(5) + ' 분석' : '', ic: 'cloud', col: '#C68A00', bg: '#FFF4D6', v: fmt(EX.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.expect_all || 0, 0) + '곳', '']] },
       { l: '산사태 위기경보', sub: '전국', ic: 'warn', col: top ? LC[top.phase] : '#2E7D32', bg: '#EEF2F6', v: top ? top.phase : '발령 없음', u: '', chips: [top ? [top.at, ''] : ['관심 단계 아님', '']] }
     ]);
-    // 발령·예측 지역 지도(시·군 + 읍·면·동). 경계: 통계청 2013 행정경계(web/img/gw_sgg·gw_emd.geojson)
-    var EM = {};   // '삼척|도계읍' → 주의보/경보
-    EX.forEach(function (x) { var sg = String(x.name || '').split(' ')[0].replace(/[시군]$/, ''); (x.emd || []).forEach(function (e) { EM[sg + '|' + e.name] = e.kind || x.kind; }); });
-    function sgOf(n) { return st[n] || st[n + '시'] || st[n + '군']; }
-    var mb = el('div', { style: 'height:100%;min-height:300px;border-radius:12px;overflow:hidden' });
-    panel('동해시 동별 산사태 발령·예측 지도', '빨강 경보 · 주황 주의보 · 초록 없음 · 시 전체 발령이면 모든 동 · 예측정보는 하위 동까지', mb);
+    // 동해시 법정동 3D 지도: 경계는 브라우저에서 브이월드 법정동(LT_C_ADEMD_INFO, 8자리 코드) → web/ls3d.js(three.js)로 세움
+    var KD = {};   // 법정동 코드 8자리 → 경보·예비경보·주의보(가장 높은 것)
+    var RK = { '경보': 3, '예비경보': 2, '주의보': 1 };
+    EX.concat(RT).forEach(function (x) { (x.emd || []).forEach(function (e) { var k = e.kind || x.kind; if (e.cd && (RK[k] || 0) > (RK[KD[e.cd]] || 0)) KD[e.cd] = k; }); });
+    var mb = el('div', { style: 'height:100%;min-height:300px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#EAF2FB,#F7F9FC)' });
+    panel('동해시 법정동 3D 산사태 지도', '산림청 예측·실황 하위 법정동 · 빨강 경보 · 주황 예비경보 · 노랑 주의보 · 초록 없음', mb);
     setTimeout(function () {
-      if (!window.L || !mb.isConnected) return;
-      var map = window.L.map(mb, { zoomControl: false, attributionControl: true, zoomSnap: 0.25 }); baseLayer().addTo(map);
-      function col(k) { return /경보/.test(k) && !/주의/.test(k) ? '#C62828' : /주의보/.test(k) && !/예측/.test(k) ? '#E8590C' : '#F2B51C'; }
-      fetch('img/gw_emd.geojson').then(function (r) { return r.json(); }).then(function (g) {
-        var me = sgOf(D.me);   // 동해시 전체 발령(주의보·경보)이면 모든 동을 그 색으로
-        var sg = window.L.geoJSON({ type: 'FeatureCollection', features: g.features.filter(function (f) { return f.properties.sgg === D.me; }) }, {
-          style: function (f) { var k = EM[D.me + '|' + f.properties.name] || (me && me.r >= 3 ? me.k : ''); return { color: '#1B3A6B', weight: 1.6, fillColor: k ? col(k) : '#7FB58A', fillOpacity: k ? .7 : .18 }; },
-          onEachFeature: function (f, l) { var k = EM[D.me + '|' + f.properties.name] || (me && me.r >= 3 ? me.k : ''); l.bindTooltip(f.properties.name + (k ? ' · ' + k : ''), { permanent: true, direction: 'center', className: 'lsTip' + (k ? ' emd' : '') }); } }).addTo(map);
-        function fit() { map.invalidateSize(); map.fitBounds(sg.getBounds(), { padding: [4, 4] }); }
-        fit(); setTimeout(fit, 400);
-      });
+      var vk = (D.map || {}).vworld;
+      if (!vk || !mb.isConnected) return;
+      var cb = 'dhls' + Date.now(), sc = document.createElement('script');
+      window[cb] = function (j) {
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; } sc.remove();
+        var fs = ((((j || {}).response || {}).result || {}).featureCollection || {}).features || [];
+        if (!fs.length || !mb.isConnected) { mb.appendChild(el('div', { class: 'empty', text: '법정동 경계를 불러오지 못했습니다(브이월드)' })); return; }
+        fs.forEach(function (f) { f.properties = { cd: f.properties.emd_cd, name: f.properties.emd_kor_nm }; });
+        import('./ls3d.js').then(function (m) { m.mount(mb, fs, KD, LSTILES); });
+      };
+      sc.onerror = function () { mb.appendChild(el('div', { class: 'empty', text: '법정동 경계를 불러오지 못했습니다(브이월드)' })); };
+      sc.src = 'https://api.vworld.kr/req/data?' + new URLSearchParams({ key: vk, domain: location.origin, format: 'json', callback: cb, service: 'data', request: 'GetFeature', data: 'LT_C_ADEMD_INFO', attrFilter: 'emd_cd:like:51170', size: '100', geometry: 'true', attribute: 'true', crs: 'EPSG:4326' });
+      document.head.appendChild(sc);
     }, 0);
-    var rows = FC.map(function (x) { return [x.name, x.kind, x.at, '발령']; }).concat(EX.map(function (x) { return [x.name + ((x.emd || []).length ? ' (' + x.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), x.kind, x.at, '예측']; }))
+    var rows = FC.map(function (x) { return [x.name, x.kind, x.at, '발령']; }).concat(RT.map(function (x) { return [x.name + ((x.emd || []).length ? ' (' + x.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), x.kind, x.at, '실황']; })).concat(EX.map(function (x) { return [x.name + ((x.emd || []).length ? ' (' + x.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), x.kind, x.at, '예측']; }))
       .concat(WL.map(function (x) { return [x.areas, x.phase, x.at, '위기경보']; }));
     panel('발령·예측 목록', '산림청 산사태정보시스템 · sansatai.forest.go.kr', rows.length ? el('table', { class: 'dt' }, [
       el('thead', {}, [el('tr', {}, ['구분', '지역', '단계', '시각'].map(function (h) { return el('th', { text: h }); }))]),

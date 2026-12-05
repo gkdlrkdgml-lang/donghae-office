@@ -882,7 +882,7 @@ def main():
         ld = landslide.fetch()
         ld['fetched'] = now().strftime('%Y-%m-%d %H:%M')
         state.setdefault('life', {})['landslide'] = ld
-        ok(state, 'landslide', '강원 예보 %d · 예측 %d · 위기경보 %s' % (len(ld['forecast']), len(ld['expect']), (ld['warning'][0]['phase'] if ld['warning'] else '없음')))
+        ok(state, 'landslide', '강원 예보 %d · 예측 %d · 실황 %d · 위기경보 %s' % (len(ld['forecast']), len(ld['expect']), len(ld['rltm']), (ld['warning'][0]['phase'] if ld['warning'] else '없음')))
     except Exception as e:  # noqa: BLE001
         fail(state, 'landslide', e)
     try:   # 산림청 산불 정보(키 없음, 몇 초) — 관리자 반영·정상 수집 때마다
