@@ -80,12 +80,10 @@
     {
       "id": "power",
       "label": "에너지·전력",
-      "show": true
+      "show": true,
+      "more": true
     },
-    {
-      "id": "fire",
-      "label": "산불"
-    },
+    {"id": "fire", "label": "재난 및 산불"},
     {
       "id": "flow",
       "label": "흘러가기",
