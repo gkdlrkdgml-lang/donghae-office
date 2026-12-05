@@ -951,15 +951,20 @@ def main():
             rq = urllib.request.Request(u, data=data, headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://sansatai.forest.go.kr/'})
             return urllib.request.urlopen(rq, timeout=30).read().decode('utf-8', 'replace')
         B = 'https://sansatai.forest.go.kr/mhms_pub'
-        h = get(B + '/mhms/forecast/forecastPage.do')
-        for key in ('forecastList.do', 'getForecastHistory.do'):
-            k = h.find(key)
-            say('[S4] ' + _re.sub(r'\s+', ' ', h[max(0, k - 1500):k + 900]))
-        k = h.find('<form'); say('[S5] ' + _re.sub(r'\s+', ' ', h[k:k + 2500]))
-        h = get(B + '/mhms/forecast/warningLevelPage.do')
-        t = _re.sub(r'<script.*?</script>|<style.*?</style>', '', h, flags=_re.S)
-        t = _re.sub(r'<[^>]+>', ' ', t); t = _re.sub(r'\s+', ' ', t)
-        k = t.find('위기경보'); say('[S6] ' + t[k:k + 2500])
+        import urllib.parse as _up
+        for q in ({}, {'lgdngCtprvCd': '51'}, {'lgdngCtprvCd': '42'}):
+            try:
+                say('[S7] forecastList %s → %s' % (q, _re.sub(r'\s+', ' ', get(B + '/mhms/forecast/forecastList.do?' + _up.urlencode(q)))[:700]))
+            except Exception as e:  # noqa: BLE001
+                say('[S7] %s 실패 %s' % (q, str(e)[:150]))
+        h = get(B + '/js/common/warningLevel.js')
+        for m in _re.finditer(r'url\s*:\s*["\']([^"\']+)', h):
+            say('[S8] wl url ' + m.group(1))
+        say('[S8] ' + _re.sub(r'\s+', ' ', h)[:1500])
+        h = get(B + '/mhms/forecast/expectListPage.do')
+        for m in set(_re.findall(r'url\s*:\s*["\']([^"\']+\.do)', h)):
+            say('[S9] expect url ' + m)
+        k = h.find('$.ajax'); say('[S9] ' + _re.sub(r'\s+', ' ', h[max(0, k - 800):k + 600]))
         for u in []:
             try:
                 h = get(u)
