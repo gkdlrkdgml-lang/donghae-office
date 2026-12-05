@@ -1643,10 +1643,12 @@ function startApp() {
     var RK = { '경보': 3, '예비경보': 2, '주의보': 1 };
     EX.concat(RT).forEach(function (x) { (x.emd || []).forEach(function (e) { var k = e.kind || x.kind; if (e.cd && (RK[k] || 0) > (RK[KD[e.cd]] || 0)) KD[e.cd] = k; }); });
     var mb = el('div', { style: 'height:100%;min-height:300px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#EAF2FB,#F7F9FC)' });
-    panel('동해시 법정동 3D 산사태 지도', '산림청 예측·실황 하위 법정동 · 빨강 경보 · 주황 예비경보 · 노랑 주의보 · 초록 없음', mb);
+    panel('동해시 산사태 해당 구역 3D', '산림청 예측·실황 하위 법정동만 크게 · 곳이 늘면 함께 들어옴 · 빨강 경보 · 주황 예비경보 · 노랑 주의보', mb);
+    var dhCd = Object.keys(KD).filter(function (c) { return c.indexOf('51170') === 0; });
+    if (!dhCd.length) mb.appendChild(el('div', { class: 'empty', style: 'font-size:22px;color:#2E7D32;height:100%;display:flex;align-items:center;justify-content:center', text: '지금 동해시에 산사태 예측·실황 지역이 없습니다' }));
     setTimeout(function () {
       var vk = (D.map || {}).vworld;
-      if (!vk || !mb.isConnected) return;
+      if (!vk || !mb.isConnected || !dhCd.length) return;
       var cb = 'dhls' + Date.now(), sc = document.createElement('script');
       window[cb] = function (j) {
         try { delete window[cb]; } catch (e) { window[cb] = undefined; } sc.remove();

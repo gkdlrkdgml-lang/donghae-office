@@ -6,7 +6,7 @@ import { UnrealBloomPass } from './vendor/three/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from './vendor/three/jsm/postprocessing/OutputPass.js';
 
 // feats: GeoJSON Feature[] (EPSG:4326, properties.cd 8자리·name), kind: {cd: '경보'|'주의보'|...}, tiles: [{url, w, s, e, n}]
-export function mount(el, feats, kind, tiles) {
+export function mount(el, feats, kind, tiles) {  // eslint-disable-line
   const W = () => Math.max(200, el.clientWidth), H = () => Math.max(160, el.clientHeight);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -18,8 +18,12 @@ export function mount(el, feats, kind, tiles) {
   scene.background = new THREE.Color('#0F2036'); scene.fog = new THREE.Fog('#0F2036', 2600, 6500);
 
   // 위경도 → 평면(m/10)
+  // 화면 범위 = 발령·예측·실황 동만(여러 곳이면 모두 들어가게). 둘레 동은 범위 안에 걸치는 것만 흐리게.
+  const hit = feats.filter((f) => kind[f.properties.cd]);
   let w = 180, e = -180, s = 90, n = -90;
-  feats.forEach((f) => ring(f.geometry).forEach((r) => r.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); })));
+  (hit.length ? hit : feats).forEach((f) => ring(f.geometry).forEach((r) => r.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); })));
+  const mx = Math.max(e - w, n - s) * 0.35 + 0.004;
+  feats = feats.filter((f) => kind[f.properties.cd] || ring(f.geometry).some((r) => r.some(([x, y]) => x > w - mx && x < e + mx && y > s - mx && y < n + mx)));
   const lon0 = (w + e) / 2, lat0 = (s + n) / 2, kx = Math.cos(lat0 * Math.PI / 180) * 11132, ky = 11054;
   const P = (x, y) => [(x - lon0) * kx, -(y - lat0) * ky];
   function ring(g) { return g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? [].concat(...g.coordinates) : []; }
@@ -39,10 +43,11 @@ export function mount(el, feats, kind, tiles) {
     });
   });
 
+  const EXT = Math.max((e - w) * kx, (n - s) * ky, 300);
   const COL = { '경보': '#D62F2F', '예비경보': '#F06A1D', '주의보': '#F2A516' };
   const tags = [], pulse = [];
   feats.forEach((f) => {
-    const k = kind[f.properties.cd], h = k === '경보' ? 140 : k ? 100 : 18;
+    const k = kind[f.properties.cd], h = (k === '경보' ? .09 : k ? .065 : .01) * EXT;
     const top = k ? COL[k] || '#F2A516' : '#9CC7A4';
     polys(f.geometry).forEach((pg) => {
       const sh = new THREE.Shape(pg[0].map(([x, y]) => { const p = P(x, y); return new THREE.Vector2(p[0], -p[1]); }));
@@ -70,7 +75,7 @@ export function mount(el, feats, kind, tiles) {
   scene.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: '#9FC7FF', transparent: true, opacity: .25 })));
   const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(scene, cam));
   comp.addPass(new UnrealBloomPass(new THREE.Vector2(W(), H()), .9, .5, .6)); comp.addPass(new OutputPass());
-  const R0 = Math.max((e - w) * kx, (n - s) * ky) * 1.2;
+  const R0 = Math.max((e - w) * kx, (n - s) * ky, 300) * 1.9;
   let t = 0, alive = true, last = performance.now();
   const ro = new ResizeObserver(() => { renderer.setSize(W(), H()); comp.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); }); ro.observe(el);
   function frame(now) {
