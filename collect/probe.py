@@ -924,6 +924,17 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     say('[WL] %s %s 실패 %s' % (r['name'], kw, str(e)[:150]))
         return
+    if os.environ.get('PROBE_ONLY') == 'ls_seed':   # 수집 전에 지나간 동해 21시 실황 경보(산림청 알림톡) 이력에 넣기
+        import store, gzip
+        st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8'))
+        L = st.setdefault('life', {}).setdefault('landslide', {})
+        h = L.setdefault('hist', [])
+        if not any(x.get('name') == '동해시' and x.get('at') == '2026-12-05 21:00' for x in h):
+            h.insert(0, {'type': '실황', 'name': '동해시', 'kind': '경보', 'at': '2026-12-05 21:00', 'src': '산림청 산사태방지과 알림톡',
+                         'emd': [{'name': '묵호진동', 'kind': '경보'}, {'name': '어달동', 'kind': '경보'}, {'name': '대진동', 'kind': '경보'}]})
+        store.put('cache/state.json.gz', gzip.compress(json.dumps(st, ensure_ascii=False).encode('utf-8'), 6), 'application/gzip')
+        say('[LS] seed ok %d' % len(h))
+        return
     if os.environ.get('PROBE_ONLY') == 'monthly_reset':   # 월별 자료를 다음 수집 때 다시 확인(캐시 날짜만 지움)
         import store, gzip
         st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8'))

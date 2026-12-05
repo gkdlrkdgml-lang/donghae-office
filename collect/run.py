@@ -881,6 +881,15 @@ def main():
         import landslide
         ld = landslide.fetch()
         ld['fetched'] = now().strftime('%Y-%m-%d %H:%M')
+        # 이력: 강원 실황·예측·발령을 48시간 보관(매시 바뀌어 해제된 것도 「최근」으로 보여 주려고)
+        old = ((state.get('life') or {}).get('landslide') or {}).get('hist') or []
+        cut = (now() - __import__('datetime').timedelta(hours=48)).strftime('%Y-%m-%d %H:%M')
+        seen = {(h['type'], h['name'], h['at']) for h in old}
+        for t, L in (('실황', ld['rltm']), ('예측', ld['expect']), ('발령', ld['forecast'])):
+            for x in L:
+                if (t, x['name'], x['at']) not in seen:
+                    old.append(dict(x, type=t)); seen.add((t, x['name'], x['at']))
+        ld['hist'] = sorted([h for h in old if h['at'] >= cut], key=lambda h: h['at'], reverse=True)
         state.setdefault('life', {})['landslide'] = ld
         ok(state, 'landslide', '강원 예보 %d · 예측 %d · 실황 %d · 위기경보 %s' % (len(ld['forecast']), len(ld['expect']), len(ld['rltm']), (ld['warning'][0]['phase'] if ld['warning'] else '없음')))
     except Exception as e:  # noqa: BLE001

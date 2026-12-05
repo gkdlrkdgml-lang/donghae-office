@@ -1632,7 +1632,7 @@ function startApp() {
     view.appendChild(el('div', { class: 'title' }, [el('h1', { text: '산사태 · 강원 18개 시·군' }),
       el('span', { class: 'sub', text: '산림청 산사태정보시스템 · ' + (LS.fetched || '') + ' 확인 · 비가 많이 올 때 매시 예측' })]));
     cardsRow([
-      { l: '동해시', sub: '산사태 예보', ic: 'warn', v: me ? me.k : '없음', u: '', heroBg: me ? (me.r >= 4 ? '#C62828' : me.r >= 3 ? '#D9632B' : '#C68A00') : '#2E7D32', chips: [[me ? '대피소·취약지역 확인' : '발령·예측 없음', '']] },
+      { l: '동해시', sub: '산사태 예보', ic: 'warn', v: me ? me.k : '없음', u: '', heroBg: me ? (me.r >= 4 ? '#C62828' : me.r >= 3 ? '#D9632B' : '#C68A00') : '#2E7D32', chips: [[me ? '대피소·취약지역 확인' : '지금 발령·예측 없음', '']].concat((LS.hist || []).filter(function (h) { return /^동해/.test(h.name || ''); }).slice(0, 1).map(function (h) { return ['최근 ' + h.at.slice(5) + ' ' + h.type + ' ' + h.kind + '(해제)', 'violet']; })) },
       { l: '강원 예보 발령', sub: '주의보·경보', ic: 'warn', col: '#D9632B', bg: '#FDE8DD', v: fmt(FC.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.forecast_all || 0, 0) + '곳', '']] },
       { l: '강원 실황정보', sub: LS.rltm_at ? LS.rltm_at.slice(5) + ' 분석' : '', ic: 'drop', col: '#D9632B', bg: '#FDE8DD', v: fmt(RT.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.rltm_all || 0, 0) + '곳', '']] },
       { l: '강원 예측정보', sub: LS.expect_at ? LS.expect_at.slice(5) + ' 분석' : '', ic: 'cloud', col: '#C68A00', bg: '#FFF4D6', v: fmt(EX.length, 0), u: '곳', chips: [['전국 ' + fmt(LS.expect_all || 0, 0) + '곳', '']] },
@@ -1641,11 +1641,15 @@ function startApp() {
     // 동해시 법정동 3D 지도: 경계는 브라우저에서 브이월드 법정동(LT_C_ADEMD_INFO, 8자리 코드) → web/ls3d.js(three.js)로 세움
     var KD = {};   // 법정동 코드 8자리 → 경보·예비경보·주의보(가장 높은 것)
     var RK = { '경보': 3, '예비경보': 2, '주의보': 1 };
-    EX.concat(RT).forEach(function (x) { (x.emd || []).forEach(function (e) { var k = e.kind || x.kind; if (e.cd && (RK[k] || 0) > (RK[KD[e.cd]] || 0)) KD[e.cd] = k; }); });
+    function addKD(L) { L.forEach(function (x) { (x.emd || []).forEach(function (e) { var k = e.kind || x.kind, id = e.cd || ('n:' + e.name); if ((RK[k] || 0) > (RK[KD[id]] || 0)) KD[id] = k; }); }); }
+    var isDh = function (x) { return /^동해/.test(x.name || ''); };
+    addKD(EX.concat(RT).filter(isDh));
+    var HI = (LS.hist || []).filter(isDh), past = null;
+    if (!Object.keys(KD).length && HI.length) { past = HI[0]; addKD(HI.filter(function (h) { return h.at === past.at && h.type === past.type; })); }
     var mb = el('div', { style: 'height:100%;min-height:300px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#EAF2FB,#F7F9FC)' });
-    panel('동해시 산사태 해당 구역 3D', '산림청 예측·실황 하위 법정동만 크게 · 곳이 늘면 함께 들어옴 · 빨강 경보 · 주황 예비경보 · 노랑 주의보', mb);
-    var dhCd = Object.keys(KD).filter(function (c) { return c.indexOf('51170') === 0; });
-    if (!dhCd.length) mb.appendChild(el('div', { class: 'empty', style: 'font-size:22px;color:#2E7D32;height:100%;display:flex;align-items:center;justify-content:center', text: '지금 동해시에 산사태 예측·실황 지역이 없습니다' }));
+    panel('동해시 산사태 해당 구역 3D' + (past ? ' · 최근 ' + past.at.slice(5).replace(' ', ' ') + ' ' + past.type + '(지금은 해제)' : ''), '산림청 예측·실황 하위 법정동만 크게 · 곳이 늘면 함께 들어옴 · 빨강 경보 · 주황 예비경보 · 노랑 주의보', mb);
+    var dhCd = Object.keys(KD);
+    if (!dhCd.length) mb.appendChild(el('div', { class: 'empty', style: 'font-size:22px;color:#2E7D32;height:100%;display:flex;align-items:center;justify-content:center', text: '지금 동해시에 산사태 예측·실황 지역이 없습니다(최근 48시간도 없음)' }));
     setTimeout(function () {
       var vk = (D.map || {}).vworld;
       if (!vk || !mb.isConnected || !dhCd.length) return;
@@ -1654,7 +1658,7 @@ function startApp() {
         try { delete window[cb]; } catch (e) { window[cb] = undefined; } sc.remove();
         var fs = ((((j || {}).response || {}).result || {}).featureCollection || {}).features || [];
         if (!fs.length || !mb.isConnected) { mb.appendChild(el('div', { class: 'empty', text: '법정동 경계를 불러오지 못했습니다(브이월드)' })); return; }
-        fs.forEach(function (f) { f.properties = { cd: f.properties.emd_cd, name: f.properties.emd_kor_nm }; });
+        fs.forEach(function (f) { var c = f.properties.emd_cd, nm = f.properties.emd_kor_nm; if (KD['n:' + nm] && !KD[c]) KD[c] = KD['n:' + nm]; f.properties = { cd: c, name: nm }; });
         import('./ls3d.js').then(function (m) { m.mount(mb, fs, KD, LSTILES); });
       };
       sc.onerror = function () { mb.appendChild(el('div', { class: 'empty', text: '법정동 경계를 불러오지 못했습니다(브이월드)' })); };
@@ -1662,8 +1666,11 @@ function startApp() {
       document.head.appendChild(sc);
     }, 0);
     var rows = FC.map(function (x) { return [x.name, x.kind, x.at, '발령']; }).concat(RT.map(function (x) { return [x.name + ((x.emd || []).length ? ' (' + x.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), x.kind, x.at, '실황']; })).concat(EX.map(function (x) { return [x.name + ((x.emd || []).length ? ' (' + x.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), x.kind, x.at, '예측']; }))
-      .concat(WL.map(function (x) { return [x.areas, x.phase, x.at, '위기경보']; }));
-    panel('발령·예측 목록', '산림청 산사태정보시스템 · sansatai.forest.go.kr', rows.length ? el('table', { class: 'dt' }, [
+      .concat(WL.map(function (x) { return [x.areas, x.phase, x.at, '위기경보']; }))
+      .concat((LS.hist || []).filter(function (h) { return !EX.concat(RT, FC).some(function (x) { return x.name === h.name && x.at === h.at; }); }).slice(0, 20).map(function (h) {
+        return [h.name + ((h.emd || []).length ? ' (' + h.emd.map(function (e) { return e.name; }).join(', ') + ')' : ''), h.kind, h.at, h.type + ' · 지난 48시간'];
+      }));
+    panel('발령·예측·실황 목록 · 지금 + 지난 48시간', '산림청 산사태정보시스템 · sansatai.forest.go.kr · 매시 갱신', rows.length ? el('table', { class: 'dt' }, [
       el('thead', {}, [el('tr', {}, ['구분', '지역', '단계', '시각'].map(function (h) { return el('th', { text: h }); }))]),
       el('tbody', {}, rows.map(function (r) { return el('tr', {}, [el('td', { text: r[3] }), el('td', { text: r[0] }), el('td', { html: '<b>' + r[1] + '</b>' }), el('td', { text: r[2] })]); }))])
       : el('div', { class: 'empty', style: 'font-size:20px', text: '지금 강원에 산사태 예보·예측·위기경보가 없습니다' }));
