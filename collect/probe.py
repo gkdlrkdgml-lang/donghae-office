@@ -924,6 +924,17 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     say('[WL] %s %s 실패 %s' % (r['name'], kw, str(e)[:150]))
         return
+    if os.environ.get('PROBE_ONLY') == 'hosp':   # 심평원 병원정보 강원 코드 확인
+        import urllib.request, urllib.parse
+        k = os.environ.get('DATA_GO_KR_KEY', '')
+        for sd in ('320000', '510000'):
+            q = urllib.parse.urlencode({'serviceKey': k, 'sidoCd': sd, 'numOfRows': '2', 'pageNo': '1', '_type': 'json'})
+            try:
+                t = urllib.request.urlopen('https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList?' + q, timeout=40).read().decode('utf-8', 'replace')
+            except Exception as e:  # noqa: BLE001
+                t = 'ERR ' + str(e)
+            say('[HP] %s %s' % (sd, t[:700]))
+        return
     if os.environ.get('PROBE_ONLY') == 'status':   # 원천별 마지막 성공·메시지(달 자료가 몇 월분인지)
         import store, gzip
         st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8')).get('status', {})
