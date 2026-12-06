@@ -927,10 +927,13 @@ def main():
     if os.environ.get('PROBE_ONLY') == 'hosp':   # 심평원 병원정보 강원 코드 확인
         import urllib.request, urllib.parse
         k = os.environ.get('DATA_GO_KR_KEY', '')
-        for sd, ep in (('320000', 'hospInfoServicev2/getHospBasisList1'), ('510000', 'hospInfoServicev2/getHospBasisList1'), ('320000', 'hospInfoServicev2/getHospBasisList'), ('320000', 'pharmacyInfoService/getParmacyBasisList')):
+        import urllib.error
+        for sd, ep in (('320000', 'hospInfoServicev2/getHospBasisList'), ('320000', 'pharmacyInfoService/getParmacyBasisList'), ('320000', 'MadmDtlInfoService2.7/getDtlInfo2.7'), ('', 'hospInfoServicev2/getHospBasisList')):
             q = urllib.parse.urlencode({'serviceKey': k, 'sidoCd': sd, 'numOfRows': '2', 'pageNo': '1', '_type': 'json'})
             try:
                 t = ep + ' ' + urllib.request.urlopen('https://apis.data.go.kr/B551182/' + ep + '?' + q, timeout=40).read().decode('utf-8', 'replace')
+            except urllib.error.HTTPError as e:
+                t = ep + ' ERR %s %s %s' % (e.code, dict(e.headers), e.read()[:500].decode('utf-8', 'replace'))
             except Exception as e:  # noqa: BLE001
                 t = ep + ' ERR ' + str(e)
             say('[HP] %s %s' % (sd, t[:700]))
