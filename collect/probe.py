@@ -947,6 +947,17 @@ def main():
                 t = 'ERR ' + str(e)
             say('[HP] 중계 %s %s' % (ep, t[:700]))
         return
+    if os.environ.get('PROBE_ONLY') == 'holiday':   # 한국천문연구원 특일정보(공휴일)
+        import urllib.request, urllib.parse
+        k = urllib.parse.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+        for y in ('2026', '2027'):
+            q = urllib.parse.urlencode({'serviceKey': k, 'solYear': y, 'numOfRows': '50', '_type': 'json'})
+            try:
+                t = urllib.request.urlopen('https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo?' + q, timeout=40).read().decode('utf-8', 'replace')
+            except Exception as e:  # noqa: BLE001
+                t = 'ERR ' + str(e) + ' ' + (e.read()[:300].decode('utf-8', 'replace') if hasattr(e, 'read') else '')
+            say('[HD] %s %s' % (y, t.replace(chr(10), ' ')[:1500]))
+        return
     if os.environ.get('PROBE_ONLY') == 'portitems':   # 품목별 물동량 받아 둔 달 + 원본에 새 달 있는지
         import store, gzip, port
         st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8'))
