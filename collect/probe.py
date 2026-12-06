@@ -933,7 +933,7 @@ def main():
             try:
                 t = ep + ' ' + urllib.request.urlopen('https://apis.data.go.kr/B551182/' + ep + '?' + q, timeout=40).read().decode('utf-8', 'replace')
             except urllib.error.HTTPError as e:
-                t = ep + ' ERR %s %s %s' % (e.code, dict(e.headers), e.read()[:500].decode('utf-8', 'replace'))
+                t = ep + ' ERR %s %s' % (e.code, e.read()[:500].decode('utf-8', 'replace').replace('\n', ' '))
             except Exception as e:  # noqa: BLE001
                 t = ep + ' ERR ' + str(e)
             say('[HP] %s %s' % (sd, t[:700]))
