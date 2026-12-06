@@ -934,6 +934,14 @@ def main():
             except Exception as e:  # noqa: BLE001
                 t = ep + ' ERR ' + str(e)
             say('[HP] %s %s' % (sd, t[:700]))
+        from common import kr_get
+        for ep in ('hospInfoServicev2/getHospBasisList', 'pharmacyInfoService/getParmacyBasisList'):
+            try:
+                t = kr_get('https://apis.data.go.kr/B551182/' + ep, {'serviceKey': k, 'sidoCd': '320000', 'numOfRows': '2', 'pageNo': '1', '_type': 'json'})
+                t = t if isinstance(t, str) else (t.decode('utf-8', 'replace') if isinstance(t, bytes) else json.dumps(t, ensure_ascii=False))
+            except Exception as e:  # noqa: BLE001
+                t = 'ERR ' + str(e)
+            say('[HP] 중계 %s %s' % (ep, t[:700]))
         return
     if os.environ.get('PROBE_ONLY') == 'status':   # 원천별 마지막 성공·메시지(달 자료가 몇 월분인지)
         import store, gzip
