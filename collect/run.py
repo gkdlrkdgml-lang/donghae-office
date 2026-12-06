@@ -833,6 +833,14 @@ def build(state, S, C):
     try:   # AI 데이터센터: 일정·규모는 config/datacenter.json, 기사는 누적(state life.dcnews)
         if (out['life'].get('wfee18') or {}).get('raw'):
             out['life']['wfee18'] = {k: v for k, v in out['life']['wfee18'].items() if k != 'raw'}   # 원문은 캐시에만
+        try:   # 오늘 특이사항: 아침 첫 수집에서 새 기간·값으로 바뀐 자료(이름·짧은 기간)
+            import health
+            bl = (state.get('digest') or {}).get('last') or {}
+            out['brief'] = {'date': bl.get('date'), 'since': bl.get('since'),
+                            'items': [[health.NAME.get(k, k), health.short(a, k) if a else '', health.short(b, k), k in health.DAILY] for k, a, b in bl.get('items') or []],
+                            'names': health.NAME, 'late': [str(x).replace('`', '') for x in health.late()]}
+        except Exception as e:  # noqa: BLE001
+            log('특이사항 내보내기 실패: %s' % e)
         out['welfare_manual'] = {k: v for k, v in json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'welfare_manual.json'), encoding='utf-8')).items() if not k.startswith('_')}
         out['dc'] = dict(json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'datacenter.json'), encoding='utf-8')), news=out['life'].pop('dcnews', None) or [])
     except Exception as e:  # noqa: BLE001
@@ -965,6 +973,7 @@ def main():
             ch = [[k, old.get(k, ''), m] for k, m in sorted(snap.items()) if old and k in old and old[k] != m]
             if old:
                 save_json('/tmp/digest.json', {'date': now().date().isoformat(), 'since': dg.get('date'), 'items': ch})
+                dg['last'] = {'date': now().date().isoformat(), 'since': dg.get('date'), 'items': ch}   # 화면 「오늘 특이사항」
             dg.update({'date': now().date().isoformat(), 'snap': snap})
     except Exception as e:  # noqa: BLE001
         log('아침 소식 실패: %s' % e)
