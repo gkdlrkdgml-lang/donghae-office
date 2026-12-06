@@ -927,12 +927,12 @@ def main():
     if os.environ.get('PROBE_ONLY') == 'hosp':   # 심평원 병원정보 강원 코드 확인
         import urllib.request, urllib.parse
         k = os.environ.get('DATA_GO_KR_KEY', '')
-        for sd in ('320000', '510000'):
+        for sd, ep in (('320000', 'hospInfoServicev2/getHospBasisList1'), ('510000', 'hospInfoServicev2/getHospBasisList1'), ('320000', 'hospInfoServicev2/getHospBasisList'), ('320000', 'pharmacyInfoService/getParmacyBasisList')):
             q = urllib.parse.urlencode({'serviceKey': k, 'sidoCd': sd, 'numOfRows': '2', 'pageNo': '1', '_type': 'json'})
             try:
-                t = urllib.request.urlopen('https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList?' + q, timeout=40).read().decode('utf-8', 'replace')
+                t = ep + ' ' + urllib.request.urlopen('https://apis.data.go.kr/B551182/' + ep + '?' + q, timeout=40).read().decode('utf-8', 'replace')
             except Exception as e:  # noqa: BLE001
-                t = 'ERR ' + str(e)
+                t = ep + ' ERR ' + str(e)
             say('[HP] %s %s' % (sd, t[:700]))
         return
     if os.environ.get('PROBE_ONLY') == 'status':   # 원천별 마지막 성공·메시지(달 자료가 몇 월분인지)
