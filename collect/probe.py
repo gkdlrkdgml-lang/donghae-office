@@ -926,7 +926,8 @@ def main():
         return
     if os.environ.get('PROBE_ONLY') == 'hosp':   # 심평원 병원정보 강원 코드 확인
         import urllib.request, urllib.parse
-        k = os.environ.get('DATA_GO_KR_KEY', '')
+        k = os.environ.get('DATA_GO_KR_KEY', '').strip()
+        k = urllib.parse.unquote(k) if '%' in k else k
         import urllib.error
         for sd, ep in (('320000', 'hospInfoServicev2/getHospBasisList'), ('320000', 'pharmacyInfoService/getParmacyBasisList'), ('320000', 'MadmDtlInfoService2.7/getDtlInfo2.7'), ('', 'hospInfoServicev2/getHospBasisList')):
             q = urllib.parse.urlencode({'serviceKey': k, 'sidoCd': sd, 'numOfRows': '2', 'pageNo': '1', '_type': 'json'})
