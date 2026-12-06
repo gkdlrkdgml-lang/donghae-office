@@ -947,6 +947,18 @@ def main():
                 t = 'ERR ' + str(e)
             say('[HP] 중계 %s %s' % (ep, t[:700]))
         return
+    if os.environ.get('PROBE_ONLY') == 'portitems':   # 품목별 물동량 받아 둔 달 + 원본에 새 달 있는지
+        import store, gzip, port
+        st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8'))
+        it = ((st.get('life') or st).get('port') or {}).get('items') or {}
+        say('[PI] 받아 둔 달: %s' % sorted(it))
+        for ym in ('202609', '202610', '202611'):
+            try:
+                d = port._nlic_month(int(ym[:4]), int(ym[4:]))
+                say('[PI] 원본 %s: %s' % (ym, None if not d else '%d개 항만, 동해 %s' % (len(d), [k for k in d if '동해' in k])))
+            except Exception as e:  # noqa: BLE001
+                say('[PI] 원본 %s 오류 %s' % (ym, str(e)[:200]))
+        return
     if os.environ.get('PROBE_ONLY') == 'status':   # 원천별 마지막 성공·메시지(달 자료가 몇 월분인지)
         import store, gzip
         st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8')).get('status', {})
