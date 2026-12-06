@@ -924,6 +924,13 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     say('[WL] %s %s 실패 %s' % (r['name'], kw, str(e)[:150]))
         return
+    if os.environ.get('PROBE_ONLY') == 'status':   # 원천별 마지막 성공·메시지(달 자료가 몇 월분인지)
+        import store, gzip
+        st = json.loads(gzip.decompress(store.get('cache/state.json.gz')).decode('utf-8')).get('status', {})
+        for k in sorted(st):
+            v = st[k] or {}
+            say('[ST] %s | %s | %s' % (k, v.get('ok_at') or v.get('at') or '', str(v.get('msg') or v.get('err') or '')[:150]))
+        return
     if os.environ.get('PROBE_ONLY') == 'ls_hist':
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
