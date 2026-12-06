@@ -578,80 +578,125 @@ function startApp() {
   }
 
   // ---------- 1. 한눈에 보기 ----------
-  // 한눈에 보기 아래 탭: 오늘 특이사항(아침 브리핑) · 18개 시·군 위치
-  var mainTab = 'brief';
+  // 한눈에 보기 아래 탭: 한눈에 보기(18개 시·군 위치) · 오늘의 특이사항(근무일 아침 보고, 월요일·공휴일 뒤엔 쉬는 날까지 묶음, 지난 보고 누적)
+  var mainTab = 'rank', briefSel = null;
   function screenMainTabs() {
-    var tabs = [['brief', '오늘 특이사항'], ['rank', '18개 시·군 위치']];
-    if (!tabs.some(function (t) { return t[0] === mainTab; })) mainTab = 'brief';
+    var tabs = [['rank', '한눈에 보기'], ['brief', '오늘의 특이사항']];
+    if (!tabs.some(function (t) { return t[0] === mainTab; })) mainTab = 'rank';
     if (mainTab === 'brief') screenBrief(); else screenMain();
     var title = view.querySelector('.title');
     if (title) title.insertBefore(tabsBar(tabs, mainTab, function (k) { mainTab = k; }), title.children[1] || null);
   }
   function screenBrief() {
-    var L = D.life || {}, B = D.brief || {}, now = new Date(), T8 = dateYmd(now), NM = B.names || {};
-    var WD = ['일', '월', '화', '수', '목', '금', '토'][now.getDay()];
-    lifeTitle('오늘 특이사항 · ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일(' + WD + ')', '시장실 자료 ' + (D.generated_at || '') + ' 기준 · 매일 아침 첫 수집 뒤 새로 바뀐 자료');
-    // 재난
+    var L = D.life || {}, B = D.brief || {}, now = new Date(), T8 = dateYmd(now);
+    var HOL = {}; (((L.holiday || {}).days) || []).forEach(function (h) { HOL[h[0]] = h[1]; });
+    function d8(d) { return dateYmd(d); }
+    function work(d) { var w = d.getDay(); return w !== 0 && w !== 6 && !HOL[d8(d)]; }
+    function prevWork(d) { var x = new Date(d.getTime()); do { x.setDate(x.getDate() - 1); } while (!work(x)); return x; }
+    function md(d) { return (d.getMonth() + 1) + '/' + d.getDate(); }
+    var WD = ['일', '월', '화', '수', '목', '금', '토'];
+    // 보고: 근무일마다 하나(앞 근무일 다음 날 ~ 그날). 오늘이 쉬는 날이면 오늘까지.
+    var arch = B.arch || [], byDate = {}; arch.forEach(function (a) { byDate[a.date.replace(/-/g, '')] = a; });
+    var reps = [], cur = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var first = arch.length ? ymdDate(arch[arch.length - 1].date.replace(/-/g, '')) : cur;
+    for (var k = 0; k < 40 && cur >= first; k++) {
+      var to = new Date(cur.getTime()), p = prevWork(to), fr = new Date(p.getTime()); fr.setDate(fr.getDate() + 1);
+      reps.push({ key: d8(to), from: fr, to: to, today: k === 0 });
+      cur = p;
+    }
+    if (!reps.some(function (r) { return r.key === briefSel; })) briefSel = reps[0].key;
+    var R = reps.filter(function (r) { return r.key === briefSel; })[0], F8 = d8(R.from), E8 = d8(R.to), multi = F8 !== E8;
+    function inR(ymd) { return ymd >= F8 && ymd <= E8; }
+    var off = []; for (var x = new Date(R.from.getTime()); d8(x) < E8; x.setDate(x.getDate() + 1)) if (!work(x)) off.push(HOL[d8(x)] || WD[x.getDay()]);
+    var label = multi ? md(R.from) + '(' + WD[R.from.getDay()] + ')~' + md(R.to) + '(' + WD[R.to.getDay()] + ')' : md(R.to) + '(' + WD[R.to.getDay()] + ')';
+    lifeTitle((R.today ? '오늘의 특이사항 · ' : '지난 보고 · ') + label, multi ? '쉬는 날(' + off.join('·') + ')까지 묶어 보기 · 지난 보고는 아래 날짜를 누르세요' : '시장실 자료 ' + (D.generated_at || '') + ' 기준');
+    // 재난(보고 기간 안)
     var F = L.fire || {}, FL = F.list || [], act = FL.filter(function (x) { return x.stc === '02'; }), NK = F.near_km || 60;
-    var actNear = act.filter(function (x) { return x.km != null && x.km <= NK; });
+    var fPer = FL.filter(function (x) { return inR((x.at || '').replace(/-/g, '').slice(0, 8)); });
     var FW = ((F.warn || {}).fireWarningList || [])[0] || {};
     var LSD = L.landslide || {}, isDh = function (x) { return String(x.name || '').indexOf('동해') === 0; };
-    var lsNow = [].concat(LSD.forecast || [], LSD.expect || [], LSD.rltm || []).filter(isDh);
-    var since24 = new Date(now.getTime() - 24 * 3600 * 1000), s24 = since24.getFullYear() + '-' + ('0' + (since24.getMonth() + 1)).slice(-2) + '-' + ('0' + since24.getDate()).slice(-2) + ' ' + ('0' + since24.getHours()).slice(-2) + ':00';
-    var lsDay = (LSD.hist || []).filter(function (h) { return isDh(h) && (h.end || '9') >= s24; });
-    // 날씨(오늘 동해 단기예보)
-    var SL = (L.weather || {}).slots || {}, keys = Object.keys(SL).filter(function (k) { return k.slice(0, 8) === T8; }).sort();
+    var lsNow = R.today ? [].concat(LSD.forecast || [], LSD.expect || [], LSD.rltm || []).filter(isDh) : [];
+    var lsPer = (LSD.hist || []).filter(function (h) { return isDh(h) && inR(h.at.replace(/-/g, '').slice(0, 8)); });
+    // 오늘 날씨·관광(오늘 보고만)
+    var SL = (L.weather || {}).slots || {}, keys = R.today ? Object.keys(SL).filter(function (k) { return k.slice(0, 8) === T8; }).sort() : [];
     var num = function (k, f) { var v = keys.map(function (x) { return parseFloat(SL[x][f]); }).filter(function (v) { return !isNaN(v); }); return v.length ? k(v) : null; };
-    var tMin = num(function (v) { return Math.min.apply(null, v); }, 'TMP'), tMax = num(function (v) { return Math.max.apply(null, v); }, 'TMP');
-    var pop = num(function (v) { return Math.max.apply(null, v); }, 'POP'), wsd = num(function (v) { return Math.max.apply(null, v); }, 'WSD'), wav = num(function (v) { return Math.max.apply(null, v); }, 'WAV');
-    var hh = ('0' + now.getHours()).slice(-2), cur = keys.filter(function (k) { return k.slice(8, 10) >= hh; })[0] || keys[keys.length - 1];
-    // 관광 혼잡(오늘)
-    var SP = (L.cnctr || {}).spots || {}, crowd = Object.keys(SP).map(function (n) { var r = SP[n].filter(function (x) { return x[0] === T8; })[0]; return r ? [n, r[1]] : null; }).filter(Boolean).sort(function (a, b) { return b[1] - a[1]; });
-    // 행사·축제(진행 중 + 7일 안 시작)
-    var wk = new Date(now.getTime() + 7 * 86400000), W8 = dateYmd(wk), seen = {};
+    var mx = function (v) { return Math.max.apply(null, v); };
+    var tMin = num(function (v) { return Math.min.apply(null, v); }, 'TMP'), tMax = num(mx, 'TMP'), pop = num(mx, 'POP'), wsd = num(mx, 'WSD'), wav = num(mx, 'WAV');
+    var hh = ('0' + now.getHours()).slice(-2), cw = keys.filter(function (k) { return k.slice(8, 10) >= hh; })[0] || keys[keys.length - 1];
+    var SP = (L.cnctr || {}).spots || {}, crowd = R.today ? Object.keys(SP).map(function (n) { var r = SP[n].filter(function (x) { return x[0] === T8; })[0]; return r ? [n, r[1]] : null; }).filter(Boolean).sort(function (a, b) { return b[1] - a[1]; }) : [];
+    var W8 = d8(new Date(R.to.getTime() + 7 * 86400000)), seen = {};
     var fest = [].concat((L.festivals || {}).items || [], (L.events || {}).items || []).filter(function (x) {
-      if (!x.start || seen[x.title]) return false; var ok = (x.start <= T8 && (x.end || x.start) >= T8) || (x.start > T8 && x.start <= W8); if (ok) seen[x.title] = 1; return ok;
+      if (!x.start || seen[x.title]) return false; var ok = (x.start <= E8 && (x.end || x.start) >= F8) || (x.start > E8 && x.start <= W8); if (ok) seen[x.title] = 1; return ok;
     }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
-    // 새 자료 · 점검
-    var newItems = (B.items || []).filter(function (x) { return !x[3]; }), dailyN = (B.items || []).filter(function (x) { return x[3]; }).map(function (x) { return x[0]; });
-    var bad = Object.keys(D.status || {}).filter(function (k) { var v = D.status[k]; return v && v.ok === false; });
-    var lateL = B.late || [];
-    var briefOk = String(B.date || '').replace(/-/g, '') === T8;
+    // 새로 들어온 자료: 기간 안 날마다 쌓인 소식을 합침(같은 자료는 처음 → 마지막)
+    var mrg = {}, order = [];
+    Object.keys(byDate).sort().forEach(function (d) { if (!inR(d)) return; byDate[d].items.forEach(function (x) { if (!mrg[x[0]]) { mrg[x[0]] = x.slice(); order.push(x[0]); } else mrg[x[0]][2] = x[2]; }); });
+    var got = Object.keys(byDate).some(inR), items = order.map(function (n) { return mrg[n]; });
+    var newItems = items.filter(function (x) { return !x[3]; }), dailyN = items.filter(function (x) { return x[3]; }).map(function (x) { return x[0]; });
+    var hot = lsNow.length || (R.today && act.length) || lsPer.length || fPer.length;
     cardsRow([
-      { l: '재난·안전', sub: '강원 산불·동해 산사태', ic: 'warn', heroBg: (act.length || lsNow.length) ? 'linear-gradient(135deg,#C0392B,#E0533F)' : '', v: (act.length || lsNow.length) ? (lsNow.length ? '산사태 ' + lsNow[0].kind : '진화 중 ' + act.length) : '특이 없음', u: (act.length && !lsNow.length) ? '건' : '',
-        chips: [['산불 위기경보 ' + (FW.frfr_wrnng_step_cd || '–'), 'navy'], actNear.length ? ['동해 ' + NK + 'km 안 진화 중 ' + actNear.length + '건', 'bad'] : null] },
-      { l: '오늘 날씨', sub: '동해 단기예보', ic: 'sun', col: '#1F6FD1', bg: '#E4EEFB', v: tMin != null ? Math.round(tMin) + '~' + Math.round(tMax) : '–', u: tMin != null ? '℃' : '',
-        chips: [cur ? [skyText(SL[cur]), 'navy'] : null, pop != null ? ['강수확률 ' + pop + '%', pop >= 60 ? 'bad' : ''] : null] },
-      { l: '붐빌 관광지', sub: '오늘 집중률 1위', ic: 'pin', col: '#E0533F', bg: '#FCEBE8', v: crowd[0] ? crowd[0][0] : '–', u: '', chips: crowd[0] ? [['집중률 ' + Math.round(crowd[0][1]), crowd[0][1] >= 90 ? 'bad' : crowd[0][1] >= 70 ? 'mid' : 'navy']] : [] },
-      { l: '새로 들어온 자료', sub: briefOk ? '어제 아침 이후' : '오늘 소식 준비 전', ic: 'trend', col: '#2E9C6A', bg: '#E2F3E9', v: briefOk ? newItems.length : '–', u: briefOk ? '건' : '', chips: (bad.length || lateL.length) ? [['점검 필요 ' + (bad.length + lateL.length) + '건', 'bad']] : [['자동 수집 정상', 'good']] }
+      { l: '재난·안전', sub: multi ? '기간 안 산불·동해 산사태' : '강원 산불·동해 산사태', ic: 'warn', heroBg: hot ? 'linear-gradient(135deg,#C0392B,#E0533F)' : '',
+        v: lsNow.length ? '산사태 ' + lsNow[0].kind : (R.today && act.length) ? '진화 중 ' + act.length : (lsPer.length || fPer.length) ? (lsPer.length ? '산사태 ' + lsPer.length + ' · ' : '') + '산불 ' + fPer.length : '특이 없음', u: (lsNow.length || !(R.today && act.length || lsPer.length || fPer.length)) ? '' : '건',
+        chips: [['산불 위기경보 ' + (FW.frfr_wrnng_step_cd || '–'), 'navy']] },
+      R.today ? { l: '오늘 날씨', sub: '동해 단기예보', ic: 'sun', col: '#1F6FD1', bg: '#E4EEFB', v: tMin != null ? Math.round(tMin) + '~' + Math.round(tMax) : '–', u: tMin != null ? '℃' : '',
+        chips: [cw ? [skyText(SL[cw]), 'navy'] : null, pop != null ? ['강수확률 ' + pop + '%', pop >= 60 ? 'bad' : ''] : null] } : null,
+      R.today ? { l: '붐빌 관광지', sub: '오늘 집중률 1위', ic: 'pin', col: '#E0533F', bg: '#FCEBE8', v: crowd[0] ? crowd[0][0] : '–', u: '', chips: crowd[0] ? [['집중률 ' + Math.round(crowd[0][1]), crowd[0][1] >= 90 ? 'bad' : crowd[0][1] >= 70 ? 'mid' : 'navy']] : [] } : null,
+      { l: '새로 들어온 자료', sub: multi ? '쉬는 날 포함' : '앞 보고 이후', ic: 'trend', col: '#2E9C6A', bg: '#E2F3E9', v: got ? newItems.length : '–', u: got ? '건' : '', chips: [] },
+      { l: '행사·축제', sub: '기간 안 + 7일 안', ic: 'camera', col: '#7A4FC9', bg: '#EFE8FA', v: fest.length, u: '건', chips: [] }
     ]);
     function rows(list) { return el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' }, list.length ? list : [el('div', { class: 'empty', style: 'font-size:18px', text: '특이 사항 없음' })]); }
     function row(tag, col, txt, sub, go) {
-      return el('div', { style: 'display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#F6F8FC;font-size:19px' + (go ? ';cursor:pointer' : ''), onclick: go || null }, [
+      return el('div', { style: 'display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:10px;background:#F6F8FC;font-size:18px' + (go ? ';cursor:pointer' : ''), onclick: go || null }, [
         el('span', { style: 'flex:none;font-size:15px;font-weight:900;padding:3px 10px;border-radius:999px;color:#fff;background:' + col, text: tag }),
-        el('span', { style: 'font-weight:800;color:#1B2B45;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: txt }),
-        sub ? el('span', { style: 'margin-left:auto;flex:none;color:#5A6B82;font-size:16px', text: sub }) : null].filter(Boolean));
+        el('div', { style: 'min-width:0;display:flex;flex-direction:column;line-height:1.25' }, [
+          el('span', { style: 'font-weight:800;color:#1B2B45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: txt }),
+          sub ? el('span', { style: 'color:#5A6B82;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: sub }) : null].filter(Boolean))]);
     }
     var goFire = function (k) { return function () { fireTab = k; go('fire'); }; };
     var R1 = [];
     lsNow.forEach(function (x) { R1.push(row('산사태 ' + x.kind, '#C0392B', '동해 ' + (x.emd || []).map(function (e) { return e.name; }).join(', '), x.at ? x.at.slice(5) + ' ' + (x.type || '') : '', goFire('ls'))); });
-    if (!lsNow.length) lsDay.forEach(function (h) { R1.push(row('산사태 지난 24시간', '#8E6BBF', (h.emd || []).map(function (e) { return e.name; }).join(', ') || h.name, h.at.slice(5) + ' ' + h.type + ' ' + h.kind + (h.end ? ' → ' + h.end.slice(11) + ' 목록 제외' : ''), goFire('ls'))); });
-    act.forEach(function (x) { R1.push(row('산불 진화 중', '#E0533F', (x.addr || '').replace('강원특별자치도 ', ''), (x.km != null ? '동해에서 ' + Math.round(x.km) + 'km · ' : '') + (x.at || '').slice(5, 16), goFire('fire'))); });
-    var doneToday = FL.filter(function (x) { return x.stc !== '02' && (x.at || '').replace(/-/g, '').slice(0, 8) === T8; });
-    if (doneToday.length) R1.push(row('산불 오늘', '#F0A43A', '강원 ' + doneToday.length + '건 발생·진화', doneToday.map(function (x) { return ((x.addr || '').split(' ')[1] || ''); }).join(' · '), goFire('fire')));
+    lsPer.forEach(function (h) { R1.push(row('산사태 ' + h.kind, '#8E6BBF', (h.emd || []).map(function (e) { return e.name; }).join(', ') || h.name, h.at.slice(5) + ' ' + h.type + (h.end ? ' → ' + h.end.slice(11) + ' 목록 제외' : ''), goFire('ls'))); });
+    if (R.today) act.forEach(function (x) { R1.push(row('산불 진화 중', '#E0533F', (x.addr || '').replace('강원특별자치도 ', ''), (x.km != null ? '동해에서 ' + Math.round(x.km) + 'km · ' : '') + (x.at || '').slice(5, 16), goFire('fire'))); });
+    fPer.filter(function (x) { return x.stc !== '02'; }).forEach(function (x) { R1.push(row('산불', '#F0A43A', (x.addr || '').replace('강원특별자치도 ', ''), (x.km != null ? '동해에서 ' + Math.round(x.km) + 'km · ' : '') + (x.at || '').slice(5, 16) + ' · ' + (x.st === '진화완료' ? '주불 진화' : x.st), goFire('fire'))); });
     if (wsd != null && wsd >= 9) R1.push(row('강풍', '#1F6FD1', '오늘 최대 풍속 ' + wsd + 'm/s', '동해 단기예보'));
     if (wav != null && wav >= 2) R1.push(row('높은 물결', '#1F6FD1', '오늘 최대 파고 ' + wav + 'm', '동해 단기예보'));
     if (pop != null && pop >= 60) R1.push(row('비·눈', '#1F6FD1', '오늘 최대 강수확률 ' + pop + '%', '동해 단기예보'));
-    view.appendChild(panel('재난·안전·날씨', '산림청 산불·산사태 · 기상청 단기예보 · 누르면 해당 화면', rows(R1)));
+    var AQ = ((L.air || {}).regions || {})[D.me] || {};
+    if (R.today && (AQ.pm10 != null || AQ.pm25 != null)) {
+      var g10 = AQ.pm10 == null ? 0 : AQ.pm10 > 150 ? 3 : AQ.pm10 > 80 ? 2 : AQ.pm10 > 30 ? 1 : 0, g25 = AQ.pm25 == null ? 0 : AQ.pm25 > 75 ? 3 : AQ.pm25 > 35 ? 2 : AQ.pm25 > 15 ? 1 : 0, gg = Math.max(g10, g25);
+      R1.push(row('미세먼지 ' + ['좋음', '보통', '나쁨', '매우 나쁨'][gg], ['#2FB37A', '#1F6FD1', '#F0A43A', '#C0392B'][gg], '동해 PM10 ' + (AQ.pm10 != null ? Math.round(AQ.pm10) : '–') + ' · PM2.5 ' + (AQ.pm25 != null ? Math.round(AQ.pm25) : '–') + '㎍/㎥', '에어코리아 측정소 평균', function () { envTab = 'now'; go('env'); }));
+    }
+    view.appendChild(panel('재난·안전' + (R.today ? '·날씨' : ''), '산림청 산불·산사태' + (R.today ? ' · 기상청 단기예보' : '') + ' · 누르면 해당 화면', rows(R1)));
+    if (R.today) {   // 기차: 오늘 동해·묵호역 출발 편수와 지금부터 다음 열차(코레일 시간표)
+      var RL = L.rail || {}, TD = RL.today || {}, DEP = TD.dep || {}, nHM = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2), RR = [];
+      if (TD.date === T8) {
+        ['동해', '묵호', '망상해변', '추암'].forEach(function (st) {
+          var T = DEP[st] || []; if (!T.length) return;
+          var nx = T.filter(function (t) { return t.dep >= nHM; });
+          RR.push(row(st + '역', '#1B3A6B', '오늘 ' + T.length + '편 · 남은 ' + nx.length + '편', nx[0] ? '다음 ' + nx[0].dep + ' ' + (nx[0].grade || '') : '오늘 운행 끝', function () { railSt = st; go('rail'); }));
+        });
+        (DEP['동해'] || []).filter(function (t) { return t.dep >= nHM; }).slice(0, 4).forEach(function (t) {
+          var to = (t.to || []).slice().sort(function (a, b) { return a[1] < b[1] ? -1 : 1; }), last = to[to.length - 1];
+          RR.push(row(t.dep, '#5B7DB8', (t.grade || '') + ' ' + t.no + '호 · ' + (last ? last[0] + ' 방면' : ''), last ? last[0] + ' ' + last[1].slice(0, 2) + ':' + last[1].slice(2) + ' 도착' : '', function () { railSt = '동해'; go('rail'); }));
+        });
+      }
+      view.appendChild(panel('오늘 기차', '코레일 시간표 · ' + (RL.at || '') + ' 기준 · 누르면 철도 화면', rows(RR)));
+    }
     var R2 = newItems.map(function (x) { return row('새 자료', '#2E9C6A', x[0], (x[1] ? x[1] + ' → ' : '') + x[2]); });
-    if (briefOk && dailyN.length) R2.push(row('매일 갱신', '#6B7686', dailyN.join(', '), ''));
-    bad.forEach(function (k) { var v = D.status[k]; R2.push(row('수집 실패', '#C0392B', NM[k] || k, String(v.err || v.msg || '').slice(0, 26))); });
-    lateL.forEach(function (t) { R2.push(row('늦어짐', '#F0A43A', t.split(' · ')[0], '')); });
-    if (!briefOk) R2.unshift(row('안내', '#6B7686', '오늘 아침 소식은 첫 수집(05시 뒤) 후 표시', B.date ? '지난 소식 ' + B.date : ''));
-    view.appendChild(panel('새로 들어온 자료 · 자동 수집 점검', briefOk ? (B.since ? B.since + ' 아침 이후 기간·값이 바뀐 자료' : '어제 아침 이후') : '', rows(R2)));
+    if (dailyN.length) R2.push(row('매일 갱신', '#6B7686', dailyN.join(', '), ''));
+    if (!got) R2.push(row('안내', '#6B7686', R.today ? '아침 첫 수집(05시 뒤)이 끝나면 표시' : '이 기간 소식은 쌓이기 전', ''));
+    view.appendChild(panel('새로 들어온 자료', multi ? '쉬는 날 포함 기간·값이 바뀐 자료' : '앞 보고 이후 기간·값이 바뀐 자료', rows(R2)));
     var DEEP = { '#F6D57A': '#D9A21B', '#BFE3CC': '#2FB37A' }, R3 = crowd.slice(0, 5).map(function (c, i) { var lv = clv(c[1]); return row((i + 1) + '위 · ' + Math.round(c[1]), DEEP[lv[1]] || lv[1], c[0], lv[3].replace(/ .*/, ''), function () { tourTab = 't3d'; go('tour'); }); });
-    fest.slice(0, 6).forEach(function (x) { var on = x.start <= T8; R3.push(row(on ? '진행 중' : '곧 시작', on ? '#7A4FC9' : '#9C86D6', x.title, (on ? '~' + (x.end || x.start).slice(4, 6) + '/' + (x.end || x.start).slice(6) : x.start.slice(4, 6) + '/' + x.start.slice(6) + ' 시작') + (x.place ? ' · ' + x.place : ''), function () { tourTab = 'fest'; go('tour'); })); });
-    view.appendChild(panel('오늘 관광 · 행사', '한국관광공사 집중률(오늘) · 축제·공연 진행 중 + 7일 안', rows(R3)));
+    fest.slice(0, 6).forEach(function (x) { var on = x.start <= E8; R3.push(row(on ? '기간 안' : '곧 시작', on ? '#7A4FC9' : '#9C86D6', x.title, (x.start.slice(4, 6) + '/' + x.start.slice(6)) + ((x.end || x.start) !== x.start ? '~' + (x.end || '').slice(4, 6) + '/' + (x.end || '').slice(6) : '') + (x.place ? ' · ' + x.place : ''), function () { tourTab = 'fest'; go('tour'); })); });
+    var hist = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid #E3E8F0' }, [el('span', { style: 'font-size:15px;font-weight:800;color:#5A6B82;align-self:center', text: '지난 보고' })].concat(reps.slice(0, 15).map(function (r) {
+      var on = r.key === briefSel, ml = d8(r.from) !== r.key;
+      return el('button', { type: 'button', style: 'font:inherit;font-size:15px;font-weight:800;padding:4px 10px;border-radius:999px;cursor:pointer;border:1.5px solid ' + (on ? '#1B3A6B' : '#C9D3E2') + ';background:' + (on ? '#1B3A6B' : '#fff') + ';color:' + (on ? '#fff' : '#1B3A6B'),
+        text: (r.today ? '오늘 ' : '') + (ml ? md(r.from) + '~' : '') + md(r.to), onclick: function () { briefSel = r.key; render(); } });
+    })));
+    if (R.today) view.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+    var p3 = panel(R.today ? '오늘 관광 · 행사' : '행사', R.today ? '한국관광공사 집중률(오늘) · 축제·공연 기간 안 + 7일 안' : '축제·공연 기간 안', rows(R3));
+    p3.style.display = 'flex'; p3.style.flexDirection = 'column'; p3.appendChild(hist);
+    view.appendChild(p3);
   }
   function screenMain() {
     var list = D.indicators.filter(function (i) { return i.main !== false; });
@@ -3825,7 +3870,7 @@ function startApp() {
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
   var NEWS = { id: '2026-12-07a', day: '2026-12-07', at: '2026년 12월 7일(월) 09:00', by: '동해시 관리자', items: [
-    ['새 내용', '한눈에 보기 › 「오늘 특이사항」', '재난·날씨·관광·새 자료를 한 화면에', 'main:brief'],
+    ['새 내용', '한눈에 보기 › 「오늘의 특이사항」', '월요일·공휴일 뒤엔 쉬는 날까지 · 지난 보고 누적', 'main:brief'],
     ['새 내용', '맨 위 「▦ QR」·「📋 주소 복사」', '휴대폰 카메라로 찍으면 시장실이 바로 열림 · 옆 「📋 주소 복사」', 'main'],
     ['새 내용', '산사태 · 이력 지도', '동해 발령 이력을 누르면 그때 구역을 3D 지도에 표시(1년 보관)', 'fire:ls'],
     ['새 탭', '재난 및 산불 › 「산사태」', '강원 18개 시·군 산사태 예보·예측·위기경보', 'fire:ls'],

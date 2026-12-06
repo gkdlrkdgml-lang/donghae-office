@@ -835,9 +835,10 @@ def build(state, S, C):
             out['life']['wfee18'] = {k: v for k, v in out['life']['wfee18'].items() if k != 'raw'}   # 원문은 캐시에만
         try:   # 오늘 특이사항: 아침 첫 수집에서 새 기간·값으로 바뀐 자료(이름·짧은 기간)
             import health
-            bl = (state.get('digest') or {}).get('last') or {}
-            out['brief'] = {'date': bl.get('date'), 'since': bl.get('since'),
-                            'items': [[health.NAME.get(k, k), health.short(a, k) if a else '', health.short(b, k), k in health.DAILY] for k, a, b in bl.get('items') or []],
+            ar = (state.get('digest') or {}).get('arch') or {}
+            out['brief'] = {'arch': [{'date': d, 'since': ar[d].get('since'),
+                                      'items': [[health.NAME.get(k, k), health.short(a, k) if a else '', health.short(b, k), k in health.DAILY] for k, a, b in ar[d].get('items') or []]}
+                                     for d in sorted(ar, reverse=True)],
                             'names': health.NAME, 'late': [str(x).replace('`', '') for x in health.late()]}
         except Exception as e:  # noqa: BLE001
             log('특이사항 내보내기 실패: %s' % e)
@@ -964,6 +965,24 @@ def main():
         pass
     except Exception as e:  # noqa: BLE001
         fail(state, 'dcnews', e)
+    try:   # 공휴일(한국천문연구원 특일정보, 올해·내년) — 「오늘 특이사항」이 공휴일 지나고 첫 근무일에 쉬는 날까지 묶어 보여 줌. 주 1회
+        if stale('holiday', 7):
+            import urllib.parse as _up
+            from common import http_get
+            k = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip()); hd = []
+            for y in (now().year, now().year + 1):
+                t = json.loads(http_get('https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo',
+                                        {'serviceKey': k, 'solYear': str(y), 'numOfRows': '60', '_type': 'json'}, tries=2, timeout=40))
+                it = (((t.get('response') or {}).get('body') or {}).get('items') or {})
+                it = it.get('item') if isinstance(it, dict) else []
+                it = it if isinstance(it, list) else [it]
+                hd += [[str(x.get('locdate')), x.get('dateName')] for x in it if x and x.get('isHoliday') == 'Y']
+            if not hd:
+                raise RuntimeError('공휴일 응답 없음')
+            state.setdefault('life', {})['holiday'] = {'at': now().strftime('%Y-%m-%d'), 'days': sorted(hd)}
+            ok(state, 'holiday', '%d일' % len(hd))
+    except Exception as e:  # noqa: BLE001
+        fail(state, 'holiday', e)
     # 매일 아침 소식: 하루 첫 정상 수집(05시 이후)에서, 어제 소식 이후 「기간·값이 바뀐」 자료만 모아 /tmp/digest.json 에 둠(health.py가 이슈 댓글로 알림)
     try:
         dg = state.setdefault('digest', {})
@@ -973,7 +992,10 @@ def main():
             ch = [[k, old.get(k, ''), m] for k, m in sorted(snap.items()) if old and k in old and old[k] != m]
             if old:
                 save_json('/tmp/digest.json', {'date': now().date().isoformat(), 'since': dg.get('date'), 'items': ch})
-                dg['last'] = {'date': now().date().isoformat(), 'since': dg.get('date'), 'items': ch}   # 화면 「오늘 특이사항」
+                ar = dg.setdefault('arch', {})   # 화면 「오늘 특이사항」 — 날마다 쌓아 두고(90일) 월요일·공휴일 뒤엔 쉬는 날까지 묶어 봄
+                ar[now().date().isoformat()] = {'since': dg.get('date'), 'items': ch}
+                for d in sorted(ar)[:-90]:
+                    ar.pop(d, None)
             dg.update({'date': now().date().isoformat(), 'snap': snap})
     except Exception as e:  # noqa: BLE001
         log('아침 소식 실패: %s' % e)
