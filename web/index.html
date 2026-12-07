@@ -670,7 +670,19 @@ function startApp() {
       var g10 = AQ.pm10 == null ? 0 : AQ.pm10 > 150 ? 3 : AQ.pm10 > 80 ? 2 : AQ.pm10 > 30 ? 1 : 0, g25 = AQ.pm25 == null ? 0 : AQ.pm25 > 75 ? 3 : AQ.pm25 > 35 ? 2 : AQ.pm25 > 15 ? 1 : 0, gg = Math.max(g10, g25);
       R1.push(row('미세먼지 ' + ['좋음', '보통', '나쁨', '매우 나쁨'][gg], ['#2FB37A', '#1F6FD1', '#F0A43A', '#C0392B'][gg], '동해 PM10 ' + (AQ.pm10 != null ? Math.round(AQ.pm10) : '–') + ' · PM2.5 ' + (AQ.pm25 != null ? Math.round(AQ.pm25) : '–') + '㎍/㎥', '에어코리아 측정소 평균', function () { envTab = 'now'; go('env'); }));
     }
-    view.appendChild(panel('재난·안전' + (R.today ? '·날씨' : ''), '산림청 산불·산사태' + (R.today ? ' · 기상청 단기예보' : '') + ' · 누르면 해당 화면', rows(R1)));
+    var R1box = rows(R1);
+    if (R.today && (D.map || {}).its) {   // 도로 돌발·재난: 동해시 안 사고·통제·재난, 인근 전면통제(공사·작업은 뺌) — 브라우저에서 받음
+      roadFetch(D.map.its).then(function (L2) {
+        var sp = L2.filter(function (x) { return (x.dh && x.k[0] !== '공사·작업') || /전면/.test(x.lanes); });
+        if (!sp.length || !R1box.isConnected) return;
+        var em = R1box.querySelector('.empty'); if (em) em.remove();
+        sp.slice(0, 6).forEach(function (x) {
+          R1box.appendChild(row((x.dh ? '' : '인근 ') + (x.det || x.k[0]), x.k[1], (x.road ? x.road + ' ' : '') + x.msg,
+            [x.st && String(x.st).length >= 12 ? String(x.st).slice(8, 10) + ':' + String(x.st).slice(10, 12) + ' 시작' : '', x.lanes].filter(Boolean).join(' · ') + ' · 국가교통정보센터', function () { fireTab = 'road'; go('fire'); }));
+        });
+      }).catch(function () { /* 국내망이 아니면 못 받음 — 조용히 넘어감 */ });
+    }
+    view.appendChild(panel('재난·안전' + (R.today ? '·날씨' : ''), '산림청 산불·산사태' + (R.today ? ' · 기상청 단기예보 · 도로 돌발' : '') + ' · 누르면 해당 화면', R1box));
     if (R.today) {   // 기차: 오늘 동해·묵호역 출발 편수와 지금부터 다음 열차(코레일 시간표)
       var RL = L.rail || {}, TD = RL.today || {}, DEP = TD.dep || {}, nHM = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2), RR = [];
       if (TD.date === T8) {
@@ -1804,21 +1816,10 @@ function startApp() {
     back.appendChild(box); back.onclick = function (e) { if (e.target === back) close(); };
     document.body.appendChild(back);
   }
-  function screenRoad() {
-    lifeTitle('도로 돌발·통제 · 동해와 인근', '국가교통정보센터 돌발상황·재난상황(침수·하천범람·땅꺼짐·화재) · 화면을 연 브라우저에서 바로 받음 · 5분마다 다시');
-    view.style.gridTemplateColumns = 'minmax(0, 1.25fr) minmax(0, 1fr)';
-    view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
-    var cardsBox = el('div', { style: 'grid-column:1 / -1' }), mb = el('div', { class: 'tmap', style: 'height:100%;min-height:0' }), listBox = el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' });
-    view.appendChild(cardsBox);
-    panel('지도', '빨강 사고 · 주황 공사·작업 · 보라 통제·재난 · 흰 점 = CCTV · 점·목록을 누르면 CCTV', [mb]);
-    var listP = panel('목록', '동해시 안 먼저 · 시작 시각 · 차단 차로', [listBox]);
-    var k = (D.map || {}).its, map = null, layer = null, camLayer = null;
-    function openCam(x) { cctvLoad(k).then(function (cams) { cctvModal((x.road || '') + ' ' + x.msg, '가까운 CCTV 3곳 · ' + (x.det || x.type || ''), cctvNear(cams, x.lat, x.lng, 3)); }); }
+  // 도로 돌발·재난 받기(브라우저) — 도로 탭과 오늘의 특이사항이 같이 씀. 결과: [{lat,lng,type,det,road,msg,st,en,lanes,cls,dh,k,shape}]
+  function roadFetch(k) {
     function inBox(x, b) { return x.lng >= b[0] && x.lng <= b[1] && x.lat >= b[2] && x.lat <= b[3]; }
     function kind(t) { return /재난|침수|범람|땅꺼짐|화재/.test(t) ? ['통제·재난', '#7A4FC9'] : /사고/.test(t) ? ['사고', '#D9534F'] : /공사|작업/.test(t) ? ['공사·작업', '#F0A04B'] : /통제|기상|낙석|산사태/.test(t) ? ['통제·재난', '#7A4FC9'] : ['기타', '#6B7686']; }
-    function dt(v) { v = String(v || ''); return v.length >= 12 ? v.slice(4, 6) + '/' + v.slice(6, 8) + ' ' + v.slice(8, 10) + ':' + v.slice(10, 12) : ''; }
-    function load() {
-      if (!view.contains(listBox)) return;
       var b = ROADBOX.near, u = 'https://openapi.its.go.kr:9443/eventInfo?apiKey=' + encodeURIComponent(k) + '&type=all&eventType=all&getType=json&minX=' + b[0] + '&maxX=' + b[1] + '&minY=' + b[2] + '&maxY=' + b[3];
       // 재난상황정보(disasterInfo: D03 침수·D04 하천범람·D06 땅꺼짐·D07 화재) — 최근 3일, 해제·복구완료·진화완료는 뺌
       var d0 = new Date(Date.now() - 3 * 86400000), DU = 'https://openapi.its.go.kr:9443/disasterInfo?apiKey=' + encodeURIComponent(k) + '&category=D&eventType=all&getType=json&startDate=' + dateYmd(d0) + '&endDate=' + dateYmd(new Date()) + '&minX=' + b[0] + '&maxX=' + b[1] + '&minY=' + b[2] + '&maxY=' + b[3];
@@ -1837,7 +1838,7 @@ function startApp() {
           return { lat: c[0], lng: c[1], shape: pts.length > 1 ? pts : null, poly: lt === '3', type: '재난', det: DT[x.eventType] || '재난', road: x.roadName && x.roadName !== 'null' ? x.roadName : (x.socName || ''), dir: '', lanes: BLK[x.lanesBlockType] || x.lanesBlocked || '', msg: x.message || '', st: x.startDate, en: x.endDate, cls: '재난상황' + (st && st !== 'null' ? ' · ' + st : '') };
         }).filter(Boolean);
       }).catch(function () { return []; });
-      fetch(u).then(function (r) { return r.text(); }).then(function (t) { return dis.then(function (D2) { return [t, D2]; }); }).then(function (td) {
+      return fetch(u).then(function (r) { return r.text(); }).then(function (t) { return dis.then(function (D2) { return [t, D2]; }); }).then(function (td) {
         var t = td[0], j = null; try { j = JSON.parse(t); } catch (e) { /* xml */ }
         var it = j ? (((j.body || (j.response || {}).body || {}).items) || []) : [];
         if (it && !Array.isArray(it)) it = it.item ? [].concat(it.item) : [];
@@ -1845,6 +1846,23 @@ function startApp() {
           .concat(td[1]).filter(function (x) { return x.lat && x.lng && inBox(x, ROADBOX.near); });
         L2.forEach(function (x) { x.dh = inBox(x, ROADBOX.dh); x.k = kind(x.type + ' ' + x.det + ' ' + x.msg); });
         L2.sort(function (a, b2) { return (b2.dh - a.dh) || String(b2.st).localeCompare(String(a.st)); });
+        return L2;
+      });
+  }
+  function screenRoad() {
+    lifeTitle('도로 돌발·통제 · 동해와 인근', '국가교통정보센터 돌발상황·재난상황(침수·하천범람·땅꺼짐·화재) · 화면을 연 브라우저에서 바로 받음 · 5분마다 다시');
+    view.style.gridTemplateColumns = 'minmax(0, 1.25fr) minmax(0, 1fr)';
+    view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
+    var cardsBox = el('div', { style: 'grid-column:1 / -1' }), mb = el('div', { class: 'tmap', style: 'height:100%;min-height:0' }), listBox = el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' });
+    view.appendChild(cardsBox);
+    panel('지도', '빨강 사고 · 주황 공사·작업 · 보라 통제·재난 · 흰 점 = CCTV · 점·목록을 누르면 CCTV', [mb]);
+    var listP = panel('목록', '동해시 안 먼저 · 시작 시각 · 차단 차로', [listBox]);
+    var k = (D.map || {}).its, map = null, layer = null, camLayer = null;
+    function openCam(x) { cctvLoad(k).then(function (cams) { cctvModal((x.road || '') + ' ' + x.msg, '가까운 CCTV 3곳 · ' + (x.det || x.type || ''), cctvNear(cams, x.lat, x.lng, 3)); }); }
+    function dt(v) { v = String(v || ''); return v.length >= 12 ? v.slice(4, 6) + '/' + v.slice(6, 8) + ' ' + v.slice(8, 10) + ':' + v.slice(10, 12) : ''; }
+    function load() {
+      if (!view.contains(listBox)) return;
+      roadFetch(k).then(function (L2) {
         var dh = L2.filter(function (x) { return x.dh; }), cnt = function (arr, n) { return arr.filter(function (x) { return x.k[0] === n; }).length; };
         cardsBox.innerHTML = ''; var keep = view; view = cardsBox;
         cardsRow([
