@@ -823,7 +823,7 @@ def build(state, S, C):
     out = {
         'generated_at': now().strftime('%Y-%m-%d %H:%M'),
         'demo': any(v.get('from') == 'demo' for v in state['indicators'].values()),
-        'title': S['title'], 'slogan': S.get('slogan', ''), 'map': {'vworld': (S.get('map') or {}).get('vworld_key', '')}, 'me': C['me'], 'menu': [m for m in S['menu'] if m.get('show', True)],
+        'title': S['title'], 'slogan': S.get('slogan', ''), 'map': {'vworld': (S.get('map') or {}).get('vworld_key', ''), 'its': os.environ.get('ITS_KEY', '').strip()},   # its: 국가교통정보센터 — 해외 서버에서 막혀 브라우저에서 부름(로그인한 사람만 받는 자료) 'me': C['me'], 'menu': [m for m in S['menu'] if m.get('show', True)],
         'frame': S.get('frame', {}), 'judge': S['judge'],
         'regions': [r['name'] for r in C['regions']],
         'indicators': [], 'admin': state.get('admin'), 'admin_live': state.get('admin_live'), 'status': state['status'],
