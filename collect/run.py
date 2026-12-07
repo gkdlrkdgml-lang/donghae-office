@@ -961,6 +961,12 @@ def main():
         dn = fire.dc_news((state.get('life') or {}).get('dcnews') or [], '2026-06-29')
         state.setdefault('life', {})['dcnews'] = dn
         ok(state, 'dcnews', '기사 %d건' % len(dn))
+        try:   # 동해시 소식 기사(오늘의 특이사항 뉴스 칸)
+            hn = fire.dh_news(state['life'].get('dhnews') or [])
+            state['life']['dhnews'] = hn
+            ok(state, 'dhnews', '기사 %d건' % len(hn))
+        except Exception as e:  # noqa: BLE001
+            fail(state, 'dhnews', e)
     except StopIteration:
         pass
     except Exception as e:  # noqa: BLE001

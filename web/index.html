@@ -624,7 +624,7 @@ function startApp() {
     var tMin = num(function (v) { return Math.min.apply(null, v); }, 'TMP'), tMax = num(mx, 'TMP'), pop = num(mx, 'POP'), wsd = num(mx, 'WSD'), wav = num(mx, 'WAV');
     var hh = ('0' + now.getHours()).slice(-2), cw = keys.filter(function (k) { return k.slice(8, 10) >= hh; })[0] || keys[keys.length - 1];
     var SP = (L.cnctr || {}).spots || {}, crowd = R.today ? Object.keys(SP).map(function (n) { var r = SP[n].filter(function (x) { return x[0] === T8; })[0]; return r ? [n, r[1]] : null; }).filter(Boolean).sort(function (a, b) { return b[1] - a[1]; }) : [];
-    var W8 = d8(new Date(R.to.getTime() + 7 * 86400000)), seen = {};
+    var W8 = d8(new Date(R.to.getTime() + 14 * 86400000)), seen = {};
     var fest = [].concat((L.festivals || {}).items || [], (L.events || {}).items || []).filter(function (x) {
       if (!x.start || seen[x.title]) return false; var ok = (x.start <= E8 && (x.end || x.start) >= F8) || (x.start > E8 && x.start <= W8); if (ok) seen[x.title] = 1; return ok;
     }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
@@ -642,7 +642,7 @@ function startApp() {
         chips: [cw ? [skyText(SL[cw]), 'navy'] : null, pop != null ? ['강수확률 ' + pop + '%', pop >= 60 ? 'bad' : ''] : null] } : null,
       R.today ? { l: '붐빌 관광지', sub: '오늘 집중률 1위', ic: 'pin', col: '#E0533F', bg: '#FCEBE8', v: crowd[0] ? crowd[0][0] : '–', u: '', chips: crowd[0] ? [['집중률 ' + Math.round(crowd[0][1]), crowd[0][1] >= 90 ? 'bad' : crowd[0][1] >= 70 ? 'mid' : 'navy']] : [] } : null,
       { l: '새로 들어온 자료', sub: multi ? '쉬는 날 포함' : '앞 보고 이후', ic: 'trend', col: '#2E9C6A', bg: '#E2F3E9', v: got ? newItems.length : '–', u: got ? '건' : '', chips: [] },
-      { l: '행사·축제', sub: '기간 안 + 7일 안', ic: 'camera', col: '#7A4FC9', bg: '#EFE8FA', v: fest.length, u: '건', chips: [] }
+      { l: '행사·축제', sub: '진행 중 + 2주 안 예정', ic: 'camera', col: '#7A4FC9', bg: '#EFE8FA', v: fest.length, u: '건', chips: [] }
     ]);
     function rows(list) { return el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' }, list.length ? list : [el('div', { class: 'empty', style: 'font-size:18px', text: '특이 사항 없음' })]); }
     function row(tag, col, txt, sub, go) {
@@ -685,16 +685,25 @@ function startApp() {
     var R2 = newItems.map(function (x) { return row('새 자료', '#2E9C6A', x[0], (x[1] ? x[1] + ' → ' : '') + x[2]); });
     if (dailyN.length) R2.push(row('매일 갱신', '#6B7686', dailyN.join(', '), ''));
     if (!got) R2.push(row('안내', '#6B7686', R.today ? '아침 첫 수집(05시 뒤)이 끝나면 표시' : '이 기간 소식은 쌓이기 전', ''));
-    view.appendChild(panel('새로 들어온 자료', multi ? '쉬는 날 포함 기간·값이 바뀐 자료' : '앞 보고 이후 기간·값이 바뀐 자료', rows(R2)));
+    // 뉴스: 동해시 소식·AI 데이터센터·산불 기사(보고 기간 안, 오늘 보고는 지난 근무일 아침부터 지금까지) — 누르면 기사 창
+    var NW = [], nseen = {};
+    function addN(tag, col, a) { if (!a || !a.t || nseen[a.t] || !inR((a.at || '').replace(/-/g, '').slice(0, 8))) return; nseen[a.t] = 1; NW.push([a.at || '', tag, col, a]); }
+    ((D.dc || {}).news || []).forEach(function (a) { addN('데이터센터', '#0E7C86', a); });
+    (L.dhnews || []).forEach(function (a) { addN('동해시', '#1B3A6B', a); });
+    FL.forEach(function (x) { ((x.news || {}).items || []).forEach(function (a) { addN('산불', '#E0533F', a); }); });
+    NW.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
+    var RN = NW.slice(0, 12).map(function (n) { var a = n[3]; return row(n[1], n[2], a.t, (a.src || '') + ' · ' + (a.at || '').slice(5, 16), a.url ? function () { window.open(a.url, '_blank', 'noopener'); } : null); });
+    var pN = panel('뉴스 · 새로 들어온 자료', '구글 뉴스(동해시·데이터센터·산불) · 누르면 기사 · 시장실 자료 변경', rows(RN.concat(R2)));
+    view.appendChild(pN);
     var DEEP = { '#F6D57A': '#D9A21B', '#BFE3CC': '#2FB37A' }, R3 = crowd.slice(0, 5).map(function (c, i) { var lv = clv(c[1]); return row((i + 1) + '위 · ' + Math.round(c[1]), DEEP[lv[1]] || lv[1], c[0], lv[3].replace(/ .*/, ''), function () { tourTab = 't3d'; go('tour'); }); });
-    fest.slice(0, 6).forEach(function (x) { var on = x.start <= E8; R3.push(row(on ? '기간 안' : '곧 시작', on ? '#7A4FC9' : '#9C86D6', x.title, (x.start.slice(4, 6) + '/' + x.start.slice(6)) + ((x.end || x.start) !== x.start ? '~' + (x.end || '').slice(4, 6) + '/' + (x.end || '').slice(6) : '') + (x.place ? ' · ' + x.place : ''), function () { tourTab = 'fest'; go('tour'); })); });
+    fest.slice(0, 8).forEach(function (x) { var on = x.start <= E8; R3.push(row(on ? '진행 중' : '예정', on ? '#7A4FC9' : '#9C86D6', x.title, (x.start.slice(4, 6) + '/' + x.start.slice(6)) + ((x.end || x.start) !== x.start ? '~' + (x.end || '').slice(4, 6) + '/' + (x.end || '').slice(6) : '') + (x.place ? ' · ' + x.place : ''), function () { tourTab = 'fest'; go('tour'); })); });
     var hist = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid #E3E8F0' }, [el('span', { style: 'font-size:15px;font-weight:800;color:#5A6B82;align-self:center', text: '지난 보고' })].concat(reps.slice(0, 15).map(function (r) {
       var on = r.key === briefSel, ml = d8(r.from) !== r.key;
       return el('button', { type: 'button', style: 'font:inherit;font-size:15px;font-weight:800;padding:4px 10px;border-radius:999px;cursor:pointer;border:1.5px solid ' + (on ? '#1B3A6B' : '#C9D3E2') + ';background:' + (on ? '#1B3A6B' : '#fff') + ';color:' + (on ? '#fff' : '#1B3A6B'),
         text: (r.today ? '오늘 ' : '') + (ml ? md(r.from) + '~' : '') + md(r.to), onclick: function () { briefSel = r.key; render(); } });
     })));
     if (R.today) view.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
-    var p3 = panel(R.today ? '오늘 관광 · 행사' : '행사', R.today ? '한국관광공사 집중률(오늘) · 축제·공연 기간 안 + 7일 안' : '축제·공연 기간 안', rows(R3));
+    var p3 = panel(R.today ? '오늘 관광 · 행사' : '행사', (R.today ? '한국관광공사 집중률(오늘) · ' : '') + '축제·공연 진행 중 + 2주 안 예정', rows(R3));
     p3.style.display = 'flex'; p3.style.flexDirection = 'column'; p3.appendChild(hist);
     view.appendChild(p3);
   }

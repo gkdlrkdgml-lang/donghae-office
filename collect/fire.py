@@ -191,6 +191,23 @@ def dc_news(old, since):
     return sorted(old + new, key=lambda a: a['at'], reverse=True)
 
 
+def dh_news(old):
+    """동해시 소식 기사(구글 뉴스) 30일 누적 — 「오늘의 특이사항」 뉴스 칸. 제목에 동해시(또는 동해+시 안 지명)가 있는 것만."""
+    import re, datetime
+    have = {a['t'] for a in old}
+    cut = (datetime.datetime.utcnow() + datetime.timedelta(hours=9) - datetime.timedelta(days=30)).strftime('%Y-%m-%d')
+    new = []
+    for q in ('동해시', '동해시 ' + SITES):
+        __import__('time').sleep(3)
+        for a in rss(q):
+            if a['t'] in have or (a['at'] and a['at'][:10] < cut):
+                continue
+            if not re.search(r'동해시|동해\s?(시장|시청|시의회|항|묵호|북평|망상|천곡|추암|무릉|해경|소방|경찰)', a['t']):
+                continue
+            have.add(a['t']); new.append(a)
+    return sorted([a for a in old if (a['at'] or '9') >= cut] + new, key=lambda a: a['at'], reverse=True)[:200]
+
+
 def news(x):
     """진화 중 산불 관련 최신 기사(제목·언론사·시각)와 제목 속 숫자(진화율·헬기·인력·대피·영향구역)."""
     import re
