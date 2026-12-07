@@ -636,8 +636,8 @@ function startApp() {
     var hot = lsNow.length || (R.today && act.length) || lsPer.length || fPer.length;
     cardsRow([
       { l: '재난·안전', sub: multi ? '기간 안 산불·동해 산사태' : '강원 산불·동해 산사태', ic: 'warn', heroBg: hot ? 'linear-gradient(135deg,#C0392B,#E0533F)' : '',
-        v: lsNow.length ? '산사태 ' + lsNow[0].kind : (R.today && act.length) ? '진화 중 ' + act.length : (lsPer.length || fPer.length) ? (lsPer.length ? '산사태 ' + lsPer.length + ' · ' : '') + '산불 ' + fPer.length : '특이 없음', u: (lsNow.length || !(R.today && act.length || lsPer.length || fPer.length)) ? '' : '건',
-        chips: [['산불 위기경보 ' + (FW.frfr_wrnng_step_cd || '–'), 'navy']] },
+        v: lsNow.length ? '산사태 주의 필요' : (R.today && act.length) ? '진화 중 ' + act.length : (lsPer.length || fPer.length) ? (lsPer.length ? '산사태 위험 ' + lsPer.length + ' · ' : '') + '산불 ' + fPer.length : '특이 없음', u: (lsNow.length || !(R.today && act.length || lsPer.length || fPer.length)) ? '' : '건',
+        chips: [lsNow.length ? ['산림청 ' + lsNow[0].type + ' ' + lsNow[0].kind + ' 발령', 'bad'] : null, ['산불 위기경보 ' + (FW.frfr_wrnng_step_cd || '–'), 'navy']] },
       R.today ? { l: '오늘 날씨', sub: '동해 단기예보', ic: 'sun', col: '#1F6FD1', bg: '#E4EEFB', v: tMin != null ? Math.round(tMin) + '~' + Math.round(tMax) : '–', u: tMin != null ? '℃' : '',
         chips: [cw ? [skyText(SL[cw]), 'navy'] : null, pop != null ? ['강수확률 ' + pop + '%', pop >= 60 ? 'bad' : ''] : null] } : null,
       R.today ? { l: '붐빌 관광지', sub: '오늘 집중률 1위', ic: 'pin', col: '#E0533F', bg: '#FCEBE8', v: crowd[0] ? '<span style="font-size:' + (crowd[0][0].length > 10 ? .5 : crowd[0][0].length > 6 ? .65 : 1) + 'em;white-space:nowrap">' + crowd[0][0] + '</span>' : '–', u: '', chips: crowd[0] ? [['집중률 ' + Math.round(crowd[0][1]), crowd[0][1] >= 90 ? 'bad' : crowd[0][1] >= 70 ? 'mid' : 'navy']] : [] } : null,
@@ -654,8 +654,8 @@ function startApp() {
     }
     var goFire = function (k) { return function () { fireTab = k; go('fire'); }; };
     var R1 = [];
-    lsNow.forEach(function (x) { R1.push(row('산사태 ' + x.kind, '#C0392B', '동해 ' + (x.emd || []).map(function (e) { return e.name; }).join(', '), x.at ? x.at.slice(5) + ' ' + (x.type || '') : '', goFire('ls'))); });
-    lsPer.forEach(function (h) { R1.push(row('산사태 ' + h.kind, '#8E6BBF', (h.emd || []).map(function (e) { return e.name; }).join(', ') || h.name, h.at.slice(5) + ' ' + h.type + (h.end ? ' → ' + h.end.slice(11) + ' 목록 제외' : ''), goFire('ls'))); });
+    lsNow.forEach(function (x) { R1.push(row('산사태 위험 ' + x.kind, '#C0392B', '동해 ' + (x.emd || []).map(function (e) { return e.name; }).join(', '), (x.at ? x.at.slice(5) + ' ' + (x.type || '') + ' 발령 · ' : '') + '주의 필요(발생 아님)', goFire('ls'))); });
+    lsPer.forEach(function (h) { R1.push(row('산사태 위험 ' + h.kind, '#8E6BBF', (h.emd || []).map(function (e) { return e.name; }).join(', ') || h.name, h.at.slice(5) + ' ' + h.type + (h.end ? ' → ' + h.end.slice(11) + ' 목록 제외' : ''), goFire('ls'))); });
     if (R.today) act.forEach(function (x) { R1.push(row('산불 진화 중', '#E0533F', (x.addr || '').replace('강원특별자치도 ', ''), (x.km != null ? '동해에서 ' + Math.round(x.km) + 'km · ' : '') + (x.at || '').slice(5, 16), goFire('fire'))); });
     fPer.filter(function (x) { return x.stc !== '02'; }).forEach(function (x) { R1.push(row('산불', '#F0A43A', (x.addr || '').replace('강원특별자치도 ', ''), (x.km != null ? '동해에서 ' + Math.round(x.km) + 'km · ' : '') + (x.at || '').slice(5, 16) + ' · ' + (x.st === '진화완료' ? '주불 진화' : x.st), goFire('fire'))); });
     if (wsd != null && wsd >= 9) R1.push(row('강풍', '#1F6FD1', '오늘 최대 풍속 ' + wsd + 'm/s', '동해 단기예보'));
