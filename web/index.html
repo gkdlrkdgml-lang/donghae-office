@@ -636,7 +636,7 @@ function startApp() {
     var hot = lsNow.length || (R.today && act.length) || lsPer.length || fPer.length;
     cardsRow([
       { l: '재난·안전', sub: multi ? '기간 안 산불·동해 산사태' : '강원 산불·동해 산사태', ic: 'warn', heroBg: hot ? 'linear-gradient(135deg,#C0392B,#E0533F)' : '',
-        v: lsNow.length ? '산사태 주의 필요' : (R.today && act.length) ? '진화 중 ' + act.length : (lsPer.length || fPer.length) ? (lsPer.length ? '산사태 위험 ' + lsPer.length + ' · ' : '') + '산불 ' + fPer.length : '특이 없음', u: (lsNow.length || !(R.today && act.length || lsPer.length || fPer.length)) ? '' : '건',
+        v: lsNow.length ? '산사태 주의 필요' : (R.today && act.length) ? '진화 중 ' + act.length : (lsPer.length || fPer.length) ? [lsPer.length ? '산사태 위험 ' + lsPer.length : '', fPer.length ? '산불 ' + fPer.length : ''].filter(Boolean).join(' · ') : '특이 없음', u: (lsNow.length || !(R.today && act.length || lsPer.length || fPer.length)) ? '' : '건',
         chips: [lsNow.length ? ['산림청 ' + lsNow[0].type + ' ' + lsNow[0].kind + ' 발령', 'bad'] : null, ['산불 위기경보 ' + (FW.frfr_wrnng_step_cd || '–'), 'navy']] },
       R.today ? { l: '오늘 날씨', sub: '동해 단기예보', ic: 'sun', col: '#1F6FD1', bg: '#E4EEFB', v: tMin != null ? Math.round(tMin) + '~' + Math.round(tMax) : '–', u: tMin != null ? '℃' : '',
         chips: [cw ? [skyText(SL[cw]), 'navy'] : null, pop != null ? ['강수확률 ' + pop + '%', pop >= 60 ? 'bad' : ''] : null] } : null,
