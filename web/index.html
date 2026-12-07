@@ -1855,7 +1855,7 @@ function startApp() {
     view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
     var cardsBox = el('div', { style: 'grid-column:1 / -1' }), mb = el('div', { class: 'tmap', style: 'height:100%;min-height:0' }), listBox = el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' });
     view.appendChild(cardsBox);
-    panel('지도', '빨강 사고 · 주황 공사·작업 · 보라 통제·재난 · 흰 점 = CCTV · 점·목록을 누르면 CCTV', [mb]);
+    panel('지도', '빨강 사고 · 주황 공사·작업 · 보라 통제·재난 · 파란 카메라 = CCTV(누르면 영상) · 점·목록을 누르면 가까운 CCTV', [mb]);
     var listP = panel('목록', '동해시 안 먼저 · 시작 시각 · 차단 차로', [listBox]);
     var k = (D.map || {}).its, map = null, layer = null, camLayer = null;
     function openCam(x) { cctvLoad(k).then(function (cams) { cctvModal((x.road || '') + ' ' + x.msg, '가까운 CCTV 3곳 · ' + (x.det || x.type || ''), cctvNear(cams, x.lat, x.lng, 3)); }); }
@@ -1892,7 +1892,9 @@ function startApp() {
           L2.forEach(function (x) { window.L.circleMarker([x.lat, x.lng], { radius: x.dh ? 10 : 7, color: '#fff', weight: 2, fillColor: x.k[1], fillOpacity: .9 }).addTo(layer).bindTooltip((x.road || '') + ' ' + x.msg + ' · 누르면 가까운 CCTV').on('click', function () { openCam(x); }); });
           cctvLoad(k).then(function (cams) {
             if (!map || camLayer) return; camLayer = window.L.layerGroup().addTo(map);
-            cams.forEach(function (c) { window.L.circleMarker([c.lat, c.lng], { radius: 5, color: '#1F6FD1', weight: 2, fillColor: '#fff', fillOpacity: 1 }).addTo(camLayer).bindTooltip('📹 ' + c.name).on('click', function () { c.km = null; cctvModal('CCTV · ' + c.name, '국가교통정보센터 실시간 영상', [c]); }); });
+            if (!map.getPane('cams')) map.createPane('cams').style.zIndex = 390;   // 카메라는 돌발 점 아래
+            var camIc = window.L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], html: '<div style="width:26px;height:26px;border-radius:50%;background:#1F6FD1;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2.5l4.2-2.6A.5.5 0 0 1 21 7.3v9.4a.5.5 0 0 1-.8.4L16 14.5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>' });
+            cams.forEach(function (c) { window.L.marker([c.lat, c.lng], { icon: camIc, pane: 'cams' }).addTo(camLayer).bindTooltip('CCTV · ' + c.name).on('click', function () { c.km = null; cctvModal('CCTV · ' + c.name, '국가교통정보센터 실시간 영상', [c]); }); });
             listP.querySelector('small').textContent += ' · CCTV ' + cams.length + '대';
           });
         }
