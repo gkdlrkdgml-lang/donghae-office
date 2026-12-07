@@ -820,10 +820,11 @@ def apply_admin_input(state, S):
 
 def build(state, S, C):
     state = apply_admin_input(state, S)
+    # map.its: 국가교통정보센터 키 — 해외 서버에서 막혀 브라우저에서 부름(로그인한 사람만 받는 자료)
     out = {
         'generated_at': now().strftime('%Y-%m-%d %H:%M'),
         'demo': any(v.get('from') == 'demo' for v in state['indicators'].values()),
-        'title': S['title'], 'slogan': S.get('slogan', ''), 'map': {'vworld': (S.get('map') or {}).get('vworld_key', ''), 'its': os.environ.get('ITS_KEY', '').strip()},   # its: 국가교통정보센터 — 해외 서버에서 막혀 브라우저에서 부름(로그인한 사람만 받는 자료) 'me': C['me'], 'menu': [m for m in S['menu'] if m.get('show', True)],
+        'title': S['title'], 'slogan': S.get('slogan', ''), 'map': {'vworld': (S.get('map') or {}).get('vworld_key', ''), 'its': os.environ.get('ITS_KEY', '').strip()}, 'me': C['me'], 'menu': [m for m in S['menu'] if m.get('show', True)],
         'frame': S.get('frame', {}), 'judge': S['judge'],
         'regions': [r['name'] for r in C['regions']],
         'indicators': [], 'admin': state.get('admin'), 'admin_live': state.get('admin_live'), 'status': state['status'],
@@ -972,7 +973,7 @@ def main():
     except Exception as e:  # noqa: BLE001
         fail(state, 'dcnews', e)
     try:   # 공휴일(한국천문연구원 특일정보, 올해·내년) — 「오늘 특이사항」이 공휴일 지나고 첫 근무일에 쉬는 날까지 묶어 보여 줌. 주 1회
-        if stale('holiday', 7):
+        if ((state.get('life') or {}).get('holiday') or {}).get('at', '') < (now() - __import__('datetime').timedelta(days=7)).strftime('%Y-%m-%d'):
             import urllib.parse as _up
             from common import http_get
             k = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip()); hd = []
