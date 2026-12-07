@@ -640,7 +640,7 @@ function startApp() {
         chips: [['산불 위기경보 ' + (FW.frfr_wrnng_step_cd || '–'), 'navy']] },
       R.today ? { l: '오늘 날씨', sub: '동해 단기예보', ic: 'sun', col: '#1F6FD1', bg: '#E4EEFB', v: tMin != null ? Math.round(tMin) + '~' + Math.round(tMax) : '–', u: tMin != null ? '℃' : '',
         chips: [cw ? [skyText(SL[cw]), 'navy'] : null, pop != null ? ['강수확률 ' + pop + '%', pop >= 60 ? 'bad' : ''] : null] } : null,
-      R.today ? { l: '붐빌 관광지', sub: '오늘 집중률 1위', ic: 'pin', col: '#E0533F', bg: '#FCEBE8', v: crowd[0] ? crowd[0][0] : '–', u: '', chips: crowd[0] ? [['집중률 ' + Math.round(crowd[0][1]), crowd[0][1] >= 90 ? 'bad' : crowd[0][1] >= 70 ? 'mid' : 'navy']] : [] } : null,
+      R.today ? { l: '붐빌 관광지', sub: '오늘 집중률 1위', ic: 'pin', col: '#E0533F', bg: '#FCEBE8', v: crowd[0] ? '<span style="font-size:' + (crowd[0][0].length > 10 ? .5 : crowd[0][0].length > 6 ? .65 : 1) + 'em;white-space:nowrap">' + crowd[0][0] + '</span>' : '–', u: '', chips: crowd[0] ? [['집중률 ' + Math.round(crowd[0][1]), crowd[0][1] >= 90 ? 'bad' : crowd[0][1] >= 70 ? 'mid' : 'navy']] : [] } : null,
       { l: '새로 들어온 자료', sub: multi ? '쉬는 날 포함' : '앞 보고 이후', ic: 'trend', col: '#2E9C6A', bg: '#E2F3E9', v: got ? newItems.length : '–', u: got ? '건' : '', chips: [] },
       { l: '행사·축제', sub: '진행 중 + 2주 안 예정', ic: 'camera', col: '#7A4FC9', bg: '#EFE8FA', v: fest.length, u: '건', chips: [] }
     ]);
