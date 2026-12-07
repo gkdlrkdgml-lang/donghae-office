@@ -1747,10 +1747,71 @@ function startApp() {
   function screenFireTabs() {
     var LS = (D.life || {}).landslide, tabs = [['fire', '산불']];
     if (LS) tabs.push(['ls', '산사태']);
+    if ((D.map || {}).its) tabs.push(['road', '도로 돌발·통제']);
     if (!tabs.some(function (t) { return t[0] === fireTab; })) fireTab = 'fire';
-    if (fireTab === 'ls') screenLandslide(); else screenFire();
+    if (fireTab === 'ls') screenLandslide(); else if (fireTab === 'road') screenRoad(); else screenFire();
     var title = view.querySelector('.title');
     if (title && tabs.length > 1) title.insertBefore(tabsBar(tabs, fireTab, function (k) { fireTab = k; }), title.children[1] || null);
+  }
+  // 도로 돌발·통제: 국가교통정보센터 돌발상황(eventInfo) — 해외 서버에서 막혀 화면(브라우저)에서 바로 부름, 5분마다 다시
+  var ROADBOX = { dh: [128.95, 129.20, 37.42, 37.62], near: [128.70, 129.35, 37.20, 37.95] };
+  function screenRoad() {
+    lifeTitle('도로 돌발·통제 · 동해와 인근', '국가교통정보센터 돌발상황 · 화면을 연 브라우저에서 바로 받음 · 5분마다 다시');
+    view.style.gridTemplateColumns = 'minmax(0, 1.25fr) minmax(0, 1fr)';
+    view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
+    var cardsBox = el('div', { style: 'grid-column:1 / -1' }), mb = el('div', { class: 'tmap', style: 'height:100%;min-height:0' }), listBox = el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' });
+    view.appendChild(cardsBox);
+    panel('지도', '빨강 사고 · 주황 공사·작업 · 보라 통제·재난 · 회색 기타 · 점선 = 동해시', [mb]);
+    var listP = panel('목록', '동해시 안 먼저 · 시작 시각 · 차단 차로', [listBox]);
+    var k = (D.map || {}).its, map = null, layer = null;
+    function inBox(x, b) { return x.lng >= b[0] && x.lng <= b[1] && x.lat >= b[2] && x.lat <= b[3]; }
+    function kind(t) { return /사고/.test(t) ? ['사고', '#D9534F'] : /공사|작업/.test(t) ? ['공사·작업', '#F0A04B'] : /통제|재난|기상|침수|낙석|산사태|화재/.test(t) ? ['통제·재난', '#7A4FC9'] : ['기타', '#6B7686']; }
+    function dt(v) { v = String(v || ''); return v.length >= 12 ? v.slice(4, 6) + '/' + v.slice(6, 8) + ' ' + v.slice(8, 10) + ':' + v.slice(10, 12) : ''; }
+    function load() {
+      if (!view.contains(listBox)) return;
+      var b = ROADBOX.near, u = 'https://openapi.its.go.kr:9443/eventInfo?apiKey=' + encodeURIComponent(k) + '&type=all&eventType=all&getType=json&minX=' + b[0] + '&maxX=' + b[1] + '&minY=' + b[2] + '&maxY=' + b[3];
+      fetch(u).then(function (r) { return r.text(); }).then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) { /* xml */ }
+        var it = j ? (((j.body || (j.response || {}).body || {}).items) || []) : [];
+        if (it && !Array.isArray(it)) it = it.item ? [].concat(it.item) : [];
+        var L2 = it.map(function (x) { return { lng: +x.coordX, lat: +x.coordY, type: x.eventType || '', det: x.eventDetailType || '', road: x.roadName || '', dir: x.roadDrcType || '', lanes: x.lanesBlocked || '', msg: x.message || '', st: x.startDate, en: x.endDate, cls: x.type || '' }; })
+          .filter(function (x) { return x.lat && x.lng && inBox(x, ROADBOX.near); });
+        L2.forEach(function (x) { x.dh = inBox(x, ROADBOX.dh); x.k = kind(x.type + ' ' + x.det + ' ' + x.msg); });
+        L2.sort(function (a, b2) { return (b2.dh - a.dh) || String(b2.st).localeCompare(String(a.st)); });
+        var dh = L2.filter(function (x) { return x.dh; }), cnt = function (arr, n) { return arr.filter(function (x) { return x.k[0] === n; }).length; };
+        cardsBox.innerHTML = ''; var keep = view; view = cardsBox;
+        cardsRow([
+          { l: '동해시 안', sub: '지금 돌발·통제', ic: 'car', heroBg: dh.length ? 'linear-gradient(135deg,#C0392B,#E0533F)' : '', v: dh.length, u: '건', chips: [['인근 포함 ' + L2.length + '건', 'navy']] },
+          { l: '사고', sub: '동해·인근', ic: 'warn', col: '#D9534F', bg: '#FCEBE8', v: cnt(L2, '사고'), u: '건' },
+          { l: '공사·작업', sub: '동해·인근', ic: 'factory', col: '#F0A04B', bg: '#FDF1E3', v: cnt(L2, '공사·작업'), u: '건' },
+          { l: '통제·재난', sub: '동해·인근', ic: 'drop', col: '#7A4FC9', bg: '#EFE8FA', v: cnt(L2, '통제·재난'), u: '건' }
+        ]);
+        view = keep;
+        listBox.innerHTML = '';
+        if (!L2.length) listBox.appendChild(el('div', { class: 'empty', style: 'font-size:18px', text: '지금 동해와 인근 도로에 돌발·통제가 없습니다' }));
+        L2.forEach(function (x) {
+          listBox.appendChild(el('div', { style: 'display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:' + (x.dh ? '#FFF4F2' : '#F6F8FC') + ';font-size:18px' }, [
+            el('span', { style: 'flex:none;font-size:15px;font-weight:900;padding:3px 10px;border-radius:999px;color:#fff;background:' + x.k[1], text: (x.dh ? '동해 · ' : '') + (x.det || x.type || x.k[0]) }),
+            el('div', { style: 'min-width:0;display:flex;flex-direction:column;line-height:1.25' }, [
+              el('span', { style: 'font-weight:800;color:#1B2B45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: (x.road ? x.road + (x.dir ? '(' + x.dir + ') ' : ' ') : '') + x.msg }),
+              el('span', { style: 'color:#5A6B82;font-size:15px', text: [x.cls, dt(x.st) ? dt(x.st) + ' 시작' : '', dt(x.en) ? dt(x.en) + ' 종료 예정' : '', x.lanes].filter(Boolean).join(' · ') })])]));
+        });
+        listP.querySelector('small').textContent = '동해시 안 먼저 · ' + new Date().toTimeString().slice(0, 5) + ' 받음';
+        if (window.L && window.L.map) {
+          if (!map) {
+            map = window.L.map(mb, { zoomControl: false }).setView([37.52, 129.11], 11); baseLayer().addTo(map);
+            var d = ROADBOX.dh, n = ROADBOX.near; map.fitBounds([[n[2], n[0]], [n[3], n[1]]]); window.L.rectangle([[d[2], d[0]], [d[3], d[1]]], { color: '#1B3A6B', weight: 1.5, dashArray: '6 6', fill: false }).addTo(map);
+          }
+          if (layer) layer.remove(); layer = window.L.layerGroup().addTo(map);
+          L2.forEach(function (x) { window.L.circleMarker([x.lat, x.lng], { radius: x.dh ? 10 : 7, color: '#fff', weight: 2, fillColor: x.k[1], fillOpacity: .9 }).addTo(layer).bindTooltip((x.road || '') + ' ' + x.msg); });
+        }
+        setTimeout(load, 5 * 60 * 1000);
+      }).catch(function () {
+        listBox.innerHTML = ''; listBox.appendChild(el('div', { class: 'empty', style: 'font-size:18px', text: '국가교통정보센터에 연결하지 못했습니다(국내 인터넷에서만 열림) · 5분 뒤 다시' }));
+        setTimeout(load, 5 * 60 * 1000);
+      });
+    }
+    setTimeout(load, 0);
   }
   var LSTILES = [];   // 동해 바탕 지도(저장해 둔 OSM z13 타일)
   [7031, 7032, 7033, 7034, 7035].forEach(function (x) { [3171, 3172, 3173, 3174, 3175].forEach(function (y) { if (x === 7035 && y === 3171) return; var n = Math.pow(2, 13), f = function (yy) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * yy / n))) * 180 / Math.PI; };
@@ -3882,12 +3943,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-07a', day: '2026-12-07', at: '2026년 12월 7일(월) 09:00', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-07b', day: '2026-12-07', at: '2026년 12월 7일(월) 12:40', by: '동해시 관리자', items: [
+    ['새 내용', '재난 및 산불 › 「도로 돌발·통제」', '동해·인근 도로 사고·공사·침수 통제 실시간', 'fire:road'],
     ['새 내용', '한눈에 보기 › 「오늘의 특이사항」', '월요일·공휴일 뒤엔 쉬는 날까지 · 지난 보고 누적', 'main:brief'],
     ['새 내용', '맨 위 「▦ QR」·「📋 주소 복사」', '휴대폰 카메라로 찍으면 시장실이 바로 열림 · 옆 「📋 주소 복사」', 'main'],
     ['새 내용', '산사태 · 이력 지도', '동해 발령 이력을 누르면 그때 구역을 3D 지도에 표시(1년 보관)', 'fire:ls'],
     ['새 탭', '재난 및 산불 › 「산사태」', '강원 18개 시·군 산사태 예보·예측·위기경보', 'fire:ls'],
-    ['새 내용', '복지 · 복지시설 종사자', '사회복지시설 종사자 2,110명 카드 추가', 'social'],
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }
