@@ -1805,7 +1805,7 @@ function startApp() {
     document.body.appendChild(back);
   }
   function screenRoad() {
-    lifeTitle('도로 돌발·통제 · 동해와 인근', '국가교통정보센터 돌발상황 · 화면을 연 브라우저에서 바로 받음 · 5분마다 다시');
+    lifeTitle('도로 돌발·통제 · 동해와 인근', '국가교통정보센터 돌발상황·재난상황(침수·하천범람·땅꺼짐·화재) · 화면을 연 브라우저에서 바로 받음 · 5분마다 다시');
     view.style.gridTemplateColumns = 'minmax(0, 1.25fr) minmax(0, 1fr)';
     view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
     var cardsBox = el('div', { style: 'grid-column:1 / -1' }), mb = el('div', { class: 'tmap', style: 'height:100%;min-height:0' }), listBox = el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' });
@@ -1815,17 +1815,34 @@ function startApp() {
     var k = (D.map || {}).its, map = null, layer = null, camLayer = null;
     function openCam(x) { cctvLoad(k).then(function (cams) { cctvModal((x.road || '') + ' ' + x.msg, '가까운 CCTV 3곳 · ' + (x.det || x.type || ''), cctvNear(cams, x.lat, x.lng, 3)); }); }
     function inBox(x, b) { return x.lng >= b[0] && x.lng <= b[1] && x.lat >= b[2] && x.lat <= b[3]; }
-    function kind(t) { return /사고/.test(t) ? ['사고', '#D9534F'] : /공사|작업/.test(t) ? ['공사·작업', '#F0A04B'] : /통제|재난|기상|침수|낙석|산사태|화재/.test(t) ? ['통제·재난', '#7A4FC9'] : ['기타', '#6B7686']; }
+    function kind(t) { return /재난|침수|범람|땅꺼짐|화재/.test(t) ? ['통제·재난', '#7A4FC9'] : /사고/.test(t) ? ['사고', '#D9534F'] : /공사|작업/.test(t) ? ['공사·작업', '#F0A04B'] : /통제|기상|낙석|산사태/.test(t) ? ['통제·재난', '#7A4FC9'] : ['기타', '#6B7686']; }
     function dt(v) { v = String(v || ''); return v.length >= 12 ? v.slice(4, 6) + '/' + v.slice(6, 8) + ' ' + v.slice(8, 10) + ':' + v.slice(10, 12) : ''; }
     function load() {
       if (!view.contains(listBox)) return;
       var b = ROADBOX.near, u = 'https://openapi.its.go.kr:9443/eventInfo?apiKey=' + encodeURIComponent(k) + '&type=all&eventType=all&getType=json&minX=' + b[0] + '&maxX=' + b[1] + '&minY=' + b[2] + '&maxY=' + b[3];
-      fetch(u).then(function (r) { return r.text(); }).then(function (t) {
-        var j = null; try { j = JSON.parse(t); } catch (e) { /* xml */ }
+      // 재난상황정보(disasterInfo: D03 침수·D04 하천범람·D06 땅꺼짐·D07 화재) — 최근 3일, 해제·복구완료·진화완료는 뺌
+      var d0 = new Date(Date.now() - 3 * 86400000), DU = 'https://openapi.its.go.kr:9443/disasterInfo?apiKey=' + encodeURIComponent(k) + '&category=D&eventType=all&getType=json&startDate=' + dateYmd(d0) + '&endDate=' + dateYmd(new Date()) + '&minX=' + b[0] + '&maxX=' + b[1] + '&minY=' + b[2] + '&maxY=' + b[3];
+      var DT = { D03: '침수', D04: '하천범람', D06: '땅꺼짐', D07: '화재' }, BLK = { 2: '부분통제', 3: '차로부분통제', 4: '전면통제', 5: '우회통행', 6: '양방향교차통행' };
+      var dis = fetch(DU).then(function (r) { return r.text(); }).then(function (t) {
+        var arr = [];
+        try { var j = JSON.parse(t); arr = [].concat(j.data || (j.body || {}).items || ((j.response || {}).body || {}).items || []); if (arr.length === 1 && arr[0] && arr[0].item) arr = [].concat(arr[0].item); }
+        catch (e) { var dx = new DOMParser().parseFromString(t, 'text/xml'); arr = [].slice.call(dx.getElementsByTagName('item')).concat([].slice.call(dx.getElementsByTagName('data'))).map(function (d) { var o = {}; [].slice.call(d.children).forEach(function (c) { o[c.tagName] = c.textContent; }); return o; }); }
+        return arr.map(function (x) {
+          var li = String(x.LocationInfo || x.locationInfo || ''), lt = String(x.LocationInfoType || x.locationInfoType || (/POLYGON/i.test(li) ? '3' : ''));
+          var pts = li.replace(/^[A-Z]+\s*\(+|\)+$/gi, '').split(',').map(function (p) { var q = p.trim().split(/\s+/); return [+q[1], +q[0]]; }).filter(function (q) { return q[0] && q[1]; });
+          if (!pts.length) return null;
+          var st = String(x.status || ''), off = /해제|^3$/.test(st) || (x.eventType === 'D07' && st === '2') || (x.eventType === 'D07' && st === '3');
+          if (off || (x.endDate && String(x.endDate) < dateYmd(new Date()) + '000000')) return null;
+          var c = pts[Math.floor(pts.length / 2)];
+          return { lat: c[0], lng: c[1], shape: pts.length > 1 ? pts : null, poly: lt === '3', type: '재난', det: DT[x.eventType] || '재난', road: x.roadName && x.roadName !== 'null' ? x.roadName : (x.socName || ''), dir: '', lanes: BLK[x.lanesBlockType] || x.lanesBlocked || '', msg: x.message || '', st: x.startDate, en: x.endDate, cls: '재난상황' + (st && st !== 'null' ? ' · ' + st : '') };
+        }).filter(Boolean);
+      }).catch(function () { return []; });
+      fetch(u).then(function (r) { return r.text(); }).then(function (t) { return dis.then(function (D2) { return [t, D2]; }); }).then(function (td) {
+        var t = td[0], j = null; try { j = JSON.parse(t); } catch (e) { /* xml */ }
         var it = j ? (((j.body || (j.response || {}).body || {}).items) || []) : [];
         if (it && !Array.isArray(it)) it = it.item ? [].concat(it.item) : [];
         var L2 = it.map(function (x) { return { lng: +x.coordX, lat: +x.coordY, type: x.eventType || '', det: x.eventDetailType || '', road: x.roadName || '', dir: x.roadDrcType || '', lanes: x.lanesBlocked || '', msg: x.message || '', st: x.startDate, en: x.endDate, cls: x.type || '' }; })
-          .filter(function (x) { return x.lat && x.lng && inBox(x, ROADBOX.near); });
+          .concat(td[1]).filter(function (x) { return x.lat && x.lng && inBox(x, ROADBOX.near); });
         L2.forEach(function (x) { x.dh = inBox(x, ROADBOX.dh); x.k = kind(x.type + ' ' + x.det + ' ' + x.msg); });
         L2.sort(function (a, b2) { return (b2.dh - a.dh) || String(b2.st).localeCompare(String(a.st)); });
         var dh = L2.filter(function (x) { return x.dh; }), cnt = function (arr, n) { return arr.filter(function (x) { return x.k[0] === n; }).length; };
@@ -1853,6 +1870,7 @@ function startApp() {
             var d = ROADBOX.dh, n = ROADBOX.near; map.fitBounds([[n[2], n[0]], [n[3], n[1]]]); window.L.rectangle([[d[2], d[0]], [d[3], d[1]]], { color: '#1B3A6B', weight: 1.5, dashArray: '6 6', fill: false }).addTo(map);
           }
           if (layer) layer.remove(); layer = window.L.layerGroup().addTo(map);
+          L2.forEach(function (x) { if (x.shape) (x.poly ? window.L.polygon(x.shape, { color: x.k[1], weight: 3, fillOpacity: .2 }) : window.L.polyline(x.shape, { color: x.k[1], weight: 5, opacity: .8 })).addTo(layer); });
           L2.forEach(function (x) { window.L.circleMarker([x.lat, x.lng], { radius: x.dh ? 10 : 7, color: '#fff', weight: 2, fillColor: x.k[1], fillOpacity: .9 }).addTo(layer).bindTooltip((x.road || '') + ' ' + x.msg + ' · 누르면 가까운 CCTV').on('click', function () { openCam(x); }); });
           cctvLoad(k).then(function (cams) {
             if (!map || camLayer) return; camLayer = window.L.layerGroup().addTo(map);
