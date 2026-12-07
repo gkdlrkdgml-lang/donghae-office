@@ -947,6 +947,21 @@ def main():
                 t = 'ERR ' + str(e)
             say('[HP] 중계 %s %s' % (ep, t[:700]))
         return
+    if os.environ.get('PROBE_ONLY') == 'snow':   # 기상청 API허브 적설
+        import urllib.request, datetime
+        k = os.environ.get('KMA_HUB_KEY', '').strip()
+        say('[SN] 키 길이 %d' % len(k))
+        tm = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).strftime('%Y%m%d%H00')
+        for u in ('https://apihub.kma.go.kr/api/typ01/url/kma_snow1.php?sd=tot&tm=%s&help=1&authKey=%s' % (tm, k),
+                  'https://apihub.kma.go.kr/api/typ01/url/kma_snow1.php?sd=day&tm=%s&help=0&authKey=%s' % (tm, k)):
+            try:
+                t = urllib.request.urlopen(u, timeout=40).read().decode('euc-kr', 'replace')
+            except Exception as e:  # noqa: BLE001
+                t = 'ERR ' + str(e)
+            lines = t.splitlines()
+            say('[SN] %d줄 머리: %s' % (len(lines), ' / '.join(lines[:14])[:1500]))
+            say('[SN] 강원 동해안: %s' % [l for l in lines if any(n in l for n in ('동해', '강릉', '삼척', '대관령', '태백', '106', '105'))][:10])
+        return
     if os.environ.get('PROBE_ONLY') == 'its':   # 국가교통정보센터 돌발상황·재난상황 — 동해 둘레(시험)
         import urllib.request, urllib.parse
         k = os.environ.get('ITS_KEY', '').strip()
