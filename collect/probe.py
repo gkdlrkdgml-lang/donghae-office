@@ -947,6 +947,21 @@ def main():
                 t = 'ERR ' + str(e)
             say('[HP] 중계 %s %s' % (ep, t[:700]))
         return
+    if os.environ.get('PROBE_ONLY') == 'its':   # 국가교통정보센터 돌발상황·재난상황 — 동해 둘레(시험)
+        import urllib.request, urllib.parse
+        k = os.environ.get('ITS_KEY', '').strip()
+        say('[IT] 키 길이 %d' % len(k))
+        box = {'minX': '128.95', 'maxX': '129.20', 'minY': '37.42', 'maxY': '37.62'}
+        for ep, prm in (('eventInfo', dict(box, type='all', eventType='all', getType='json')),
+                        ('eventInfo', dict(type='all', eventType='all', getType='json', minX='128.0', maxX='129.6', minY='37.0', maxY='38.6')),
+                        ('disasterInfo', dict(box, getType='json')), ('disaster', dict(box, getType='json'))):
+            q = urllib.parse.urlencode(dict(prm, apiKey=k))
+            try:
+                t = urllib.request.urlopen('https://openapi.its.go.kr:9443/%s?%s' % (ep, q), timeout=40).read().decode('utf-8', 'replace')
+            except Exception as e:  # noqa: BLE001
+                t = 'ERR ' + str(e) + ' ' + (e.read()[:300].decode('utf-8', 'replace') if hasattr(e, 'read') else '')
+            say('[IT] %s %s → %s' % (ep, prm.get('minX'), t.replace(chr(10), ' ')[:2500]))
+        return
     if os.environ.get('PROBE_ONLY') == 'wipanm':   # 위판 원본에 올라온 달
         import wipan
         mi = wipan.months_index()
