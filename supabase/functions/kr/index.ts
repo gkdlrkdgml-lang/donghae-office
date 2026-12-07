@@ -3,7 +3,8 @@
 const ALLOW = [/^https:\/\/(www\.)?lofin365\.go\.kr\/lf\/hub\/[A-Z]+$/, /^https:\/\/(www\.)?lofin365\.go\.kr\/portal\/LF\d+\.do$/, /^https:\/\/(www\.)?lofin365\.go\.kr\/resources\/js\/[\w.-]+\.js$/,
   /^https:\/\/(www\.)?lofin365\.go\.kr\/lf\/pfinDtaOpen\/dtst\/dtstSvi\/retvDtstDts(Api|Sheet|Time)\.do$/,
   /^https:\/\/bigdata\.kepco\.co\.kr\/openapi\/v1\/[A-Za-z]+\/[A-Za-z]+\.do$/,
-  /^https:\/\/apis\.data\.go\.kr\/B551182\/(hospInfoServicev2\/getHospBasisList|pharmacyInfoService\/getParmacyBasisList)$/];  // 심평원 병원·약국(2026-12 해외 403)  // 한전 전력 데이터(해외에서 자주 끊김)  // 데이터셋 안내(요청 주소·인자)  // 지방재정365 자료(hub)·공개 안내 화면(portal)만
+  /^https:\/\/apis\.data\.go\.kr\/B551182\/(hospInfoServicev2\/getHospBasisList|pharmacyInfoService\/getParmacyBasisList)$/,
+  /^https:\/\/openapi\.its\.go\.kr:9443\/[A-Za-z]+$/];  // 국가교통정보센터 돌발·재난상황(해외 접속 막힘)  // 심평원 병원·약국(2026-12 해외 403)  // 한전 전력 데이터(해외에서 자주 끊김)  // 데이터셋 안내(요청 주소·인자)  // 지방재정365 자료(hub)·공개 안내 화면(portal)만
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
