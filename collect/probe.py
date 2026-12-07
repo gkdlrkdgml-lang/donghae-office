@@ -947,6 +947,11 @@ def main():
                 t = 'ERR ' + str(e)
             say('[HP] 중계 %s %s' % (ep, t[:700]))
         return
+    if os.environ.get('PROBE_ONLY') == 'wipanm':   # 위판 원본에 올라온 달
+        import wipan
+        mi = wipan.months_index()
+        say('[WM] %s' % (sorted(mi)[-5:] if isinstance(mi, dict) else str(mi)[-400:]))
+        return
     if os.environ.get('PROBE_ONLY') == 'holiday':   # 한국천문연구원 특일정보(공휴일)
         import urllib.request, urllib.parse
         k = urllib.parse.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
