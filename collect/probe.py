@@ -962,7 +962,7 @@ def main():
                         rq = urllib.request.Request('https://dapi.kakao.com/v2/local/%s?%s' % (ep, urllib.parse.urlencode({'query': q, 'size': 5})), headers={'Authorization': 'KakaoAK ' + k})
                         d = json.loads(urllib.request.urlopen(rq, timeout=20).read().decode('utf-8'))
                     except Exception as e:  # noqa: BLE001
-                        say('[TG] 오류 %s %s' % (q, str(e)[:120])); d = {}
+                        d = {}
                     for x in d.get('documents') or []:
                         ad = (x.get('address_name') or '') + ' ' + (x.get('road_address_name') or '')
                         if '동해시' in ad:
@@ -972,6 +972,20 @@ def main():
                         break
                 if hit:
                     break
+            if not hit:   # 카카오 안 되면 오픈스트리트맵(Nominatim, 1초 간격)
+                import time as _t
+                for q in (sp['name'] + ', 동해시', sp['name'], (sp.get('addr') or '').replace('동해시 ', '동해시 ') ):
+                    if not q.strip(', '):
+                        continue
+                    _t.sleep(1.1)
+                    try:
+                        rq = urllib.request.Request('https://nominatim.openstreetmap.org/search?' + urllib.parse.urlencode({'q': q, 'format': 'json', 'limit': 5, 'countrycodes': 'kr', 'viewbox': '128.95,37.62,129.20,37.42', 'bounded': 1, 'accept-language': 'ko'}), headers={'User-Agent': 'donghae-office/1.0 (gkdlrkdgml-lang@users.noreply.github.com)'})
+                        d = json.loads(urllib.request.urlopen(rq, timeout=20).read().decode('utf-8'))
+                    except Exception as e:  # noqa: BLE001
+                        d = []
+                    if d:
+                        x = d[0]; hit = {'lat': round(float(x['lat']), 6), 'lng': round(float(x['lon']), 6), 'kname': x.get('display_name', '')[:60], 'q': q, 'src': 'osm'}
+                        break
             res[sp['name']] = hit
         say('[TG] ' + json.dumps(res, ensure_ascii=False))
         return
