@@ -947,6 +947,21 @@ def main():
                 t = 'ERR ' + str(e)
             say('[HP] 중계 %s %s' % (ep, t[:700]))
         return
+    if os.environ.get('PROBE_ONLY') == 'tourlist':   # 관광공사 동해 관광정보 전부(좌표·사진) → [TL] JSON
+        import urllib.request, urllib.parse
+        k = urllib.parse.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+        allx = []
+        for ct in ('12', '14', '15', '25', '28', '32', '38'):
+            q = urllib.parse.urlencode({'serviceKey': k, 'MobileOS': 'ETC', 'MobileApp': 'donghae', '_type': 'json', 'numOfRows': '500', 'pageNo': '1', 'lDongRegnCd': '51', 'lDongSignguCd': '170', 'contentTypeId': ct, 'arrange': 'A'})
+            try:
+                d = json.loads(urllib.request.urlopen('https://apis.data.go.kr/B551011/KorService2/areaBasedList2?' + q, timeout=40).read().decode('utf-8'))
+                it = ((((d.get('response') or {}).get('body') or {}).get('items') or {}) or {}).get('item') or []
+            except Exception as e:  # noqa: BLE001
+                say('[TL] 오류 %s %s' % (ct, str(e)[:200])); it = []
+            for x in it:
+                allx.append([x.get('title'), ct, x.get('mapy'), x.get('mapx'), x.get('addr1'), x.get('tel'), x.get('firstimage'), x.get('contentid')])
+        say('[TL] ' + json.dumps(allx, ensure_ascii=False))
+        return
     if os.environ.get('PROBE_ONLY') == 'tourgeo':   # 관광지도 명소 좌표(카카오 장소 검색) → [TG] JSON
         import urllib.request, urllib.parse
         k = os.environ.get('KAKAO_REST_KEY', '').strip()
