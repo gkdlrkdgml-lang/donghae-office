@@ -86,6 +86,7 @@ map.on('style.load',function(){
   map.addLayer({id:'sp',type:'symbol',source:'sp',layout:{'icon-image':['get','img'],'icon-size':['case',['==',['get','big'],1],1.15,0.85],'icon-allow-overlap':true,'symbol-sort-key':['-',0,['get','big']],
    'text-field':['get','n'],'text-font':['Open Sans Bold'],'text-size':['case',['==',['get','big'],1],15,12],'text-offset':[0,1.9],'text-anchor':'top','text-optional':true,'text-padding':2},
    paint:{'text-color':'#fff','text-halo-color':'#0B1A33','text-halo-width':2}});
+  if(typeof onTop==='function')onTop();
  });
  // 누르면 설명
  var byN={};SP.forEach(function(x){byN[x.name]=x;});
@@ -93,22 +94,38 @@ map.on('style.load',function(){
   var el=document.getElementById('info');el.style.color='#13233D';el.innerHTML=h;map.easeTo({center:[x.lng,x.lat],zoom:Math.max(map.getZoom(),13.5),duration:900});}
  map.on('click','sp',function(e){var f=e.features&&e.features[0];if(f)show(byN[f.properties.n]);});
  map.on('mouseenter','sp',function(){map.getCanvas().style.cursor='pointer';});map.on('mouseleave','sp',function(){map.getCanvas().style.cursor='';});
- // 코스: 순서대로 선 + 번호
+ // 코스: 흰 테두리 굵은 보라 선 + 큰 번호(아이콘 위), 도식(순서 그림), 「코스 따라가기」(한 곳씩 날아가며 돌기)
  map.addSource('co',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
- map.addLayer({id:'co-line',type:'line',source:'co',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#B794F4','line-width':5,'line-dasharray':[1,1.5]}});
- map.addLayer({id:'co-n',type:'circle',source:'co',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':13,'circle-color':'#7A4FC9','circle-stroke-color':'#fff','circle-stroke-width':2,'circle-translate':[-18,-18]}});
- map.addLayer({id:'co-t',type:'symbol',source:'co',filter:['==',['geometry-type'],'Point'],layout:{'text-field':['get','i'],'text-font':['Open Sans Bold'],'text-size':14,'text-allow-overlap':true,'text-offset':[-1.3,-1.3]},paint:{'text-color':'#fff'}});
- var cur=-1,cs=document.getElementById('cs');
- CO.forEach(function(c,i){var b=document.createElement('span');b.className='ch';b.textContent=c.name;b.onclick=function(){cur=cur===i?-1:i;[].forEach.call(cs.children,function(e,k){e.className='ch'+(k===cur?' on':'');});
-  var pts=cur<0?[]:c.stops.map(function(n){return byN[n];}).filter(Boolean),F=[];
-  if(pts.length>1)F.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:pts.map(function(x){return [x.lng,x.lat];})}});
-  pts.forEach(function(x,k){F.push({type:'Feature',properties:{i:String(k+1)},geometry:{type:'Point',coordinates:[x.lng,x.lat]}});});
-  map.getSource('co').setData({type:'FeatureCollection',features:F});
-  var el=document.getElementById('info');
-  if(pts.length){var bb=new maplibregl.LngLatBounds();pts.forEach(function(x){bb.extend([x.lng,x.lat]);});map.fitBounds(bb,{padding:MOB?{top:60,bottom:innerHeight*.5,left:30,right:30}:{top:80,bottom:80,left:80,right:380},maxZoom:13.5,duration:1000});
-   el.style.color='#13233D';el.innerHTML='<div class="nm" style="color:#7A4FC9">'+c.name+'</div><div class="a">'+c.stops.length+'곳'+((c.night||[]).length?' · '+(c.night.length)+'박':' · 당일')+' · 동해시 관광 리플릿 추천 코스</div>'+c.stops.map(function(n,k){var x=byN[n]||{},t=(x.desc||x.more||'').split(/(?<=[다요])\.\s|\.\s/)[0];return '<div class="st" data-n="'+n+'"><b>'+(k+1)+'</b><div><div style="font-weight:800">'+n+((c.night||[]).indexOf(n)>=0&&c.stops.indexOf(n)===k?' 🌙 1박':'')+'</div>'+(t?'<div class="x">'+t.slice(0,70)+(t.length>70?'…':'')+'</div>':'')+'</div></div>';}).join('');
-   [].forEach.call(el.querySelectorAll('.st'),function(d){d.onclick=function(){var x=byN[d.getAttribute('data-n')];if(x)show(x);};});}
-  };cs.appendChild(b);});
+ map.addLayer({id:'co-case',type:'line',source:'co',filter:['==',['geometry-type'],'LineString'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':11,'line-opacity':.95}});
+ map.addLayer({id:'co-line',type:'line',source:'co',filter:['==',['geometry-type'],'LineString'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#7A4FC9','line-width':6}});
+ map.addLayer({id:'co-n',type:'circle',source:'co',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':['case',['==',['get','on'],1],19,15],'circle-color':['case',['==',['get','on'],1],'#FF6B35','#7A4FC9'],'circle-stroke-color':'#fff','circle-stroke-width':3,'circle-translate':[0,-34],'circle-pitch-alignment':'viewport'}});
+ map.addLayer({id:'co-t',type:'symbol',source:'co',filter:['==',['geometry-type'],'Point'],layout:{'text-field':['get','i'],'text-font':['Open Sans Bold'],'text-size':16,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#fff','text-translate':[0,-34]}});
+ function onTop(){['co-case','co-line','co-n','co-t'].forEach(function(l){if(map.getLayer(l))map.moveLayer(l);});}
+ var cur=-1,cs=document.getElementById('cs'),tour=null,tk=0;
+ function setCo(c,pts,on){var F=[];if(pts.length>1)F.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:pts.map(function(x){return [x.lng,x.lat];})}});
+  pts.forEach(function(x,k){F.push({type:'Feature',properties:{i:String(k+1),on:k===on?1:0},geometry:{type:'Point',coordinates:[x.lng,x.lat]}});});map.getSource('co').setData({type:'FeatureCollection',features:F});onTop();}
+ function diagram(c,on){var h='<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 0;margin:8px 0 4px">';
+  c.stops.forEach(function(n,k){var x=byN[n]||{},key=null;TM_ICW.some(function(w){if(w[0].test(n)){key=w[1];return true;}return false;});key=key||TM_ICC[x.cat]||'pin';
+   var night=(c.night||[]).indexOf(n)>=0&&c.stops.indexOf(n)===k,hi=k===on;
+   h+='<div class="dg" data-k="'+k+'" style="width:62px;display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative">'+(k<c.stops.length-1?'<span style="position:absolute;top:21px;left:44px;width:36px;height:3px;background:#B794F4"></span>':'')+
+    '<span style="position:relative;width:40px;height:40px;border-radius:50%;background:'+(TM_RC[x.region]||'#7A4FC9')+';border:3px solid '+(hi?'#FF6B35':'#fff')+';box-shadow:0 2px 6px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+TM_IC[key]+'</svg><b style="position:absolute;top:-7px;left:-7px;width:18px;height:18px;border-radius:9px;background:'+(hi?'#FF6B35':'#7A4FC9')+';color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center">'+(k+1)+'</b></span>'+
+    '<span style="font-size:11.5px;font-weight:800;text-align:center;line-height:1.2;margin-top:3px;word-break:keep-all">'+n+'</span>'+(night?'<span style="font-size:11px;color:#7A4FC9;font-weight:900">🌙 1박</span>':'')+'</div>';});
+  return h+'</div>';}
+ function render(c,on){var pts=c.stops.map(function(n){return byN[n];}).filter(Boolean),el=document.getElementById('info');setCo(c,pts,on);
+  var x=on>=0?byN[c.stops[on]]:null,t=x?(x.desc||x.more||''):'';
+  el.style.color='#13233D';el.innerHTML='<div class="nm" style="color:#7A4FC9">'+c.name+'</div><div class="a">'+c.stops.length+'곳'+((c.night||[]).length?' · '+c.night.length+'박':' · 당일')+' · 동해시 관광 리플릿 추천 코스</div>'+diagram(c,on)+
+   '<button id="tourb" type="button" style="font:800 15px Pretendard,system-ui,sans-serif;padding:8px 14px;border-radius:10px;border:0;background:'+(tour?'#13233D':'#FF6B35')+';color:#fff;cursor:pointer;margin:4px 0">'+(tour?'⏸ 따라가기 멈춤':'▶ 코스 따라가기')+'</button>'+
+   (x?'<div style="margin-top:8px;padding:10px;border-radius:10px;background:#F4F0FC"><div style="font-weight:900;font-size:17px">'+(on+1)+'. '+x.name+'</div>'+(x.img?'<img src="'+x.img+'" alt="">':'')+(t?'<div class="d">'+t+'</div>':'')+((x.addr||x.tel)?'<div class="a">'+[x.addr,x.tel].filter(Boolean).join(' · ')+'</div>':'')+'</div>':'');
+  [].forEach.call(el.querySelectorAll('.dg'),function(d){d.onclick=function(){stopTour();tk=+d.getAttribute('data-k');go(c,tk,false);};});
+  document.getElementById('tourb').onclick=function(){if(tour)stopTour();else startTour(c);render(c,tour?tk:on);};}
+ function go(c,k,auto){var x=byN[c.stops[k]];if(!x)return;render(c,k);map.flyTo({center:[x.lng,x.lat],zoom:14.2,pitch:65,bearing:map.getBearing()+40,duration:auto?3500:1800,essential:true});
+  if(auto){clearTimeout(tour);tour=setTimeout(function(){if(!tour)return;map.easeTo({bearing:map.getBearing()+60,duration:2500,easing:function(t){return t;}});tour=setTimeout(function(){if(!tour)return;tk=k+1;if(tk>=c.stops.length){stopTour();overview(c);return;}go(c,tk,true);},2600);},3600);}}
+ function stopTour(){clearTimeout(tour);tour=null;}
+ function startTour(c){tk=0;tour=1;go(c,0,true);}
+ function overview(c){var pts=c.stops.map(function(n){return byN[n];}).filter(Boolean),bb=new maplibregl.LngLatBounds();pts.forEach(function(x){bb.extend([x.lng,x.lat]);});
+  map.fitBounds(bb,{padding:MOB?{top:60,bottom:innerHeight*.5,left:30,right:30}:{top:90,bottom:90,left:90,right:400},maxZoom:13.5,pitch:55,duration:1400});render(c,-1);}
+ CO.forEach(function(c,i){var b=document.createElement('span');b.className='ch';b.textContent=c.name;b.onclick=function(){stopTour();cur=cur===i?-1:i;[].forEach.call(cs.children,function(e,k){e.className='ch'+(k===cur?' on':'');});
+  if(cur<0){map.getSource('co').setData({type:'FeatureCollection',features:[]});document.getElementById('info').innerHTML='코스를 고르거나 아이콘을 누르세요.';return;}overview(c);};cs.appendChild(b);});
  var home={center:[129.085,37.515],zoom:MOB?10.8:11.6,pitch:MOB?50:62,bearing:-75};
  document.getElementById('all').onclick=function(){map.flyTo(Object.assign({duration:1200},home));};
  // A3 인쇄: 지금 보이는 3D 화면 + 코스·설명을 A3 가로 한 장으로
