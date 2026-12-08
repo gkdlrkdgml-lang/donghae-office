@@ -843,6 +843,10 @@ def build(state, S, C):
                             'names': health.NAME, 'late': [str(x).replace('`', '') for x in health.late()]}
         except Exception as e:  # noqa: BLE001
             log('특이사항 내보내기 실패: %s' % e)
+        try:   # 전체 관광지도(동해시 관광 리플릿 명소·코스, 좌표는 관광공사·OSM)
+            out['tourmap'] = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'tourmap.json'), encoding='utf-8'))
+        except Exception as e:  # noqa: BLE001
+            log('관광지도 설정 읽기 실패: %s' % e)
         out['welfare_manual'] = {k: v for k, v in json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'welfare_manual.json'), encoding='utf-8')).items() if not k.startswith('_')}
         out['dc'] = dict(json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'datacenter.json'), encoding='utf-8')), news=out['life'].pop('dcnews', None) or [])
     except Exception as e:  # noqa: BLE001

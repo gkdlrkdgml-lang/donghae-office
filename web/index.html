@@ -63,6 +63,10 @@
   #moreMenu { position: absolute; right: 0; top: 52px; z-index: 95; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15,30,60,.25); padding: 8px; min-width: 220px; }
   #moreMenu button { display: block; width: 100%; text-align: left; font: inherit; font-size: 22px; font-weight: 800; color: #2B3443; background: none; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
   #moreMenu button:hover, #moreMenu button.cur { background: #E8F0FC; color: #1F6FD1; }
+  .leaflet-tooltip.tmLbl { font: 800 13px Pretendard, system-ui, sans-serif; color: #1B2B45; background: rgba(255,255,255,.92); border: 0; box-shadow: 0 2px 6px rgba(0,0,0,.2); padding: 2px 7px; border-radius: 7px; }
+  .leaflet-tooltip.tmLbl::before { display: none; }
+  .leaflet-tooltip.tmReg { font: 900 20px Pretendard, system-ui, sans-serif; color: #1B2B45; background: transparent; border: 0; box-shadow: none; text-shadow: 0 0 4px #fff, 0 0 8px #fff; }
+  .leaflet-tooltip.tmReg::before { display: none; }
   #qrBtn, #cpBtn { font: inherit; font-size: 16px; font-weight: 800; color: #1B3A6B; background: #fff; border: 1.5px solid #1B3A6B; border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
   #qrBack { position: fixed; inset: 0; z-index: 9999; background: rgba(10,20,40,.55); display: flex; align-items: center; justify-content: center; }
   #qrBack .qbox { background: #fff; border-radius: 18px; padding: 26px 30px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
@@ -2454,6 +2458,114 @@ function startApp() {
     }));
     panel('관광지별 입장객 · ' + fullName(SN), '명' + (isMe ? ' · 축제 달 vs 평소 = 축제가 열린 달의 월평균이 다른 달보다 몇 % 많은지(' + yms[0].slice(0, 4) + '년~)' : ''), el('table', { class: 'dt big' }, [el('thead', {}, [el('tr', {}, hd.map(function (h, j) { return el('th', { class: j ? 'r' : '', text: h }); }))]), tb]));
   }
+  // 전체 관광지도: 동해시 관광 리플릿(6개 권역) 명소를 한 지도에 — 권역·분류 거르기, 코스, 오늘 집중률, 가까운 CCTV
+  var tmSel = null, tmReg = '', tmCat = '', tmCourse = -1, tmBase = 'map';
+  var TM_RC = { '망상권역': '#2E86DE', '묵호권역': '#0FA3A3', '천곡권역': '#F08A24', '추암권역': '#E0533F', '무릉권역': '#2FA36B' };
+  var TM_MAJOR = { '망상해변': 1, '묵호등대': 1, '도째비골 스카이밸리': 1, '천곡황금박쥐동굴': 1, '추암촛대바위': 1, '무릉별유천지': 1, '삼화사': 1, '베틀바위': 1, '북평민속시장': 1, '별누리천문대': 1, '한섬해변': 1, '두타산 협곡 마천루': 1 };   // 전체 보기에서 이름표를 늘 띄울 곳(겹침 줄이기)
+  var TM_CAT = { beach: ['해변', '🏖️'], sight: ['경관·명소', '🌄'], culture: ['문화·역사', '🏛️'], act: ['체험·레저', '🎢'], stay: ['숙박·캠핑', '🏕️'], food: ['시장·먹거리', '🍽️'], info: ['교통·안내', 'ℹ️'], etc: ['기타', '📍'] };
+  function screenTourMap() {
+    var TM = D.tourmap || {}, SP = (TM.spots || []).filter(function (x) { return x.lat; }), L = D.life || {};
+    lifeTitle('동해시 전체 관광지도', '동해시 관광안내 리플릿 6개 권역 명소 ' + SP.length + '곳 · 위치 한국관광공사 관광정보 · 누르면 설명');
+    view.style.gridTemplateColumns = 'minmax(0, 1.75fr) minmax(0, 1fr)';
+    view.style.gridTemplateRows = '44px minmax(0, 1fr)';
+    // 오늘 집중률(관광공사 혼잡 예측) — 이름이 맞는 곳만
+    var nz = function (t) { return String(t || '').replace(/\(.*?\)|\[.*?\]|[\s&·,]|동해시|동해/g, ''); };
+    var CN = (L.cnctr || {}).spots || {}, T8 = dateYmd(new Date()), cnz = {};
+    Object.keys(CN).forEach(function (n) { var r = CN[n].filter(function (x) { return x[0] === T8; })[0]; if (r) cnz[nz(n)] = [n, r[1]]; });
+    function crowdOf(x) { var k = nz(x.name); return cnz[k] || Object.keys(cnz).filter(function (c) { return c && (c.indexOf(k) >= 0 || k.indexOf(c) >= 0) && Math.min(c.length, k.length) >= 3; }).map(function (c) { return cnz[c]; })[0] || null; }
+    var mb = el('div', { class: 'tmap', style: 'height:100%;min-height:0;position:relative' });
+    var mp = panel('지도', '권역 색 · 아이콘 = 분류 · 숫자 = 코스 순서', [mb]);
+    mp.style.gridRow = '2'; mp.style.minHeight = '0';
+    var side = el('div', { style: 'display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto' });
+    var sp = panel('찾기 · 코스 · 설명', '', [side]); sp.style.gridRow = '2'; sp.style.minHeight = '0';
+    function chip(on, col, txt, fn) { return el('button', { type: 'button', style: 'font:inherit;font-size:15px;font-weight:800;padding:5px 12px;border-radius:999px;cursor:pointer;border:2px solid ' + col + ';background:' + (on ? col : '#fff') + ';color:' + (on ? '#fff' : col), text: txt, onclick: fn }); }
+    var rowR = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, [chip(!tmReg, '#1B3A6B', '전체', function () { tmReg = ''; render(); })].concat(Object.keys(TM_RC).map(function (r) { return chip(tmReg === r, TM_RC[r], r.replace('권역', ''), function () { tmReg = tmReg === r ? '' : r; tmSel = null; render(); }); })));
+    var rowC = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, Object.keys(TM_CAT).filter(function (c) { return SP.some(function (x) { return x.cat === c; }); }).map(function (c) { return chip(tmCat === c, '#5B6B85', TM_CAT[c][1] + ' ' + TM_CAT[c][0], function () { tmCat = tmCat === c ? '' : c; render(); }); }));
+    var rowK = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, (TM.courses || []).map(function (c, i) { return chip(tmCourse === i, '#7A4FC9', c.name, function () { tmCourse = tmCourse === i ? -1 : i; tmSel = null; render(); }); }));
+    side.appendChild(el('div', { style: 'font-size:15px;font-weight:900;color:#5A6B82', text: '권역' })); side.appendChild(rowR);
+    side.appendChild(el('div', { style: 'font-size:15px;font-weight:900;color:#5A6B82', text: '분류' })); side.appendChild(rowC);
+    side.appendChild(el('div', { style: 'font-size:15px;font-weight:900;color:#5A6B82', text: '동해 코스별 여행(리플릿)' })); side.appendChild(rowK);
+    var byName = {}; SP.forEach(function (x) { byName[x.name] = x; });
+    var course = tmCourse >= 0 ? (TM.courses || [])[tmCourse] : null;
+    var vis = SP.filter(function (x) { return (!tmReg || x.region === tmReg) && (!tmCat || x.cat === tmCat); });
+    if (course) { var cs = {}; course.stops.forEach(function (n) { cs[n] = 1; }); vis = SP.filter(function (x) { return cs[x.name]; }); }
+    var cur = tmSel && byName[tmSel];
+    var info = el('div', { style: 'border-radius:14px;background:#F6F8FC;padding:12px 14px' });
+    if (cur) {
+      var cw = crowdOf(cur), ct = TM_CAT[cur.cat] || TM_CAT.etc;
+      info.appendChild(el('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, [
+        el('span', { style: 'font-size:14px;font-weight:900;color:#fff;padding:3px 10px;border-radius:999px;background:' + TM_RC[cur.region], text: cur.region }),
+        el('span', { style: 'font-size:14px;font-weight:800;color:#5A6B82', text: ct[1] + ' ' + ct[0] }),
+        cw ? el('span', { style: 'font-size:14px;font-weight:900;padding:3px 10px;border-radius:999px;background:' + clv(cw[1])[1] + ';color:' + clv(cw[1])[2], text: '오늘 집중률 ' + Math.round(cw[1]) }) : null].filter(Boolean)));
+      info.appendChild(el('div', { style: 'font-size:24px;font-weight:900;color:#1B2B45;margin-top:6px', text: cur.name }));
+      if (cur.img) info.appendChild(el('img', { src: cur.img, alt: cur.name, loading: 'lazy', style: 'width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-top:8px' }));
+      if (cur.desc) info.appendChild(el('div', { style: 'font-size:17px;color:#2B3A52;margin-top:8px;line-height:1.45', text: cur.desc }));
+      if (cur.addr || cur.tel) info.appendChild(el('div', { style: 'font-size:15px;color:#5A6B82;margin-top:6px', text: [cur.addr, cur.tel].filter(Boolean).join(' · ') }));
+      var btns = el('div', { style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap' });
+      if ((D.map || {}).its) btns.appendChild(el('button', { type: 'button', style: 'font:inherit;font-size:15px;font-weight:800;padding:6px 14px;border-radius:9px;border:0;background:#1F6FD1;color:#fff;cursor:pointer', text: '📹 가까운 CCTV', onclick: function () { cctvLoad(D.map.its).then(function (cams) { cctvModal(cur.name + ' 주변', '가까운 CCTV 3곳 · 국가교통정보센터', cctvNear(cams, cur.lat, cur.lng, 3)); }); } }));
+      btns.appendChild(el('a', { href: 'https://map.kakao.com/link/to/' + encodeURIComponent(cur.name) + ',' + cur.lat + ',' + cur.lng, target: '_blank', rel: 'noopener', style: 'font-size:15px;font-weight:800;padding:6px 14px;border-radius:9px;background:#FEE500;color:#191919;text-decoration:none', text: '🧭 길찾기' }));
+      info.appendChild(btns);
+    } else if (course) {
+      info.appendChild(el('div', { style: 'font-size:20px;font-weight:900;color:#7A4FC9', text: course.name }));
+      info.appendChild(el('div', { style: 'font-size:16px;color:#2B3A52;margin-top:6px;line-height:1.6', text: course.stops.map(function (n, i) { return (i + 1) + '. ' + n + ((course.night || []).indexOf(n) >= 0 && course.stops.indexOf(n) === i ? ' 🌙' : ''); }).join('  ') }));
+    } else {
+      info.appendChild(el('div', { style: 'font-size:17px;color:#5A6B82;line-height:1.5', text: '지도의 아이콘이나 아래 목록을 누르면 사진·설명·주소·오늘 집중률이 나옵니다. 권역·분류로 거르고, 코스를 누르면 순서대로 이어 보여 줍니다.' }));
+    }
+    side.appendChild(info);
+    var list = el('div', { style: 'display:flex;flex-direction:column;gap:4px' });
+    vis.slice().sort(function (a, b) { return a.region === b.region ? (a.desc ? 0 : 1) - (b.desc ? 0 : 1) : a.region < b.region ? -1 : 1; }).forEach(function (x) {
+      var on = x.name === tmSel, cw = crowdOf(x);
+      list.appendChild(el('div', { style: 'cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;font-size:16px;background:' + (on ? '#E4EEFB' : 'transparent'), onclick: function () { tmSel = on ? null : x.name; render(); } }, [
+        el('span', { style: 'width:10px;height:10px;border-radius:50%;flex:none;background:' + TM_RC[x.region] }),
+        el('span', { text: (TM_CAT[x.cat] || TM_CAT.etc)[1] }),
+        el('span', { style: 'font-weight:800;color:#1B2B45', text: x.name }),
+        cw ? el('span', { style: 'margin-left:auto;font-size:13px;font-weight:900;padding:1px 8px;border-radius:999px;background:' + clv(cw[1])[1] + ';color:' + clv(cw[1])[2], text: Math.round(cw[1]) }) : null].filter(Boolean)));
+    });
+    side.appendChild(el('div', { style: 'font-size:15px;font-weight:900;color:#5A6B82', text: '명소 ' + vis.length + '곳' })); side.appendChild(list);
+    setTimeout(function () {
+      if (!window.L || !window.L.map) { mb.appendChild(el('div', { class: 'empty', text: '지도를 불러오지 못했습니다' })); return; }
+      var map = window.L.map(mb, { zoomControl: true });
+      var vk = (D.map || {}).vworld, base = baseLayer(), sat = null;
+      if (vk) sat = window.L.layerGroup([window.L.tileLayer('https://api.vworld.kr/req/wmts/1.0.0/' + vk + '/Satellite/{z}/{y}/{x}.jpeg', { maxZoom: 19 }), window.L.tileLayer('https://api.vworld.kr/req/wmts/1.0.0/' + vk + '/Hybrid/{z}/{y}/{x}.png', { maxZoom: 19 })]);
+      (tmBase === 'sat' && sat ? sat : base).addTo(map);
+      if (sat) {
+        var sw = el('div', { style: 'position:absolute;top:10px;right:10px;z-index:500;display:flex;gap:4px' }, [['map', '일반 지도'], ['sat', '위성']].map(function (b) { return chip(tmBase === b[0], '#1B3A6B', b[1], function (e) { e.stopPropagation(); tmBase = b[0]; render(); }); }));
+        mb.appendChild(sw);
+      }
+      // 권역 구역: 명소 둘레를 감싼 볼록 다각형(넉넉히)
+      function hull(P) {
+        P = P.slice().sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; }); if (P.length < 3) return P;
+        var cr = function (o, a, b) { return (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1]); }, lo = [], up = [];
+        P.forEach(function (p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
+        P.slice().reverse().forEach(function (p) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); });
+        return lo.slice(0, -1).concat(up.slice(0, -1));
+      }
+      Object.keys(TM_RC).forEach(function (r) {
+        var P = SP.filter(function (x) { return x.region === r; }).map(function (x) { return [x.lat, x.lng]; }); if (P.length < 3) return;
+        var c = P.reduce(function (a, p) { return [a[0] + p[0] / P.length, a[1] + p[1] / P.length]; }, [0, 0]);
+        var H = hull(P).map(function (p) { return [c[0] + (p[0] - c[0]) * 1.25 + (p[0] > c[0] ? .003 : -.003), c[1] + (p[1] - c[1]) * 1.25 + (p[1] > c[1] ? .004 : -.004)]; });
+        var dim = tmReg && tmReg !== r;
+        window.L.polygon(H, { color: TM_RC[r], weight: 2, dashArray: '6 5', fillColor: TM_RC[r], fillOpacity: dim ? .03 : .12, opacity: dim ? .25 : .8, smoothFactor: 2 }).addTo(map)
+          .bindTooltip(r, { permanent: true, direction: 'center', className: 'tmReg' }).on('click', function () { tmReg = tmReg === r ? '' : r; tmSel = null; render(); });
+      });
+      if (course) {
+        var pts = course.stops.map(function (n) { return byName[n]; }).filter(Boolean);
+        window.L.polyline(pts.map(function (x) { return [x.lat, x.lng]; }), { color: '#7A4FC9', weight: 5, opacity: .85, dashArray: '2 10', lineCap: 'round' }).addTo(map);
+      }
+      var bounds = [];
+      vis.forEach(function (x) {
+        var on = x.name === tmSel, ct = TM_CAT[x.cat] || TM_CAT.etc, cw = crowdOf(x), ix = course ? course.stops.indexOf(x.name) : -1;
+        var html = '<div style="position:relative;width:' + (on ? 44 : 34) + 'px;height:' + (on ? 44 : 34) + 'px;border-radius:50%;background:#fff;border:3px solid ' + TM_RC[x.region] + ';box-shadow:0 3px 10px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:' + (on ? 22 : 17) + 'px">' + ct[1] +
+          (ix >= 0 ? '<span style="position:absolute;top:-8px;left:-8px;min-width:20px;height:20px;border-radius:10px;background:#7A4FC9;color:#fff;font:900 12px/20px sans-serif;text-align:center">' + (ix + 1) + '</span>' : '') +
+          (cw ? '<span style="position:absolute;bottom:-6px;right:-10px;padding:0 5px;border-radius:8px;background:' + clv(cw[1])[1] + ';color:' + clv(cw[1])[2] + ';font:900 11px/16px sans-serif">' + Math.round(cw[1]) + '</span>' : '') + '</div>';
+        var m = window.L.marker([x.lat, x.lng], { icon: window.L.divIcon({ className: '', html: html, iconSize: [on ? 44 : 34, on ? 44 : 34], iconAnchor: [on ? 22 : 17, on ? 22 : 17] }), zIndexOffset: on ? 1000 : (x.desc ? 100 : 0) }).addTo(map);
+        m.bindTooltip(x.name, { permanent: !!(TM_MAJOR[x.name] || on || course || tmReg), direction: 'bottom', offset: [0, 14], className: 'tmLbl' });
+        m.on('click', function () { tmSel = on ? null : x.name; render(); });
+        bounds.push([x.lat, x.lng]);
+      });
+      if (cur) map.setView([cur.lat, cur.lng], 15); else if (bounds.length > 1) map.fitBounds(bounds, { padding: [40, 40] }); else map.setView([37.52, 129.08], 12);
+    }, 0);
+  }
   function screenTourTabs() {
     var L = D.life || {}, tabs = [['now', '방문 현황']];
     if (L.cnctr) tabs.push(['spots', '관광지 혼잡 예측']);
@@ -2462,8 +2574,9 @@ function startApp() {
     if (L.demand && Object.keys(L.demand).length) tabs.push(['dem', '소비·체류 강도']);
     if (L.attr && L.attr.months) tabs.push(['attr', '입장객']);
     if (L.cnctr) tabs.splice(2, 0, ['t3d', '3D 관광지도']);
+    if (D.tourmap && (D.tourmap.spots || []).length) tabs.splice(1, 0, ['map', '전체 관광지도']);
     if (!tabs.some(function (t) { return t[0] === tourTab; })) tourTab = 'now';
-    ({ now: screenTour, spots: screenSpots, t3d: screenTour3D, past: screenTourPast, fest: screenFest, dem: screenTourDemand, attr: screenAttr })[tourTab]();
+    ({ now: screenTour, map: screenTourMap, spots: screenSpots, t3d: screenTour3D, past: screenTourPast, fest: screenFest, dem: screenTourDemand, attr: screenAttr })[tourTab]();
     var title = view.querySelector('.title');
     if (title && tabs.length > 1) title.insertBefore(tabsBar(tabs, tourTab, function (k) { tourTab = k; }), title.children[1] || null);
   }
@@ -4036,12 +4149,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-07b', day: '2026-12-07', at: '2026년 12월 7일(월) 12:40', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-08a', day: '2026-12-08', at: '2026년 12월 8일(화) 11:30', by: '동해시 관리자', items: [
+    ['새 내용', '관광 › 「전체 관광지도」', '6개 권역 명소·코스를 한 지도에 · 위성 보기', 'tour:map'],
     ['새 내용', '재난 및 산불 › 「도로 돌발·통제」', '사고·공사·침수 통제 · 누르면 가까운 CCTV', 'fire:road'],
     ['새 내용', '한눈에 보기 › 「오늘의 특이사항」', '월요일·공휴일 뒤엔 쉬는 날까지 · 지난 보고 누적', 'main:brief'],
     ['새 내용', '맨 위 「▦ QR」·「📋 주소 복사」', '휴대폰 카메라로 찍으면 시장실이 바로 열림 · 옆 「📋 주소 복사」', 'main'],
     ['새 내용', '산사태 · 이력 지도', '동해 발령 이력을 누르면 그때 구역을 3D 지도에 표시(1년 보관)', 'fire:ls'],
-    ['새 탭', '재난 및 산불 › 「산사태」', '강원 18개 시·군 산사태 예보·예측·위기경보', 'fire:ls'],
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }

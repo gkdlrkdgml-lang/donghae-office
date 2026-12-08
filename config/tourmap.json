@@ -7,7 +7,11 @@
    "cat": "beach",
    "addr": "동해시 동해대로 6270-10",
    "tel": "033-530-2800",
-   "desc": "얕은 수심과 넓은 백사장, 울창한 송림의 동해 대표 해변. 사계절 관광지"
+   "desc": "얕은 수심과 넓은 백사장, 울창한 송림의 동해 대표 해변. 사계절 관광지",
+   "lat": 37.592214,
+   "lng": 129.089641,
+   "img": "https://tong.visitkorea.or.kr/cms/resource_photo/20/3544320_image2_1.jpg",
+   "cid": "125713"
   },
   {
    "region": "망상권역",
@@ -15,7 +19,9 @@
    "cat": "stay",
    "addr": "동해시 동해대로 6270-10",
    "tel": "033-539-3600",
-   "desc": "망상오토캠핑리조트 안 전통 한옥 숙박, 바다 앞 전통문화체험"
+   "desc": "망상오토캠핑리조트 안 전통 한옥 숙박, 바다 앞 전통문화체험",
+   "lat": 37.600422,
+   "lng": 129.078456
   },
   {
    "region": "망상권역",
@@ -23,7 +29,11 @@
    "cat": "stay",
    "addr": "동해시 동해대로 6270-10",
    "tel": "033-539-3600",
-   "desc": "캠핑카·캐러밴·캠핑장을 갖춘 해변 리조트"
+   "desc": "캠핑카·캐러밴·캠핑장을 갖춘 해변 리조트",
+   "lat": 37.600422,
+   "lng": 129.078456,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/88/4127888_image2_1.jpg",
+   "cid": "2745708"
   },
   {
    "region": "망상권역",
@@ -31,7 +41,11 @@
    "cat": "beach",
    "addr": "동해시 망상동 노봉해변",
    "tel": "033-530-2447",
-   "desc": ""
+   "desc": "",
+   "lat": 37.588113,
+   "lng": 129.101402,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/43/3070143_image2_1.jpg",
+   "cid": "125718"
   },
   {
    "region": "망상권역",
@@ -47,15 +61,21 @@
    "cat": "etc",
    "addr": "",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.573334,
+   "lng": 129.096997
   },
   {
    "region": "망상권역",
    "name": "동해보양온천컨벤션호텔",
    "cat": "stay",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 동해대로 6285 (망상동)",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.592716,
+   "lng": 129.087382,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/32/4058532_image2_1.jpg",
+   "cid": "1772807"
   },
   {
    "region": "망상권역",
@@ -63,15 +83,21 @@
    "cat": "culture",
    "addr": "",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.591251,
+   "lng": 129.089424
   },
   {
    "region": "망상권역",
    "name": "망상약천온천실버타운",
    "cat": "etc",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 석두골길 145",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.594153,
+   "lng": 129.066952,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/97/3350597_image2_1.jpg",
+   "cid": "2711056"
   },
   {
    "region": "망상권역",
@@ -103,7 +129,11 @@
    "cat": "beach",
    "addr": "동해시 망상동 1-3",
    "tel": "033-530-2447",
-   "desc": ""
+   "desc": "",
+   "lat": 37.579075,
+   "lng": 129.114497,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/45/4127845_image2_1.jpg",
+   "cid": "2774430"
   },
   {
    "region": "묵호권역",
@@ -117,9 +147,13 @@
    "region": "묵호권역",
    "name": "어달해변",
    "cat": "beach",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 일출로 284 (어달동)",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.56703,
+   "lng": 129.119274,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/44/4127944_image2_1.jpg",
+   "cid": "125708"
   },
   {
    "region": "묵호권역",
@@ -127,7 +161,11 @@
    "cat": "sight",
    "addr": "동해시 해맞이길 289",
    "tel": "033-531-3258",
-   "desc": "논골담길 꼭대기에서 동해 바다와 시내를 한눈에. 낮엔 바다, 밤엔 야경, 아침엔 해돋이"
+   "desc": "논골담길 꼭대기에서 동해 바다와 시내를 한눈에. 낮엔 바다, 밤엔 야경, 아침엔 해돋이",
+   "lat": 37.554831,
+   "lng": 129.118474,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/84/2741884_image2_1.jpg",
+   "cid": "129176"
   },
   {
    "region": "묵호권역",
@@ -135,7 +173,11 @@
    "cat": "culture",
    "addr": "동해시 논골1길 2",
    "tel": "033-530-2418",
-   "desc": "1970년대 묵호항의 역사와 어촌마을 이야기를 담은 벽화 골목, 네 갈래 길"
+   "desc": "1970년대 묵호항의 역사와 어촌마을 이야기를 담은 벽화 골목, 네 갈래 길",
+   "lat": 37.552771,
+   "lng": 129.116475,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/75/4127875_image2_1.jpg",
+   "cid": "4180519"
   },
   {
    "region": "묵호권역",
@@ -143,7 +185,11 @@
    "cat": "act",
    "addr": "동해시 묵호진동 2-121",
    "tel": "070-7799-6955",
-   "desc": "스카이워크·스카이사이클·자이언트 슬라이드 등 경관 조망과 이색 체험"
+   "desc": "스카이워크·스카이사이클·자이언트 슬라이드 등 경관 조망과 이색 체험",
+   "lat": 37.55525,
+   "lng": 129.11912,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/05/3534505_image2_1.jpg",
+   "cid": "2711035"
   },
   {
    "region": "묵호권역",
@@ -151,7 +197,11 @@
    "cat": "sight",
    "addr": "동해시 묵호진동 13-48",
    "tel": "070-8883-4708",
-   "desc": "도깨비 방망이 모양의 바다 위 전망대. 묵호등대·논골담길·바다를 함께 감상"
+   "desc": "도깨비 방망이 모양의 바다 위 전망대. 묵호등대·논골담길·바다를 함께 감상",
+   "lat": 37.5542,
+   "lng": 129.1203,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/71/4083771_image2_1.jpg",
+   "cid": "2776829"
   },
   {
    "region": "묵호권역",
@@ -165,17 +215,25 @@
    "region": "묵호권역",
    "name": "횟집명소거리",
    "cat": "food",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 일출로 151",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.5566,
+   "lng": 129.120764,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/94/4127994_image2_1.jpg",
+   "cid": "2715002"
   },
   {
    "region": "묵호권역",
    "name": "수변공원",
    "cat": "sight",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 일출로 92-11 (묵호진동)",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.550945,
+   "lng": 129.117389,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/16/4127916_image2_1.jpg",
+   "cid": "2774728"
   },
   {
    "region": "묵호권역",
@@ -189,9 +247,13 @@
    "region": "묵호권역",
    "name": "묵호항",
    "cat": "sight",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 일출로 22",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.550334,
+   "lng": 129.112479,
+   "img": "https://tong.visitkorea.or.kr/cms/resource_photo/49/3544349_image2_1.jpg",
+   "cid": "129588"
   },
   {
    "region": "묵호권역",
@@ -205,9 +267,13 @@
    "region": "묵호권역",
    "name": "동쪽바다 중앙시장",
    "cat": "food",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 중앙시장길 12 (발한동)",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.551031,
+   "lng": 129.108606,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/96/3491796_image2_1.JPG",
+   "cid": "132776"
   },
   {
    "region": "묵호권역",
@@ -223,7 +289,11 @@
    "cat": "culture",
    "addr": "동해시 발한로 183-6",
    "tel": "033-532-1010",
-   "desc": ""
+   "desc": "",
+   "lat": 37.547493,
+   "lng": 129.106296,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/33/3497933_image2_1.JPG",
+   "cid": "3497939"
   },
   {
    "region": "묵호권역",
@@ -247,7 +317,9 @@
    "cat": "info",
    "addr": "",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.546089,
+   "lng": 129.107284
   },
   {
    "region": "천곡권역",
@@ -255,7 +327,11 @@
    "cat": "sight",
    "addr": "동해시 동굴로 50",
    "tel": "033-539-3630",
-   "desc": "도심 속 천연 석회석 동굴(4~5억 년). 멸종위기종 황금박쥐 서식. 자연학습체험공원 함께"
+   "desc": "도심 속 천연 석회석 동굴(4~5억 년). 멸종위기종 황금박쥐 서식. 자연학습체험공원 함께",
+   "lat": 37.517349,
+   "lng": 129.109764,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/53/4127953_image2_1.jpg",
+   "cid": "126666"
   },
   {
    "region": "천곡권역",
@@ -263,7 +339,11 @@
    "cat": "act",
    "addr": "동해시 승지로 315",
    "tel": "033-539-8171",
-   "desc": "관측 프로그램(사전예약 필수)"
+   "desc": "관측 프로그램(사전예약 필수)",
+   "lat": 37.536997,
+   "lng": 129.070355,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/21/4076821_image2_1.jpg",
+   "cid": "4077499"
   },
   {
    "region": "천곡권역",
@@ -271,7 +351,11 @@
    "cat": "beach",
    "addr": "동해시 한섬해안길 9",
    "tel": "033-530-2447",
-   "desc": "시내와 가까운 해변, 데크 산책길"
+   "desc": "시내와 가까운 해변, 데크 산책길",
+   "lat": 37.521157,
+   "lng": 129.12174,
+   "img": "https://tong.visitkorea.or.kr/cms/resource_photo/12/3389212_image2_1.jpg",
+   "cid": "2710184"
   },
   {
    "region": "천곡권역",
@@ -279,7 +363,11 @@
    "cat": "sight",
    "addr": "동해시 천곡동 29-4",
    "tel": "033-530-2447",
-   "desc": ""
+   "desc": "",
+   "lat": 37.521157,
+   "lng": 129.12174,
+   "img": "https://tong.visitkorea.or.kr/cms/resource_photo/12/3389212_image2_1.jpg",
+   "cid": "2710184"
   },
   {
    "region": "천곡권역",
@@ -293,9 +381,13 @@
    "region": "천곡권역",
    "name": "하평해변",
    "cat": "beach",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 평릉동 40-1",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.53353,
+   "lng": 129.116379,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/12/4095612_image2_1.jpg",
+   "cid": "2716757"
   },
   {
    "region": "천곡권역",
@@ -309,17 +401,25 @@
    "region": "천곡권역",
    "name": "고불개해변",
    "cat": "beach",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 한섬해안길 104",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.527737,
+   "lng": 129.121701,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/86/3517386_image2_1.jpg",
+   "cid": "2714642"
   },
   {
    "region": "천곡권역",
    "name": "감추해변",
    "cat": "beach",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 해안로 120",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.51473,
+   "lng": 129.126754,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/23/3517423_image2_1.jpg",
+   "cid": "2714641"
   },
   {
    "region": "천곡권역",
@@ -327,7 +427,9 @@
    "cat": "info",
    "addr": "",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.524763,
+   "lng": 129.114492
   },
   {
    "region": "천곡권역",
@@ -341,9 +443,13 @@
    "region": "천곡권역",
    "name": "동해웰빙레포츠타운",
    "cat": "act",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 덕골길 10",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.516938,
+   "lng": 129.102126,
+   "img": "",
+   "cid": "2702453"
   },
   {
    "region": "천곡권역",
@@ -359,7 +465,11 @@
    "cat": "sight",
    "addr": "동해시 촛대바위길 17-1",
    "tel": "033-530-2801",
-   "desc": "바다에서 솟은 촛대 모양 기암괴석. 애국가 첫 소절 배경, 해돋이 명소"
+   "desc": "바다에서 솟은 촛대 모양 기암괴석. 애국가 첫 소절 배경, 해돋이 명소",
+   "lat": 37.4794,
+   "lng": 129.1601,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/66/4127966_image2_1.jpg",
+   "cid": "129000"
   },
   {
    "region": "추암권역",
@@ -367,7 +477,11 @@
    "cat": "sight",
    "addr": "동해시 촛대바위길 28",
    "tel": "033-530-2801",
-   "desc": "촛대바위와 해안절경을 보는 72m 해안 출렁다리"
+   "desc": "촛대바위와 해안절경을 보는 72m 해안 출렁다리",
+   "lat": 37.476963,
+   "lng": 129.15891,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/46/3345046_image2_1.jpg",
+   "cid": "2638571"
   },
   {
    "region": "추암권역",
@@ -375,7 +489,11 @@
    "cat": "culture",
    "addr": "동해시 추암동 474-5",
    "tel": "033-530-2461",
-   "desc": "강원도 유형문화재. 고려 공민왕 10년 심동로가 세운 정자"
+   "desc": "강원도 유형문화재. 고려 공민왕 10년 심동로가 세운 정자",
+   "lat": 37.479159,
+   "lng": 129.159009,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/10/3517410_image2_1.jpg",
+   "cid": "128999"
   },
   {
    "region": "추암권역",
@@ -383,7 +501,11 @@
    "cat": "beach",
    "addr": "동해시 촛대바위길 17-1",
    "tel": "033-530-2801",
-   "desc": ""
+   "desc": "",
+   "lat": 37.47941,
+   "lng": 129.160207,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/84/4127984_image2_1.jpg",
+   "cid": "127713"
   },
   {
    "region": "추암권역",
@@ -391,7 +513,11 @@
    "cat": "stay",
    "addr": "동해시 촛대바위길 17-1",
    "tel": "033-539-3737",
-   "desc": ""
+   "desc": "",
+   "lat": 37.477097,
+   "lng": 129.159192,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/54/4105954_image2_1.jpg",
+   "cid": "2711054"
   },
   {
    "region": "추암권역",
@@ -399,15 +525,23 @@
    "cat": "food",
    "addr": "동해시 오일장길 32",
    "tel": "033-522-1141",
-   "desc": "3·8일 오일장"
+   "desc": "3·8일 오일장",
+   "lat": 37.482479,
+   "lng": 129.126033,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/32/4127932_image2_1.jpg",
+   "cid": "132780"
   },
   {
    "region": "추암권역",
    "name": "추암조각공원",
    "cat": "sight",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 촛대바위길 17-1 (추암동)",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.4795,
+   "lng": 129.1574,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/73/4127973_image2_1.jpg",
+   "cid": "2714850"
   },
   {
    "region": "추암권역",
@@ -415,7 +549,9 @@
    "cat": "info",
    "addr": "",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.478435,
+   "lng": 129.15826
   },
   {
    "region": "추암권역",
@@ -431,7 +567,9 @@
    "cat": "info",
    "addr": "",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.498244,
+   "lng": 129.123813
   },
   {
    "region": "추암권역",
@@ -439,7 +577,9 @@
    "cat": "info",
    "addr": "",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.491864,
+   "lng": 129.125368
   },
   {
    "region": "추암권역",
@@ -453,25 +593,37 @@
    "region": "추암권역",
    "name": "만경대",
    "cat": "culture",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 공단12로 77 (구호동)",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.4872,
+   "lng": 129.1367,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/12/3070412_image2_1.jpg",
+   "cid": "125793"
   },
   {
    "region": "추암권역",
    "name": "용산서원",
    "cat": "culture",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 효자로 583",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.489266,
+   "lng": 129.098652,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/17/3070517_image2_1.jpg",
+   "cid": "1955972"
   },
   {
    "region": "추암권역",
    "name": "봉정연꽃마을",
    "cat": "sight",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 봉정1길 19-7",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.473091,
+   "lng": 129.124444,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/24/4127924_image2_1.jpg",
+   "cid": "2711047"
   },
   {
    "region": "추암권역",
@@ -487,15 +639,23 @@
    "cat": "act",
    "addr": "동해시 이기로 97",
    "tel": "033-533-0101",
-   "desc": "석회석 폐광지를 살린 복합문화공간. 스카이글라이더·루지·알파인코스터·짚라인·라벤더정원"
+   "desc": "석회석 폐광지를 살린 복합문화공간. 스카이글라이더·루지·알파인코스터·짚라인·라벤더정원",
+   "lat": 37.475956,
+   "lng": 129.033043,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/11/4083811_image2_1.jpg",
+   "cid": "2820546"
   },
   {
    "region": "무릉권역",
    "name": "두타산 협곡 마천루",
    "cat": "sight",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 삼화로 538 (삼화동)",
    "tel": "",
-   "desc": "협곡 잔도 전망"
+   "desc": "협곡 잔도 전망",
+   "lat": 37.463474,
+   "lng": 129.019387,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/18/2773918_image2_1.jpg",
+   "cid": "2773863"
   },
   {
    "region": "무릉권역",
@@ -503,7 +663,11 @@
    "cat": "culture",
    "addr": "동해시 삼화로 584",
    "tel": "033-534-7661",
-   "desc": "신라 642년 창건 고찰. 템플스테이, 10월 국행수륙대재"
+   "desc": "신라 642년 창건 고찰. 템플스테이, 10월 국행수륙대재",
+   "lat": 37.463509,
+   "lng": 129.014225,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/57/3309457_image2_1.jpg",
+   "cid": "127020"
   },
   {
    "region": "무릉권역",
@@ -511,7 +675,11 @@
    "cat": "sight",
    "addr": "동해시 삼화로 538",
    "tel": "033-539-3700",
-   "desc": "해발 550m 베틀 모양 바위, 빼어난 산악 경관"
+   "desc": "해발 550m 베틀 모양 바위, 빼어난 산악 경관",
+   "lat": 37.46347,
+   "lng": 129.019388,
+   "img": "https://tong.visitkorea.or.kr/cms/resource_photo/20/3554220_image2_1.JPG",
+   "cid": "2820737"
   },
   {
    "region": "무릉권역",
@@ -519,7 +687,11 @@
    "cat": "stay",
    "addr": "동해시 삼화로 538",
    "tel": "033-539-3700",
-   "desc": ""
+   "desc": "",
+   "lat": 37.464395,
+   "lng": 129.026554,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/06/4127906_image2_1.jpg",
+   "cid": "1971306"
   },
   {
    "region": "무릉권역",
@@ -527,7 +699,11 @@
    "cat": "act",
    "addr": "동해시 삼화로 455",
    "tel": "033-530-2391",
-   "desc": ""
+   "desc": "",
+   "lat": 37.465059,
+   "lng": 129.031237,
+   "img": "",
+   "cid": "2364045"
   },
   {
    "region": "무릉권역",
@@ -535,23 +711,33 @@
    "cat": "info",
    "addr": "",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.463459,
+   "lng": 129.01945
   },
   {
    "region": "무릉권역",
    "name": "무릉달빛호암소길",
    "cat": "sight",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 삼화동 산267",
    "tel": "",
-   "desc": "야간 경관 산책길"
+   "desc": "야간 경관 산책길",
+   "lat": 37.465351,
+   "lng": 129.031328,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/07/3491807_image2_1.JPG",
+   "cid": "2773848"
   },
   {
    "region": "무릉권역",
    "name": "용추폭포",
    "cat": "sight",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 삼화동",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.4536,
+   "lng": 128.9952,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/53/3544453_image2_1.jpg",
+   "cid": "125673"
   },
   {
    "region": "무릉권역",
@@ -559,7 +745,9 @@
    "cat": "sight",
    "addr": "",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.453168,
+   "lng": 128.997095
   },
   {
    "region": "무릉권역",
@@ -597,9 +785,13 @@
    "region": "무릉권역",
    "name": "이기령 더바지길",
    "cat": "act",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 이기동 26",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.483526,
+   "lng": 129.023056,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/70/4068770_image2_1.jpg",
+   "cid": "4068768"
   },
   {
    "region": "무릉권역",
@@ -621,9 +813,95 @@
    "region": "무릉권역",
    "name": "금곡동옛길",
    "cat": "act",
-   "addr": "",
+   "addr": "강원특별자치도 동해시 이기로 97 (삼화동)",
    "tel": "",
-   "desc": ""
+   "desc": "",
+   "lat": 37.47599,
+   "lng": 129.033051,
+   "img": "https://tong.visitkorea.or.kr/cms/resource/76/4068776_image2_1.jpg",
+   "cid": "4068774"
+  }
+ ],
+ "note": "좌표: 한국관광공사 관광정보(KorService2) 우선, 없으면 오픈스트리트맵. 위치를 못 찾은 곳은 지도에 안 찍음",
+ "courses": [
+  {
+   "name": "당일 코스 ①",
+   "stops": [
+    "망상해변",
+    "횟집명소거리",
+    "논골담길",
+    "묵호등대",
+    "도째비골 스카이밸리",
+    "연필뮤지엄",
+    "천곡황금박쥐동굴",
+    "추암해변"
+   ]
+  },
+  {
+   "name": "당일 코스 ②",
+   "stops": [
+    "천곡황금박쥐동굴",
+    "용추폭포",
+    "추암촛대바위"
+   ]
+  },
+  {
+   "name": "1박 코스 ①",
+   "stops": [
+    "논골담길",
+    "도째비골 스카이밸리",
+    "묵호항",
+    "천곡황금박쥐동굴",
+    "추암해변",
+    "추암촛대바위",
+    "용추폭포"
+   ],
+   "night": [
+    "추암해변"
+   ]
+  },
+  {
+   "name": "1박 코스 ②",
+   "stops": [
+    "베틀바위",
+    "두타산 협곡 마천루",
+    "무릉계곡힐링캠프장",
+    "무릉별유천지",
+    "추암해변"
+   ],
+   "night": [
+    "무릉계곡힐링캠프장"
+   ]
+  },
+  {
+   "name": "2박 코스",
+   "stops": [
+    "망상해변",
+    "논골담길",
+    "도째비골 스카이밸리",
+    "용추폭포",
+    "무릉달빛호암소길",
+    "동해무릉건강숲",
+    "추암해변",
+    "북평민속시장",
+    "천곡황금박쥐동굴",
+    "한섬감성바닷길",
+    "망상해변",
+    "대진해변"
+   ],
+   "night": [
+    "동해무릉건강숲",
+    "망상해변"
+   ]
+  },
+  {
+   "name": "한국관광 100선",
+   "stops": [
+    "도째비골 스카이밸리",
+    "북평민속시장",
+    "추암촛대바위",
+    "무릉별유천지"
+   ]
   }
  ]
 }
