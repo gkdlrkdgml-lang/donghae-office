@@ -637,7 +637,7 @@ function startApp() {
     var hot = lsNow.length || (R.today && act.length) || (lsPer.length && !lsOff) || fPer.length;
     cardsRow([
       { l: '재난·안전', sub: multi ? '기간 안 산불·동해 산사태' : '강원 산불·동해 산사태', ic: 'warn', heroBg: hot ? 'linear-gradient(135deg,#C0392B,#E0533F)' : '',
-        v: lsNow.length ? '산사태 주의 필요' : (R.today && act.length) ? '진화 중 ' + act.length : (lsOff && !fPer.length) ? '산사태 ' + lsOff.kind + ' 해제' : (lsPer.length || fPer.length) ? [lsPer.length ? '산사태 위험 ' + lsPer.length : '', fPer.length ? '산불 ' + fPer.length : ''].filter(Boolean).join(' · ') : '특이 없음',
+        v: lsNow.length ? '산사태 주의 필요' : (R.today && act.length) ? '진화 중 ' + act.length : (lsOff && !fPer.length) ? '산사태 ' + lsOff.kind + ' 해제' : (lsPer.length || fPer.length) ? [lsPer.length ? '산사태 위험 ' + lsPer.length : '', fPer.length ? '산불 ' + fPer.length : ''].filter(Boolean).join(' · ') : '특이사항 없음',
         u: (lsNow.length || (R.today && act.length) ? !lsNow.length : (!lsOff || fPer.length) && (lsPer.length || fPer.length)) ? '건' : '',
         chips: [lsNow.length ? ['산림청 ' + lsNow[0].type + ' ' + lsNow[0].kind + ' 발령', 'bad'] : null,
           lsOff ? [lsOff.at.slice(5).replace('-', '/') + ' ' + lsOff.type + ' ' + lsOff.kind + ' → ' + lsOff.end.slice(11) + ' 해제', 'good'] : null,
@@ -648,7 +648,7 @@ function startApp() {
       { l: '새로 들어온 자료', sub: multi ? '쉬는 날 포함' : '앞 보고 이후', ic: 'trend', col: '#2E9C6A', bg: '#E2F3E9', v: got ? newItems.length : '–', u: got ? '건' : '', chips: [] },
       { l: '행사·축제', sub: '진행 중 + 2주 안 예정', ic: 'camera', col: '#7A4FC9', bg: '#EFE8FA', v: fest.length, u: '건', chips: [] }
     ]);
-    function rows(list) { return el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' }, list.length ? list : [el('div', { class: 'empty', style: 'font-size:18px', text: '특이 사항 없음' })]); }
+    function rows(list) { return el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' }, list.length ? list : [el('div', { class: 'empty', style: 'font-size:18px', text: '특이사항 없음' })]); }
     function row(tag, col, txt, sub, go) {
       return el('div', { style: 'display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:10px;background:#F6F8FC;font-size:18px' + (go ? ';cursor:pointer' : ''), onclick: go || null }, [
         el('span', { style: 'flex:none;font-size:15px;font-weight:900;padding:3px 10px;border-radius:999px;color:#fff;background:' + col, text: tag }),
