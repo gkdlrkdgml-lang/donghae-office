@@ -947,6 +947,34 @@ def main():
                 t = 'ERR ' + str(e)
             say('[HP] 중계 %s %s' % (ep, t[:700]))
         return
+    if os.environ.get('PROBE_ONLY') == 'tourgeo':   # 관광지도 명소 좌표(카카오 장소 검색) → [TG] JSON
+        import urllib.request, urllib.parse
+        k = os.environ.get('KAKAO_REST_KEY', '').strip()
+        T = json.load(open(os.path.join(ROOT, 'config', 'tourmap.json'), encoding='utf-8'))
+        res = {}
+        for sp in T['spots']:
+            hit = None
+            for q in ('동해시 ' + sp['name'], sp['name'], sp.get('addr') or ''):
+                if not q:
+                    continue
+                for ep in ('search/keyword.json', 'search/address.json'):
+                    try:
+                        rq = urllib.request.Request('https://dapi.kakao.com/v2/local/%s?%s' % (ep, urllib.parse.urlencode({'query': q, 'size': 5})), headers={'Authorization': 'KakaoAK ' + k})
+                        d = json.loads(urllib.request.urlopen(rq, timeout=20).read().decode('utf-8'))
+                    except Exception as e:  # noqa: BLE001
+                        say('[TG] 오류 %s %s' % (q, str(e)[:120])); d = {}
+                    for x in d.get('documents') or []:
+                        ad = (x.get('address_name') or '') + ' ' + (x.get('road_address_name') or '')
+                        if '동해시' in ad:
+                            hit = {'lat': round(float(x['y']), 6), 'lng': round(float(x['x']), 6), 'kname': x.get('place_name') or x.get('address_name'), 'kaddr': x.get('road_address_name') or x.get('address_name'), 'q': q}
+                            break
+                    if hit:
+                        break
+                if hit:
+                    break
+            res[sp['name']] = hit
+        say('[TG] ' + json.dumps(res, ensure_ascii=False))
+        return
     if os.environ.get('PROBE_ONLY') == 'snow':   # 기상청 API허브 적설
         import urllib.request, datetime
         k = os.environ.get('KMA_HUB_KEY', '').strip()
