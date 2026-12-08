@@ -947,6 +947,24 @@ def main():
                 t = 'ERR ' + str(e)
             say('[HP] 중계 %s %s' % (ep, t[:700]))
         return
+    if os.environ.get('PROBE_ONLY') == 'tourdesc':   # 관광공사 개요(overview) — 관광지도 설명 보충 → [TD] JSON
+        import urllib.request, urllib.parse, re as _re
+        k = urllib.parse.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+        T = json.load(open(os.path.join(ROOT, 'config', 'tourmap.json'), encoding='utf-8'))
+        out = {}
+        for sp in T['spots']:
+            if not sp.get('cid'):
+                continue
+            q = urllib.parse.urlencode({'serviceKey': k, 'MobileOS': 'ETC', 'MobileApp': 'donghae', '_type': 'json', 'contentId': sp['cid']})
+            try:
+                d = json.loads(urllib.request.urlopen('https://apis.data.go.kr/B551011/KorService2/detailCommon2?' + q, timeout=30).read().decode('utf-8'))
+                it = ((((d.get('response') or {}).get('body') or {}).get('items') or {}) or {}).get('item') or []
+                ov = (it[0] if it else {}).get('overview') or ''
+            except Exception as e:  # noqa: BLE001
+                ov = 'ERR ' + str(e)[:80]
+            out[sp['name']] = _re.sub(r'<[^>]+>', ' ', ov).strip()
+        say('[TD] ' + json.dumps(out, ensure_ascii=False))
+        return
     if os.environ.get('PROBE_ONLY') == 'tourlist':   # 관광공사 동해 관광정보 전부(좌표·사진) → [TL] JSON
         import urllib.request, urllib.parse
         k = urllib.parse.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
