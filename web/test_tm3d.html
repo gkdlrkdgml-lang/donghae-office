@@ -64,7 +64,7 @@ var TM_MAJOR={'망상해변':1,'묵호등대':1,'도째비골 스카이밸리':1
     return '<svg width="' + px + '" height="' + px + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TM_IC[k] + '</svg>'; }
 
 var MOB=matchMedia('(pointer:coarse)').matches||innerWidth<900;   // 폰·태블릿: 가볍게(자동 회전·음영 끔, 해상도 낮춤, 큰 명소만 아이콘)
-var map=new maplibregl.Map({container:'m',center:[129.085,37.515],zoom:MOB?10.8:11.6,pitch:MOB?50:62,bearing:-75,maxPitch:70,pixelRatio:MOB?1:Math.min(2,devicePixelRatio||1),fadeDuration:0,canvasContextAttributes:{preserveDrawingBuffer:true},preserveDrawingBuffer:true,localIdeographFontFamily:"'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif",
+var map=new maplibregl.Map({container:'m',maxBounds:[[128.86,37.36],[129.32,37.68]],minZoom:MOB?9.8:10.3,renderWorldCopies:false,center:[129.085,37.515],zoom:MOB?10.8:11.6,pitch:MOB?50:62,bearing:-75,maxPitch:70,pixelRatio:MOB?1:Math.min(2,devicePixelRatio||1),fadeDuration:0,canvasContextAttributes:{preserveDrawingBuffer:true},preserveDrawingBuffer:true,localIdeographFontFamily:"'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif",
  style:{version:8,glyphs:'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',sources:{
   sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,attribution:'Esri World Imagery'},
   dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,encoding:'terrarium',maxzoom:12,attribution:'Terrain: Mapzen/AWS'},
@@ -75,6 +75,7 @@ var map=new maplibregl.Map({container:'m',center:[129.085,37.515],zoom:MOB?10.8:
   {id:'relief',type:'color-relief',source:'dem2',paint:{'color-relief-color':['interpolate',['linear'],['elevation'],-60,'#5FA8D3',-2,'#9ED3EC',0,'#F3E6C4',15,'#DDEBB6',120,'#BBDC94',350,'#8FC27A',700,'#6FA56A',1000,'#A08A5E',1300,'#C9B99A',1500,'#FFFFFF']}},
   {id:'hs',type:'hillshade',source:'dem2',paint:{'hillshade-method':'multidirectional','hillshade-exaggeration':0.45,'hillshade-illumination-anchor':'map','hillshade-shadow-color':'rgba(30,50,90,0.45)','hillshade-highlight-color':'rgba(255,245,210,0.45)'}},
   {id:'sat',type:'raster',source:'sat',layout:{visibility:'none'},paint:{'raster-saturation':0.15,'raster-contrast':0.1}},
+  {id:'dh-dim',type:'fill',source:'dh',filter:['!=',['get','sgg'],'동해'],paint:{'fill-color':'#F4F1EA','fill-opacity':0.6}},
   {id:'dh-line',type:'line',source:'dh',filter:['==',['get','sgg'],'동해'],paint:{'line-color':'#FFFFFF','line-width':2,'line-opacity':0.9}},
   {id:'dh-edge',type:'line',source:'dh',filter:['!=',['get','sgg'],'동해'],paint:{'line-color':'#FFFFFF','line-width':0.8,'line-opacity':0.4}}],
   terrain:{source:'dem',exaggeration:1.5},
