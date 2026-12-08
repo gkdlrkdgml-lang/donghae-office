@@ -55,8 +55,8 @@ var TM_MAJOR={'망상해변':1,'묵호등대':1,'도째비골 스카이밸리':1
     return '<svg width="' + px + '" height="' + px + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TM_IC[k] + '</svg>'; }
 
 var MOB=matchMedia('(pointer:coarse)').matches||innerWidth<900;   // 폰·태블릿: 가볍게(자동 회전·음영 끔, 해상도 낮춤, 큰 명소만 아이콘)
-var map=new maplibregl.Map({container:'m',center:[129.085,37.515],zoom:MOB?10.8:11.6,pitch:MOB?50:62,bearing:-75,maxPitch:70,pixelRatio:MOB?1:Math.min(2,devicePixelRatio||1),fadeDuration:0,
- style:{version:8,sources:{
+var map=new maplibregl.Map({container:'m',center:[129.085,37.515],zoom:MOB?10.8:11.6,pitch:MOB?50:62,bearing:-75,maxPitch:70,pixelRatio:MOB?1:Math.min(2,devicePixelRatio||1),fadeDuration:0,localIdeographFontFamily:"'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif",
+ style:{version:8,glyphs:'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',sources:{
   sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,attribution:'Esri World Imagery'},
   dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,encoding:'terrarium',maxzoom:12,attribution:'Terrain: Mapzen/AWS'}},
   layers:[{id:'bg',type:'background',paint:{'background-color':'#0B1A33'}},{id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':0.15,'raster-contrast':0.1}},
@@ -65,12 +65,19 @@ var map=new maplibregl.Map({container:'m',center:[129.085,37.515],zoom:MOB?10.8:
   sky:{'sky-color':'#7FB4E6','horizon-color':'#F2C9A6','fog-color':'#F2C9A6','sky-horizon-blend':0.6,'horizon-fog-blend':0.6,'fog-ground-blend':0.3}}});
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
 map.on('style.load',function(){
- // 작은 명소는 지도 안에 그리는 점(가벼움), 큰 명소만 그림 아이콘
- map.addSource('sp',{type:'geojson',data:{type:'FeatureCollection',features:SP.filter(function(x){return !TM_MAJOR[x.name];}).map(function(x){return {type:'Feature',properties:{c:TM_RC[x.region],n:x.name},geometry:{type:'Point',coordinates:[x.lng,x.lat]}};})}});
- map.addLayer({id:'sp',type:'circle',source:'sp',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,5,14,10],'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':2}});
- SP.filter(function(x){return TM_MAJOR[x.name];}).forEach(function(x){var big=1,sz=MOB?40:52,d=document.createElement('div');d.className='mk';
-  d.innerHTML='<div class="c" style="width:'+sz+'px;height:'+sz+'px;background:'+TM_RC[x.region]+'">'+tmIcon(x,Math.round(sz*.6))+'</div>'+(big?'<div class="l">'+x.name+'</div>':'');
-  new maplibregl.Marker({element:d,anchor:'center'}).setLngLat([x.lng,x.lat]).addTo(map);});
+ // 명소: 그림 아이콘(권역 색 원 + 흰 선 그림)을 지도 그림으로 등록해 한꺼번에 그림 — 폰에서도 가볍고, 이름은 겹치면 알아서 숨김
+ var keys={},feats=SP.map(function(x){var k=null;TM_ICW.some(function(w){if(w[0].test(x.name)){k=w[1];return true;}return false;});k=k||TM_ICC[x.cat]||'pin';var id=k+'_'+x.region;keys[id]=[k,TM_RC[x.region]];
+  return {type:'Feature',properties:{img:id,n:x.name,big:TM_MAJOR[x.name]?1:0},geometry:{type:'Point',coordinates:[x.lng,x.lat]}};});
+ var px=MOB?2:2.5,S=Math.round(44*px);
+ Promise.all(Object.keys(keys).map(function(id){return new Promise(function(res){var k=keys[id],cv=document.createElement('canvas');cv.width=cv.height=S;var g=cv.getContext('2d');
+  g.beginPath();g.arc(S/2,S/2,S/2-3*px,0,7);g.fillStyle=k[1];g.fill();g.lineWidth=3*px;g.strokeStyle='#fff';g.stroke();
+  var im=new Image();im.onload=function(){g.drawImage(im,S*.2,S*.2,S*.6,S*.6);map.addImage(id,g.getImageData(0,0,S,S),{pixelRatio:px});res();};
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+TM_IC[k[0]]+'</svg>');});})).then(function(){
+  map.addSource('sp',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+  map.addLayer({id:'sp',type:'symbol',source:'sp',layout:{'icon-image':['get','img'],'icon-size':['case',['==',['get','big'],1],1.15,0.85],'icon-allow-overlap':true,'symbol-sort-key':['-',0,['get','big']],
+   'text-field':['get','n'],'text-font':['Open Sans Bold'],'text-size':['case',['==',['get','big'],1],15,12],'text-offset':[0,1.9],'text-anchor':'top','text-optional':true,'text-padding':2},
+   paint:{'text-color':'#fff','text-halo-color':'#0B1A33','text-halo-width':2}});
+ });
  // 자동 회전: PC에서만, 아주 천천히(초당 3도), 만지면 멈춤
  if(!MOB){var go=true,last=performance.now();['mousedown','touchstart','wheel'].forEach(function(e){map.getCanvas().addEventListener(e,function(){go=false;},{passive:true});});
   (function spin(t){if(!go)return;if(t-last>66){map.setBearing(map.getBearing()+0.2);last=t;}requestAnimationFrame(spin);})(last);}
