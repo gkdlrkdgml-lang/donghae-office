@@ -1,0 +1,11 @@
+name: bake_dem
+on: workflow_dispatch
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy pillow shapely
+      - run: python tools/bake_dem.py
+      - uses: actions/upload-artifact@v4
+        with: {name: dem, path: web/tiles/dem}
