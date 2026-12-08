@@ -1,0 +1,1502 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B6E6E">
+<meta name="robots" content="noindex">
+<title>동해시 스마트 관광지도</title>
+<meta name="description" content="동해시 관광명소 54곳과 추천 여행코스 6선을 3D 지도에서 한눈에 살펴보세요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<!-- MapLibre: 로컬 vendor 우선, 없으면 CDN 자동 대체 -->
+<script>
+function MLFALLBACK(){ if(document.querySelector('link[data-mlcss]')) return; var l=document.createElement('link'); l.rel='stylesheet'; l.setAttribute('data-mlcss','1'); l.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css'; document.head.appendChild(l); }
+</script>
+<link rel="stylesheet" href="vendor/maplibre5/maplibre-gl.css" onerror="MLFALLBACK()">
+<style>/* 동해시 스마트 관광지도 v2 */
+:root{
+  --ink:#101B26; --ink2:#3C4C5A; --muted:#6B7C8B; --faint:#8D9AA6;
+  --brand:#0B6E6E; --brand-d:#075457; --brand-soft:#E9F3F2;
+  --line:rgba(16,27,38,.075);
+  --glass:rgba(255,255,255,.78); --glass-hi:rgba(255,255,255,.94);
+  --sh:0 22px 54px -26px rgba(9,29,46,.50), 0 1px 2px rgba(9,29,46,.06);
+  --sh-sm:0 10px 24px -14px rgba(9,29,46,.42);
+  --r:20px; --r2:14px; --r3:10px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#E8EEF2;color:var(--ink);
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  font-feature-settings:"ss01","cv11"}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+input{font:inherit;color:inherit;border:0;background:none;outline:0;min-width:0}
+img{display:block}
+a{color:inherit}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.78));
+  -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  border:1px solid rgba(255,255,255,.72);box-shadow:var(--sh)}
+.scroll{scrollbar-width:thin;scrollbar-color:rgba(16,27,38,.16) transparent}
+.scroll::-webkit-scrollbar{width:6px;height:6px}
+.scroll::-webkit-scrollbar-thumb{background:rgba(16,27,38,.16);border-radius:99px}
+.scroll::-webkit-scrollbar-track{background:transparent}
+.no-bar{scrollbar-width:none;-ms-overflow-style:none}
+.no-bar::-webkit-scrollbar{display:none}
+
+/* ── 지도 ─────────────────────────────────────────── */
+#map{position:fixed;inset:0;background:#DCE7EE}
+#map canvas{outline:none}
+.maplibregl-ctrl-attrib,.maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{display:none!important}
+
+/* ── 좌측 컨트롤 패널 ─────────────────────────────── */
+.panel{position:fixed;left:18px;top:18px;width:346px;max-height:calc(100dvh - 36px);
+  display:flex;flex-direction:column;border-radius:var(--r);z-index:20;overflow:hidden}
+.p-head{display:flex;align-items:center;gap:10px;padding:14px 14px 12px}
+.mark{width:36px;height:36px;border-radius:12px;background:var(--brand);display:grid;place-items:center;
+  box-shadow:0 8px 16px -8px rgba(11,110,110,.85);flex:none}
+.mark svg{width:19px;height:19px;color:#fff}
+.b-title{font-size:15px;font-weight:800;letter-spacing:-.022em;line-height:1.1}
+.b-sub{font-size:8.5px;font-weight:700;letter-spacing:.17em;color:var(--faint);margin-top:4px}
+.p-head .collapse{margin-left:auto;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:var(--faint);transition:.15s;flex:none}
+.p-head .collapse:hover{background:rgba(16,27,38,.06);color:var(--ink)}
+.p-head .collapse svg{width:15px;height:15px;transition:transform .25s}
+.panel.collapsed .p-head .collapse svg{transform:rotate(180deg)}
+.panel.collapsed .p-body{display:none}
+
+.p-body{overflow:auto;padding-bottom:2px}
+
+/* 검색 */
+.search-wrap{position:relative;margin:0 12px}
+.search{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:12px;
+  background:rgba(16,27,38,.05);border:1px solid transparent;transition:background .18s,border-color .18s,box-shadow .18s}
+.search>svg{width:16px;height:16px;color:#7C8B98;flex:none}
+.search input{flex:1;font-size:13.5px;font-weight:500}
+.search input::placeholder{color:#8E9BA7;font-weight:500}
+.search .clr{width:20px;height:20px;border-radius:50%;background:rgba(16,27,38,.09);color:#5C6C79;
+  display:none;place-items:center;flex:none}
+.search .clr svg{width:11px;height:11px}
+.search-wrap.on .search{background:#fff;border-color:rgba(11,110,110,.30);box-shadow:0 0 0 4px rgba(11,110,110,.07)}
+.search-wrap.on .clr{display:grid}
+.results{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border-radius:14px;padding:5px;
+  box-shadow:0 26px 50px -22px rgba(9,29,46,.45),0 0 0 1px rgba(16,27,38,.05);max-height:330px;overflow:auto;
+  display:none;z-index:40}
+.results.open{display:block}
+.res{display:flex;align-items:center;gap:10px;width:100%;padding:6px;border-radius:10px;text-align:left}
+.res:hover,.res.cur{background:rgba(11,110,110,.07)}
+.res .th{width:36px;height:36px;border-radius:9px;overflow:hidden;flex:none;background:#EDF1F4;
+  display:grid;place-items:center;color:#9AA7B2}
+.res .th svg{width:17px;height:17px}
+.res .th img{width:100%;height:100%;object-fit:cover}
+.res .nm{font-size:13px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .mt{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-empty{padding:14px 10px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* 필터 칩 */
+.filters{padding:12px 12px 0}
+.frow{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.frow.regs{grid-template-columns:repeat(5,1fr);gap:4px}
+@media (max-width:1149px){
+  .frow{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none;padding-bottom:2px}
+  .frow::-webkit-scrollbar{display:none}
+  .frow .chip{flex:0 0 auto;justify-content:flex-start;gap:6px}
+  .frow .chip .n{position:static;margin-left:auto}
+  .frow.regs .chip{flex:0 0 auto}
+}
+.frow+.frow{margin-top:6px}
+.frow .chip{justify-content:space-between;padding:0 9px;height:30px;font-size:12px;gap:4px}
+.chip .lb{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden}
+.chip .n{margin-left:2px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px;border-radius:9px;
+  border:1px solid rgba(16,27,38,.085);background:rgba(255,255,255,.72);font-size:12.5px;font-weight:600;
+  color:#465764;transition:background .15s,border-color .15s,color .15s,box-shadow .15s;white-space:nowrap}
+.chip:hover{border-color:rgba(16,27,38,.2);background:#fff}
+.chip .ic{width:12.5px;height:12.5px;color:#728492;flex:none}
+.chip .n{font-size:9.5px;font-weight:700;color:#98A5AF;letter-spacing:0}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 6px 14px -8px rgba(16,27,38,.9)}
+.chip[aria-pressed="true"] .ic{color:#fff}
+.chip[aria-pressed="true"] .n{color:rgba(255,255,255,.6)}
+.frow.regs .chip{height:28px;font-size:11.5px;padding:0 5px;font-weight:600;color:#51626F;gap:4px;justify-content:center}
+.frow.regs .dot{width:5px;height:5px;border-radius:50%;background:var(--rc);flex:none}
+.frow.regs .chip[aria-pressed="true"]{background:#fff;border-color:rgba(16,27,38,.22);color:var(--ink);
+  box-shadow:0 3px 8px -3px rgba(9,29,46,.25)}
+.frow.regs .chip[aria-pressed="true"] .dot{box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 24%,transparent)}
+
+/* 툴바 */
+.tools{display:flex;align-items:center;gap:5px;margin-top:12px;padding:10px 12px 0;border-top:1px solid var(--line)}
+.seg{display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(16,27,38,.055)}
+.seg button{height:27px;padding:0 8px;border-radius:8px;font-size:11.5px;font-weight:700;color:#5D6E7B;
+  display:inline-flex;align-items:center;gap:4px;transition:.15s}
+.seg button svg{width:13px;height:13px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(9,29,46,.14)}
+.tools .sp{flex:1}
+.ibtn{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#61727F;transition:.15s;flex:none}
+.ibtn svg{width:15px;height:15px}
+.ibtn:hover{background:rgba(16,27,38,.06);color:var(--ink)}
+.ibtn.on{background:var(--brand-soft);color:var(--brand)}
+.attr{padding:9px 14px 12px;font-size:9px;line-height:1.6;color:#96A2AC}
+.attr a{color:#8794A0;text-decoration:none}
+.attr a:hover{color:var(--brand);text-decoration:underline}
+
+/* ── 지도 위 조작 ─────────────────────────────────── */
+.mapctl{position:fixed;left:18px;bottom:18px;z-index:14;display:flex;flex-direction:column;
+  border-radius:12px;overflow:hidden;background:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.8);box-shadow:var(--sh-sm)}
+.mapctl button{width:38px;height:38px;display:grid;place-items:center;color:#42525F;transition:.15s}
+.mapctl button+button{border-top:1px solid rgba(16,27,38,.07)}
+.mapctl button:hover{background:rgba(11,110,110,.09);color:var(--brand)}
+.mapctl svg{width:16px;height:16px}
+#cmp svg{transition:transform .12s linear}
+
+/* ── 명소 핀 ──────────────────────────────────────── */
+.pin{position:absolute;display:flex;flex-direction:column;align-items:center;pointer-events:auto;
+  transition:opacity .2s;z-index:1;background:none;border:0;padding:0}
+.pin.hide{opacity:0!important;pointer-events:none}
+.pin-b{position:relative;width:42px;height:42px;border-radius:50%;background:var(--rc,#8FA6B4);
+  display:grid;place-items:center;border:3px solid #fff;
+  box-shadow:0 0 0 2px var(--rc,#8FA6B4),0 10px 20px -8px rgba(7,25,42,.55);
+  transition:transform .22s cubic-bezier(.2,.8,.3,1),box-shadow .22s}
+.pin-b img{width:100%;height:100%;object-fit:cover;transform:scale(1.03);clip-path:circle(50%)}
+.pin-b svg{width:21px;height:21px;color:#fff}
+.pin-n{position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;padding:0 4px;border-radius:999px;background:#fff;color:var(--brand);border:2px solid var(--brand);font-size:10px;font-weight:800;line-height:1;display:grid;place-items:center;box-shadow:0 3px 8px rgba(9,29,46,.28);z-index:3;letter-spacing:0}
+.pin-n.on{background:#101B26;border-color:#fff;color:#fff}
+.pin-t{margin-top:5px;font-size:11px;font-weight:800;letter-spacing:-.012em;color:#16283A;
+  background:rgba(255,255,255,.95);padding:2.5px 8px;border-radius:999px;white-space:nowrap;
+  box-shadow:0 3px 8px rgba(7,25,42,.18);opacity:0;transform:translateY(-3px);
+  transition:opacity .2s,transform .2s;pointer-events:none}
+.pin.major .pin-b{width:50px;height:50px}
+.pin.sm .pin-b{width:30px;height:30px;background:#fff;border:2.5px solid var(--brand);box-shadow:0 4px 12px -4px rgba(9,29,46,.45)}
+.pin.sm .pin-b img,.pin.sm .pin-b>svg{display:none}
+.pin.sm .pin-n{position:static;min-width:0;height:auto;padding:0;border:0;background:none;color:var(--brand);font-size:12px;font-weight:800;box-shadow:none;z-index:1}
+.pin.sm .pin-t{display:none}
+.pin.major .pin-t{font-size:11.5px}
+.pin.lbl .pin-t{opacity:1;transform:none}
+.pin:hover{z-index:6}
+.pin:hover .pin-b{transform:scale(1.09) translateY(-1px);box-shadow:0 0 0 2px var(--rc,#8FA6B4),0 16px 28px -10px rgba(7,25,42,.6)}
+.pin:hover .pin-t{opacity:1;transform:none}
+.pin.sel{z-index:7}
+.pin.sel .pin-b{transform:scale(1.1);box-shadow:0 0 0 2px var(--rc,#8FA6B4),0 0 0 6px rgba(11,110,110,.22),0 16px 28px -10px rgba(7,25,42,.6)}
+.pin.sel .pin-t{opacity:1;transform:none;background:var(--brand);color:#fff;box-shadow:0 6px 14px -6px rgba(11,110,110,.9)}
+.pin:focus-visible .pin-b{outline:2px solid var(--brand);outline-offset:3px}
+
+/* ── 하단 포토 레일 ───────────────────────────────── */
+.rail{position:fixed;left:380px;right:380px;bottom:18px;z-index:16}
+.rail-in{border-radius:18px;padding:10px 12px 12px}
+.rail-head{display:flex;align-items:center;gap:7px;padding:0 2px 8px}
+.rail-h{font-size:12px;font-weight:800;letter-spacing:-.005em;color:#22323F}
+.rail-h .c{color:#8E9BA7;font-weight:700;margin-left:3px;font-size:11px}
+.mini{height:26px;padding:0 8px;border-radius:8px;font-size:11.5px;font-weight:700;color:#5C6C79;
+  display:inline-flex;align-items:center;gap:4px;transition:.15s}
+.mini svg{width:13px;height:13px}
+.mini:hover{background:rgba(16,27,38,.06);color:var(--ink)}
+.rail-head .sp{flex:1}
+.rail-body{overflow:hidden;transition:max-height .3s ease,opacity .25s}
+.rail.fold .rail-body{max-height:0!important;opacity:0}
+.track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:1px 1px 3px}
+.card{flex:0 0 192px;scroll-snap-align:start;border-radius:13px;background:#fff;overflow:hidden;text-align:left;
+  display:flex;flex-direction:column;border:1px solid rgba(16,27,38,.055);transition:transform .2s,box-shadow .2s;box-shadow:0 1px 2px rgba(9,29,46,.05)}
+.card:hover{transform:translateY(-3px);box-shadow:0 16px 28px -16px rgba(9,29,46,.55)}
+.card.on{box-shadow:0 0 0 2px var(--brand),0 16px 28px -16px rgba(9,29,46,.5)}
+.card .ph{display:block;position:relative;height:88px;flex:none;background:#EDF1F3;overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.card:hover .ph img{transform:scale(1.04)}
+.card .ph .ico{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.7),rgba(16,27,38,.04))}
+.card .ph .ico::before{content:"";position:absolute;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(9,29,46,.10)}
+.card .ph .ico svg{position:relative;width:22px;height:22px;color:var(--rc,#8FA0AD);opacity:.85}
+.card .ph .ico svg{width:28px;height:28px}
+.card .bdg{position:absolute;display:inline-flex;left:8px;top:8px;display:inline-flex;align-items:center;gap:4px;
+  height:20px;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-size:9.5px;font-weight:800;color:#2A3A47;
+  letter-spacing:-.01em;box-shadow:0 2px 6px rgba(9,29,46,.14)}
+.card .bdg .dot{width:5px;height:5px;border-radius:50%;background:var(--rc)}
+.card .tx{display:block;padding:8px 10px 10px}
+.card .nm{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.015em;color:#13232F;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .ds{display:block;font-size:11px;color:#71828F;margin-top:3px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail .empty{padding:14px 6px 8px;font-size:12.5px;color:var(--muted)}
+
+/* ── 우측 코스/상세 ───────────────────────────────── */
+.side{position:fixed;right:18px;top:18px;bottom:auto;width:346px;max-height:calc(100dvh - 36px);z-index:18;border-radius:var(--r);
+  display:flex;flex-direction:column;overflow:hidden}
+.side-top{display:flex;align-items:center;gap:8px;padding:13px 14px 9px}
+.side-t{font-size:13.5px;font-weight:800;letter-spacing:-.015em}
+.side-t span{color:var(--faint);font-weight:700;font-size:11px;margin-left:5px}
+.side-top .sp{flex:1}
+.side-fold{display:none;width:28px;height:28px;border-radius:9px;place-items:center;color:var(--faint)}
+.side-fold:hover{background:rgba(16,27,38,.06);color:var(--ink)}
+.side-fold svg{width:14px;height:14px;transition:transform .25s}
+.side.min .side-fold svg{transform:rotate(180deg)}
+.side.min .side-body,.side.min .tabs{display:none}
+.side.min{max-height:none}
+.side-x{display:none;width:28px;height:28px;border-radius:9px;place-items:center;color:var(--faint)}
+.side-x:hover{background:rgba(16,27,38,.06);color:var(--ink)}
+.side-x svg{width:14px;height:14px}
+.tabs{display:flex;gap:3px;margin:0 14px 10px;padding:3px;border-radius:10px;background:rgba(16,27,38,.055)}
+.tabs button{flex:1;height:29px;border-radius:8px;font-size:12px;font-weight:700;color:#5D6E7B;transition:.15s}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(9,29,46,.13)}
+.tabs button:disabled{opacity:.4;cursor:default}
+.side-body{flex:1;min-height:0;overflow:auto;padding:0 14px 16px}
+
+/* 코스 */
+.courses{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cbtn{padding:9px 10px 8px;border-radius:11px;border:1px solid rgba(16,27,38,.085);
+  background:rgba(255,255,255,.72);text-align:left;transition:.16s}
+.cbtn .cn{font-size:12.5px;font-weight:800;letter-spacing:-.02em}
+.cbtn .cm{font-size:10px;color:var(--muted);margin-top:3px;font-weight:600}
+.cbtn:hover{border-color:rgba(11,110,110,.35);background:#fff;transform:translateY(-1px)}
+.cbtn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff;
+  box-shadow:0 10px 20px -12px rgba(11,110,110,.95)}
+.cbtn[aria-pressed="true"] .cm{color:rgba(255,255,255,.72)}
+.cinfo{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.cinfo .ch{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.cinfo .ct{font-size:16px;font-weight:800;letter-spacing:-.025em}
+.cinfo .cm{font-size:11px;color:var(--muted);font-weight:600}
+.cinfo .cd{margin-top:6px;font-size:11.5px;color:#71828F;line-height:1.5}
+.tl{position:relative;margin-top:10px}
+.tl::before{content:"";position:absolute;left:11.5px;top:16px;bottom:16px;width:1.5px;
+  background:linear-gradient(180deg,rgba(11,110,110,.45),rgba(11,110,110,.10))}
+.stop{display:flex;gap:9px;width:100%;text-align:left;padding:5px 0;position:relative;border-radius:9px}
+.stop:hover{background:rgba(11,110,110,.05)}
+.snum{width:24px;height:24px;border-radius:50%;background:#fff;border:1.5px solid rgba(11,110,110,.5);
+  color:var(--brand);font-size:10.5px;font-weight:800;display:grid;place-items:center;flex:none;z-index:1;
+  transition:.18s}
+.stop.on .snum,.stop:hover .snum{background:var(--brand);border-color:var(--brand);color:#fff}
+.sbody{min-width:0;padding-top:2px;flex:1}
+.snm{font-size:12.5px;font-weight:700;letter-spacing:-.012em;line-height:1.3}
+.stop:hover .snm{color:var(--brand-d)}
+.smt{font-size:10px;color:var(--faint);margin-top:1px;display:flex;align-items:center;gap:4px}
+.smt svg{width:10px;height:10px}
+.tourbtn{width:100%;height:44px;border-radius:12px;background:var(--brand);color:#fff;font-size:13px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:7px;margin-top:12px;
+  box-shadow:0 14px 26px -16px rgba(11,110,110,1);transition:.18s}
+.tourbtn svg{width:15px;height:15px}
+.tourbtn:hover{background:var(--brand-d)}
+.tourbtn.on{background:var(--ink);box-shadow:0 14px 26px -16px rgba(16,27,38,.95)}
+.tourbtn .k{margin-left:auto;font-size:11px;color:rgba(255,255,255,.7);font-weight:700}
+
+/* 상세 */
+.hero{position:relative;margin:0 -14px 14px;height:200px;background:#E6EBEF;overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover}
+.hero .ph-ico{position:absolute;inset:0;display:grid;place-items:center;color:var(--rc,#B4C0CA);opacity:.42;background:linear-gradient(150deg,rgba(255,255,255,.8),rgba(16,27,38,.03))}
+.hero .ph-ico svg{width:40px;height:40px}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,20,34,0) 42%,rgba(6,20,34,.62))}
+.hero.plain::after{display:none}
+.hero .bd{position:absolute;left:14px;right:14px;bottom:12px;display:flex;gap:6px;z-index:1;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 9px;border-radius:999px;
+  background:rgba(255,255,255,.95);box-shadow:0 2px 8px rgba(6,20,34,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  font-size:10px;font-weight:800;color:#243440;letter-spacing:-.01em}
+.badge .dot{width:5px;height:5px;border-radius:50%;background:var(--rc)}
+.badge.dark{background:rgba(16,27,38,.6);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.dhead{display:flex;align-items:flex-start;gap:10px}
+.dtitle{font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1.22;flex:1}
+.dsum{font-size:13px;color:#485966;line-height:1.62;margin-top:8px;letter-spacing:-.005em}
+.dmore{font-size:12.5px;color:#5A6B78;line-height:1.75;margin-top:12px;padding-top:12px;
+  border-top:1px solid var(--line);letter-spacing:-.005em}
+.src{font-size:9.5px;color:#9BA7B1;margin-top:6px}
+.rows{margin-top:12px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:#3C4C5A}
+.row>svg{width:14px;height:14px;color:#93A1AC;flex:none}
+.row .v{flex:1;min-width:0;line-height:1.45;word-break:keep-all}
+.row .v small{display:block;font-size:10px;color:var(--faint);margin-bottom:1px;font-weight:600}
+.cp{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#6E7F8C;flex:none;transition:.15s}
+.cp:hover{background:rgba(16,27,38,.06);color:var(--brand)}
+.cp svg{width:14px;height:14px}
+.actions{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:12.5px;font-weight:800;letter-spacing:-.01em;transition:.16s}
+.btn svg{width:15px;height:15px}
+.btn-k{background:#FEE500;color:#1A1A1A;box-shadow:0 10px 22px -14px rgba(254,229,0,1)}
+.btn-k:hover{background:#F6DD00}
+.btn-g{background:rgba(16,27,38,.06);color:#374855}
+.btn-g:hover{background:rgba(16,27,38,.1)}
+.dnote{margin-top:14px;font-size:10px;color:#9BA7B1;line-height:1.6}
+.linkbtn{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--brand);margin-top:12px}
+.linkbtn svg{width:12px;height:12px}
+
+body.mode-sat .glass{background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.88))}
+
+/* ── 로딩/토스트 ──────────────────────────────────── */
+#load{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#EDF2F5;transition:opacity .55s ease}
+#load.off{opacity:0;pointer-events:none}
+.ld{display:flex;flex-direction:column;align-items:center;gap:15px}
+.ld .mark{width:44px;height:44px;border-radius:14px}
+.ld .mark svg{width:22px;height:22px}
+.ld-t{font-size:12.5px;font-weight:800;letter-spacing:-.01em;color:#3B4B58}
+.ld-b{width:132px;height:3px;border-radius:3px;background:rgba(11,110,110,.14);overflow:hidden}
+.ld-b i{display:block;width:38%;height:100%;background:var(--brand);border-radius:3px;animation:ld 1.15s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes ld{0%{transform:translateX(-105%)}100%{transform:translateX(300%)}}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);z-index:70;
+  background:rgba(16,27,38,.93);color:#fff;font-size:12.5px;font-weight:700;padding:10px 17px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 16px 34px -16px rgba(9,29,46,.8);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-width:78vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ── 반응형 ───────────────────────────────────────── */
+@media (max-width:1279px){
+  .panel{width:326px} .side{width:318px}
+  .rail{left:360px;right:352px}
+}
+@media (max-width:1099px){
+  .panel{width:306px} .side{width:296px}
+  .seg button{padding:0 6px;font-size:11px}
+  .seg button svg{width:12px;height:12px}
+  .tools{gap:3px}
+  .ibtn{width:28px;height:28px}
+  .rail-h{font-size:11px}
+  .rail{left:338px;right:330px}
+  .card{flex-basis:178px}
+}
+@media (min-width:1150px){
+  .side-fold{display:grid}
+}
+@media (max-width:1149px){
+  .panel{left:10px;right:10px;top:10px;width:auto;max-height:none;border-radius:17px}
+  @media (min-width:700px){
+    .panel{max-width:600px}
+    .side{max-width:600px;margin-left:auto;margin-right:auto;max-height:min(86dvh,760px)}
+    .hero{height:170px}
+  }
+  .p-head{padding:10px 12px 9px;gap:9px}
+  .mark{width:32px;height:32px;border-radius:11px}
+  .mark svg{width:17px;height:17px}
+  .b-title{font-size:13.5px}
+  .b-sub{font-size:7.5px;margin-top:3px}
+  .p-head .collapse{display:grid}
+  .search-wrap{margin:0 10px}
+  .search{height:38px;border-radius:11px}
+  .filters{padding:10px 10px 0}
+  .frow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .frow::-webkit-scrollbar{display:none}
+  .chip{height:28px;font-size:12px;flex:none}
+  .tools{padding:9px 10px 0;margin-top:10px}
+  .seg button{padding:0 7px;font-size:11px}
+  .attr{display:none}
+  .rail{left:10px;right:10px;bottom:10px}
+  .rail-in{border-radius:16px;padding:9px 10px 10px}
+  .rail-body{max-height:none}
+  .card{flex-basis:150px}
+  .card .ph{height:74px}
+  .card .tx{padding:7px 9px 8px}
+  .card .nm{font-size:12px}
+  .card .ds{display:none}
+  .mapctl{left:auto;right:10px;bottom:188px;top:auto;transform:none}
+  .mapctl button{width:34px;height:34px}
+  .side{left:8px;right:8px;top:auto;bottom:8px;width:auto;border-radius:20px;
+    max-height:min(72dvh,600px);transform:translateY(calc(100% + 16px));transition:transform .34s cubic-bezier(.22,.8,.3,1);
+    visibility:hidden;pointer-events:none}
+  .side.open{transform:none;visibility:visible;pointer-events:auto}
+  .side-x{display:grid}
+  .side-top{padding:11px 12px 8px}
+  .tabs{margin:0 12px 9px}
+  .side-body{padding:0 12px 14px}
+  .hero{margin:0 -12px 12px;height:172px}
+  .dtitle{font-size:19px}
+  body.sheet .rail{opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast{bottom:18px}
+}
+@media (max-width:1149px) and (max-height:760px){
+  .hero{height:140px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  .pin-b{transition:none}
+}
+@media print{
+  .panel,.side,.rail,.mapctl,.toast,#load{display:none!important}
+  #map{position:static;height:100vh}
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<aside class="panel glass" id="panel">
+  <div class="p-head">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c2.2 0 3.3-2.2 5.2-2.2S10.2 15 12 15s3.4-2.2 5.2-2.2S19.8 15 22 15"/><path d="M2 19c2.2 0 3.3-2.2 5.2-2.2S10.2 19 12 19s3.4-2.2 5.2-2.2S19.8 19 22 19"/><circle cx="12" cy="6.4" r="2.6"/></svg>
+    </div>
+    <div style="min-width:0">
+      <div class="b-title">동해시 스마트 관광지도</div>
+      <div class="b-sub">DONGHAE SMART TOUR MAP</div>
+    </div>
+    <button class="collapse" id="pcol" aria-label="필터 접기" aria-expanded="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>
+    </button>
+  </div>
+
+  <div class="p-body scroll">
+    <div class="search-wrap" id="sw">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        <input id="q" type="text" placeholder="명소·동네·키워드로 찾기" autocomplete="off" spellcheck="false" aria-label="관광지 검색">
+        <button class="clr" id="qclr" aria-label="검색어 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="results" id="res" role="listbox" aria-label="검색 결과"></div>
+    </div>
+
+    <div class="filters">
+      <div class="frow" id="cats"></div>
+      <div class="frow regs" id="regs"></div>
+    </div>
+
+    <div class="tools">
+      <div class="seg" id="seg" role="group" aria-label="지도 보기 방식">
+        <button data-mode="3d" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-9 4 5 3-3 5 7z"/></svg>3D</button>
+        <button data-mode="art" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11z"/><path d="M4 13h16"/></svg>일러스트</button>
+        <button data-mode="sat" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 5V3M12 21v-2M5 12H3M21 12h-2M7 7L5.5 5.5M18.5 18.5L17 17M17 7l1.5-1.5M5.5 18.5L7 17"/></svg>위성</button>
+      </div>
+      <span class="sp"></span>
+      <button class="ibtn" id="ov" title="전체 보기" aria-label="전체 보기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5.5A1.5 1.5 0 015.5 4H9M15 4h3.5A1.5 1.5 0 0120 5.5V9M20 15v3.5A1.5 1.5 0 0118.5 20H15M9 20H5.5A1.5 1.5 0 014 18.5V15"/><circle cx="12" cy="12" r="2.4"/></svg>
+      </button>
+      <button class="ibtn" id="rot" title="자동 회전" aria-label="자동 회전" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.6-5.9"/><path d="M20 4v4h-4"/></svg>
+      </button>
+      <button class="ibtn" id="pr" title="A3 인쇄" aria-label="A3 인쇄">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.6"/><path d="M7 14h10v6H7z"/></svg>
+      </button>
+    </div>
+    <div class="attr">지도 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a><br>지형 Mapzen/AWS · 위성 Esri · 사진 한국관광공사</div>
+  </div>
+</aside>
+
+<div class="mapctl" id="mctl">
+  <button id="zin" aria-label="확대"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="zout" aria-label="축소"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+  <button id="cmp" aria-label="정북 방향"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l4.6 17-4.6-4.2L7.4 20z" fill="currentColor" stroke="none"/></svg></button>
+</div>
+
+<section class="rail" id="rail">
+  <div class="rail-in glass">
+    <div class="rail-head">
+      <div class="rail-h">명소 둘러보기<span class="c" id="rcnt"></span></div>
+      <span class="sp"></span>
+      <button class="mini" id="coursebtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.5h14M5 12h9M5 17.5h6"/></svg>추천 코스</button>
+      <button class="mini" id="fold" aria-label="명소 카드 접기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="rail-body"><div class="track no-bar" id="track"></div></div>
+  </div>
+</section>
+
+<aside class="side glass" id="side">
+  <div class="side-top">
+    <div class="side-t" id="sideTitle">여행 플래너<span>동해</span></div>
+    <span class="sp"></span>
+    <button class="side-fold" id="sfold" aria-label="패널 접기" aria-expanded="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>
+    </button>
+    <button class="side-x" id="sx" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button id="tabC" role="tab" aria-selected="true">추천 코스</button>
+    <button id="tabD" role="tab" aria-selected="false" disabled>명소 정보</button>
+  </div>
+  <div class="side-body scroll" id="sideBody"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="load"><div class="ld">
+  <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c2.2 0 3.3-2.2 5.2-2.2S10.2 15 12 15s3.4-2.2 5.2-2.2S19.8 15 22 15"/><path d="M2 19c2.2 0 3.3-2.2 5.2-2.2S10.2 19 12 19s3.4-2.2 5.2-2.2S19.8 19 22 19"/><circle cx="12" cy="6.4" r="2.6"/></svg></div>
+  <div class="ld-t">동해시 스마트 관광지도</div>
+  <div class="ld-b"><i></i></div>
+</div></div>
+
+<script>var SP=[{"name": "망상해변", "region": "망상권역", "cat": "beach", "lat": 37.592214, "lng": 129.089641, "desc": "얕은 수심과 넓은 백사장, 울창한 송림의 동해 대표 해변. 사계절 관광지", "more": "망상해변은 묵호항에서 북쪽으로 3㎞쯤 떨어져 있는 국민관광지로서 부근의 옥계, 경포 등과 함께 동해안의 유명 관광지이다.", "addr": "동해시 동해대로 6270-10", "tel": "033-530-2800", "img": "https://tong.visitkorea.or.kr/cms/resource_photo/20/3544320_image2_1.jpg"}, {"name": "망상해변한옥마을", "region": "망상권역", "cat": "stay", "lat": 37.600422, "lng": 129.078456, "desc": "망상오토캠핑리조트 안 전통 한옥 숙박, 바다 앞 전통문화체험", "more": "", "addr": "동해시 동해대로 6270-10", "tel": "033-539-3600", "img": ""}, {"name": "망상오토캠핑리조트", "region": "망상권역", "cat": "stay", "lat": 37.600422, "lng": 129.078456, "desc": "캠핑카·캐러밴·캠핑장을 갖춘 해변 리조트", "more": "동해 망상오토캠핑리조트는 가곡해수욕장 바로 앞에 터를 잡아 아름다운 바다의 풍광을 만끽할 수 있다. 오토캠핑장 44면, 카라반 19대를 갖췄으며 오토캠핑장의 경우 전기와 화로 사용이 가능하다.", "addr": "동해시 동해대로 6270-10", "tel": "033-539-3600", "img": "https://tong.visitkorea.or.kr/cms/resource/88/4127888_image2_1.jpg"}, {"name": "노봉해변", "region": "망상권역", "cat": "beach", "lat": 37.588113, "lng": 129.101402, "desc": "", "more": "동해 망상 해변 아래에 있는 해수욕장으로 길이 350m, 폭 50m의 백사장을 품은 아담한 해변이다. 모래가 곱고 수온이 적당하며 수심이 얕고 한적해서 가족 단위로 많이 찾고 있는 자연 해변으로 망상해수욕장 백사장과 연결되는 곳이다.", "addr": "동해시 망상동 노봉해변", "tel": "033-530-2447", "img": "https://tong.visitkorea.or.kr/cms/resource/43/3070143_image2_1.jpg"}, {"name": "동해휴게소", "region": "망상권역", "cat": "etc", "lat": 37.573334, "lng": 129.096997, "desc": "", "more": "", "addr": "", "tel": "", "img": ""}, {"name": "동해보양온천컨벤션호텔", "region": "망상권역", "cat": "stay", "lat": 37.592716, "lng": 129.087382, "desc": "", "more": "강원도 동해시 망상에 위치, 한국에서 네 번째로 지정된 국민보양온천을 보유한 호텔이다. 가장 큰 자랑거리인 온천은 지하 600m~1,000m 황토 암반층에서 길어 올린 지장수 온천수로, 미네랄이 함유된 자연 온천수다.", "addr": "강원특별자치도 동해시 동해대로 6285 (망상동)", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/32/4058532_image2_1.jpg"}, {"name": "망상해뜰책뜰", "region": "망상권역", "cat": "culture", "lat": 37.591251, "lng": 129.089424, "desc": "", "more": "", "addr": "", "tel": "", "img": ""}, {"name": "망상약천온천실버타운", "region": "망상권역", "cat": "etc", "lat": 37.594153, "lng": 129.066952, "desc": "", "more": "강원도 동해시 북쪽, 망운산 자락 아래 위치한 온천이다. 영동선·KTX 묵호역에서 차로 12분, 영동선 망상역에서는 차로 5분가량 떨어져 있다. 같은 이름의 노인복지시설 안에 자리한 온천은 ㈜동해샘물과 시설이 함께 관리해 깨끗한 수질을 보장한다.", "addr": "강원특별자치도 동해시 석두골길 145", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/97/3350597_image2_1.jpg"}, {"name": "대진해변", "region": "묵호권역", "cat": "beach", "lat": 37.579075, "lng": 129.114497, "desc": "", "more": "어달해변과 망상해수욕장 사이에 위치한다. 수심이 얕고 파도가 일정한 편이라 아이들이 놀기 좋고, 서핑을 처음 배우기에도 좋아 초보 서퍼들이 많은 곳이다.", "addr": "동해시 망상동 1-3", "tel": "033-530-2447", "img": "https://tong.visitkorea.or.kr/cms/resource/45/4127845_image2_1.jpg"}, {"name": "어달해변", "region": "묵호권역", "cat": "beach", "lat": 37.56703, "lng": 129.119274, "desc": "", "more": "어달해변은 동해시청에서 동북쪽으로 약 3㎞ 거리에 있으며 백사장 길이 300m, 폭 20~30m에 지나지 않는 조그마한 해수욕장이다. 모래가 곱고 수온이 적당하며 특히 2~4도의 경사에 평균 물 깊이도 1m라 가족 휴양지로 알맞다.", "addr": "강원특별자치도 동해시 일출로 284 (어달동)", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/44/4127944_image2_1.jpg"}, {"name": "묵호등대", "region": "묵호권역", "cat": "sight", "lat": 37.554831, "lng": 129.118474, "desc": "논골담길 꼭대기에서 동해 바다와 시내를 한눈에. 낮엔 바다, 밤엔 야경, 아침엔 해돋이", "more": "묵호등대는 항해하는 선박들의 안전운항에 기여하기 위해 묵호항 근처에 1963년 6월 8일 건립되었다. 묵호등대는 해발고도 67m에 위치하고 있으며, 바다에서 등대 식별이 용이토록 되어 있다.", "addr": "동해시 해맞이길 289", "tel": "033-531-3258", "img": "https://tong.visitkorea.or.kr/cms/resource/84/2741884_image2_1.jpg"}, {"name": "논골담길", "region": "묵호권역", "cat": "culture", "lat": 37.552771, "lng": 129.116475, "desc": "1970년대 묵호항의 역사와 어촌마을 이야기를 담은 벽화 골목, 네 갈래 길", "more": "논골담길은 1941년 개항된 묵호항의 역사와 마을 사람들 삶의 이야기를 고스란히 간직한 감성 스토리 마을로 동해문화원이 주관한 2010 어르신생활문화전승사업 묵호등대담화마을 ‘논골담길’ 프로젝트를 시작으로 지역 어르신과 예술가들이 참여하여 현재의 모습을 갖추게 되었다.", "addr": "동해시 논골1길 2", "tel": "033-530-2418", "img": "https://tong.visitkorea.or.kr/cms/resource/75/4127875_image2_1.jpg"}, {"name": "도째비골 스카이밸리", "region": "묵호권역", "cat": "act", "lat": 37.55525, "lng": 129.11912, "desc": "스카이워크·스카이사이클·자이언트 슬라이드 등 경관 조망과 이색 체험", "more": "묵호등대와 월소 택지 사이에 있는 도째비골에 동해의 아름다운 풍광을 즐길 수 있도록 각종 체험시설을 조성한 관광지다. 이름의 ‘도째비’는 ‘도깨비’의 방언이다.", "addr": "동해시 묵호진동 2-121", "tel": "070-7799-6955", "img": "https://tong.visitkorea.or.kr/cms/resource/05/3534505_image2_1.jpg"}, {"name": "도째비골 해랑전망대", "region": "묵호권역", "cat": "sight", "lat": 37.5542, "lng": 129.1203, "desc": "도깨비 방망이 모양의 바다 위 전망대. 묵호등대·논골담길·바다를 함께 감상", "more": "도째비는 도깨비의 방언이다. 도깨비방망이를 형상화하여 바다를 조망할 수 있는 85m 길이의 해상보도 교량이다. 해랑은 바다와 태양 그리고 내가 함께 하는 공간을 의미한다고 한다.", "addr": "동해시 묵호진동 13-48", "tel": "070-8883-4708", "img": "https://tong.visitkorea.or.kr/cms/resource/71/4083771_image2_1.jpg"}, {"name": "횟집명소거리", "region": "묵호권역", "cat": "food", "lat": 37.5566, "lng": 129.120764, "desc": "", "more": "강원도 동해시 일출로에 위치한 횟집명소거리는 해변을 따라 빼곡하게 자리 잡은 횟집들로 가득 차 갓 잡아 올린 싱싱한 청정 횟거리들을 즉석에서 즐길 수 있는 곳이다. 이 때문에 해마다 많은 관광객들이 즐겨 찾는 곳이다.", "addr": "강원특별자치도 동해시 일출로 151", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/94/4127994_image2_1.jpg"}, {"name": "수변공원", "region": "묵호권역", "cat": "sight", "lat": 37.550945, "lng": 129.117389, "desc": "", "more": "묵호항 방파제를 따라 조성된 수변공원으로 해돋이 명소로 유명하다. 묵호항과 연결되어 동해바다를 감상할 수 있고 돌계단에서 해돋이를 구경하는 관광객이 많다. 곳곳에 조형물이 설치돼 있어 포토존으로 활용된다.", "addr": "강원특별자치도 동해시 일출로 92-11 (묵호진동)", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/16/4127916_image2_1.jpg"}, {"name": "묵호항", "region": "묵호권역", "cat": "sight", "lat": 37.550334, "lng": 129.112479, "desc": "", "more": "강원도 동해시 묵호항은 1937년에 개항하였으며 동해안 제1의 무역항으로 시작하여 현재는 동해안의 어업기지로 바뀌었다.", "addr": "강원특별자치도 동해시 일출로 22", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource_photo/49/3544349_image2_1.jpg"}, {"name": "동쪽바다 중앙시장", "region": "묵호권역", "cat": "food", "lat": 37.551031, "lng": 129.108606, "desc": "", "more": "동쪽바다 중앙시장은 1943년경 묵호항 개항과 함께 자연스럽게 형성된 시장이다. 2001년부터 현재까지 비가림 시설을 연차적으로 설치하여, 전통적인 재래시장에서 탈피한 현대적인 시장으로 탈바꿈하였다.", "addr": "강원특별자치도 동해시 중앙시장길 12 (발한동)", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/96/3491796_image2_1.JPG"}, {"name": "연필뮤지엄", "region": "묵호권역", "cat": "culture", "lat": 37.547493, "lng": 129.106296, "desc": "", "more": "연필뮤지엄은 강원특별자치도 동해시 발한동에 위치한 국내 최초의 연필박물관이다.", "addr": "동해시 발한로 183-6", "tel": "033-532-1010", "img": "https://tong.visitkorea.or.kr/cms/resource/33/3497933_image2_1.JPG"}, {"name": "묵호역", "region": "묵호권역", "cat": "info", "lat": 37.546089, "lng": 129.107284, "desc": "", "more": "", "addr": "", "tel": "", "img": ""}, {"name": "천곡황금박쥐동굴", "region": "천곡권역", "cat": "sight", "lat": 37.517349, "lng": 129.109764, "desc": "도심 속 천연 석회석 동굴(4~5억 년). 멸종위기종 황금박쥐 서식. 자연학습체험공원 함께", "more": "한국에서 유일하게 도심 한복판에 자리한 석회암 동굴이다. 강원도 동해시 시내 중심부에 위치한 동굴은 1991년 아파트 공사를 하다 우연히 발견되어 1996년부터 일반에 공개됐다.", "addr": "동해시 동굴로 50", "tel": "033-539-3630", "img": "https://tong.visitkorea.or.kr/cms/resource/53/4127953_image2_1.jpg"}, {"name": "별누리천문대", "region": "천곡권역", "cat": "act", "lat": 37.536997, "lng": 129.070355, "desc": "관측 프로그램(사전예약 필수)", "more": "동해의 청정한 밤하늘을 대형 굴절 망원경으로 직접 바라보며 달·행성·별과 은하를 관측하는 동해청소년수련관 소속 시민 천문대다. 동해 별누리천문대는 개방형 구조의 주관측소와 우주 체험 공간 스페이스존을 갖춘 복합 천문 문화 공간이다.", "addr": "동해시 승지로 315", "tel": "033-539-8171", "img": "https://tong.visitkorea.or.kr/cms/resource/21/4076821_image2_1.jpg"}, {"name": "한섬해변", "region": "천곡권역", "cat": "beach", "lat": 37.521157, "lng": 129.12174, "desc": "시내와 가까운 해변, 데크 산책길", "more": "한섬해변은 동해시내와 가까이 인접해 있는 바다이기 때문에 교통이 편리하여 관광객들이 꼭 한 번은 들르는 관광 명소이다.", "addr": "동해시 한섬해안길 9", "tel": "033-530-2447", "img": "https://tong.visitkorea.or.kr/cms/resource_photo/12/3389212_image2_1.jpg"}, {"name": "한섬감성바닷길", "region": "천곡권역", "cat": "sight", "lat": 37.521157, "lng": 129.12174, "desc": "", "more": "한섬해변은 동해시내와 가까이 인접해 있는 바다이기 때문에 교통이 편리하여 관광객들이 꼭 한 번은 들르는 관광 명소이다.", "addr": "동해시 천곡동 29-4", "tel": "033-530-2447", "img": "https://tong.visitkorea.or.kr/cms/resource_photo/12/3389212_image2_1.jpg"}, {"name": "하평해변", "region": "천곡권역", "cat": "beach", "lat": 37.53353, "lng": 129.116379, "desc": "", "more": "동해 고속버스터미널에서 도보로 20분, 차량으로 10분 이내의 위치에 펼쳐져 있는 ‘하평해변’은 수심이 얕고 맑은 바다색으로 뒤에 펼쳐진 해송 숲과 함께 조용하고 고즈넉한 분위기를 자아낸다.", "addr": "강원특별자치도 동해시 평릉동 40-1", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/12/4095612_image2_1.jpg"}, {"name": "고불개해변", "region": "천곡권역", "cat": "beach", "lat": 37.527737, "lng": 129.121701, "desc": "", "more": "해안도로와 영동선 철도를 지나 어업을 생업으로 하고 있는 작은 어촌 마을은 만날 수 있다. 이 마을에서 해안가로 나가면 맑은 바닷물과 함께 주변 갯바위와 작은 기암괴석들이 멋들어지게 형성되어 있는 고불개해변이 펼쳐진다.", "addr": "강원특별자치도 동해시 한섬해안길 104", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/86/3517386_image2_1.jpg"}, {"name": "감추해변", "region": "천곡권역", "cat": "beach", "lat": 37.51473, "lng": 129.126754, "desc": "", "more": "감추해변은 동해시의 중심 위치에 있는 천곡동과 가까운 곳에 위치하여 교통이 편리하다. 주변에 좁고 긴 300여 m의 백사장이 있어 조용한 분위기 속에서 여행을 즐길 수 있다.", "addr": "강원특별자치도 동해시 해안로 120", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/23/3517423_image2_1.jpg"}, {"name": "동해시청", "region": "천곡권역", "cat": "info", "lat": 37.524763, "lng": 129.114492, "desc": "", "more": "", "addr": "", "tel": "", "img": ""}, {"name": "동해웰빙레포츠타운", "region": "천곡권역", "cat": "act", "lat": 37.516938, "lng": 129.102126, "desc": "", "more": "동해 웰빙 레포츠타운의 종합운동장은 대한육상연맹 공인 2종 육상경기장과 8,000㎡ 규모의 천연 잔디구장을 갖춘 체육시설이다.", "addr": "강원특별자치도 동해시 덕골길 10", "tel": "", "img": ""}, {"name": "추암촛대바위", "region": "추암권역", "cat": "sight", "lat": 37.4794, "lng": 129.1601, "desc": "바다에서 솟은 촛대 모양 기암괴석. 애국가 첫 소절 배경, 해돋이 명소", "more": "동해시의 명소 추암 촛대바위는 수중의 기암괴석이 바다를 배경으로 함께 어울려 빚어내는 비경으로 감탄을 자아내는 장소다. 촛대처럼 생긴 기이하고 절묘한 모습의 바위가 무리를 이루며 하늘을 찌를 듯 솟아오른 모습은 가히 장관이다.", "addr": "동해시 촛대바위길 17-1", "tel": "033-530-2801", "img": "https://tong.visitkorea.or.kr/cms/resource/66/4127966_image2_1.jpg"}, {"name": "추암촛대바위 출렁다리", "region": "추암권역", "cat": "sight", "lat": 37.476963, "lng": 129.15891, "desc": "촛대바위와 해안절경을 보는 72m 해안 출렁다리", "more": "일출로 유명한 추암 촛대바위가 있는 추암해변에 2019년 6월 새로이 신설된 72m 길이의 해상 출렁다리로 국내에서는 유일하게 바다 위에 지어진 출렁다리다. 추암의 절경을 배경으로 멋진 사진을 찍을 수 있는 곳이다.", "addr": "동해시 촛대바위길 28", "tel": "033-530-2801", "img": "https://tong.visitkorea.or.kr/cms/resource/46/3345046_image2_1.jpg"}, {"name": "해암정", "region": "추암권역", "cat": "culture", "lat": 37.479159, "lng": 129.159009, "desc": "강원도 유형문화재. 고려 공민왕 10년 심동로가 세운 정자", "more": "동해시 북평동 해안에 세워진 이 정자는 주위의 기암괴석군과 바다가 어우러져 뛰어난 풍광을 이루고 있다.", "addr": "동해시 추암동 474-5", "tel": "033-530-2461", "img": "https://tong.visitkorea.or.kr/cms/resource/10/3517410_image2_1.jpg"}, {"name": "추암해변", "region": "추암권역", "cat": "beach", "lat": 37.47941, "lng": 129.160207, "desc": "", "more": "추암해변은 기암괴석이 늘어선 해안절벽과 고운 백사장이 아름다운 해변이다. 해변의 크기는 작은 편이지만 절경을 감상하기에는 충분하다. 추암해변은 해돋이 명소로 유명한데, 그중 추암 촛대바위는 사시사철 여행객의 발길이 끊이지 않는 명소 중 명소다.", "addr": "동해시 촛대바위길 17-1", "tel": "033-530-2801", "img": "https://tong.visitkorea.or.kr/cms/resource/84/4127984_image2_1.jpg"}, {"name": "추암오토캠핑장", "region": "추암권역", "cat": "stay", "lat": 37.477097, "lng": 129.159192, "desc": "", "more": "해돋이 명소로 유명한 동해 추암해변에 위치한 캠핑장으로, 해변과 약 89m 거리에 있어 도보 1분이면 바닷가에 닿을 수 있다. 추암해변의 아름다운 해돋이와 절경을 가까이에서 감상할 수 있는 것이 가장 큰 매력이다.", "addr": "동해시 촛대바위길 17-1", "tel": "033-539-3737", "img": "https://tong.visitkorea.or.kr/cms/resource/54/4105954_image2_1.jpg"}, {"name": "북평민속시장", "region": "추암권역", "cat": "food", "lat": 37.482479, "lng": 129.126033, "desc": "3·8일 오일장", "more": "강원도 동해시 북평동에서 열리는 강원도 최대 규모의 오일장이다. 오일장은 5일에 한 번씩 열리는 전통시장을 말한다. 시장마다 장이 서는 날이 다른데 북평민속오일장은 끝자리가 3, 8인 날에 열린다.", "addr": "동해시 오일장길 32", "tel": "033-522-1141", "img": "https://tong.visitkorea.or.kr/cms/resource/32/4127932_image2_1.jpg"}, {"name": "추암조각공원", "region": "추암권역", "cat": "sight", "lat": 37.4795, "lng": 129.1574, "desc": "", "more": "강원도 동해시 추암동에 위치하고 있으며, 전국 최고의 해돋이 명소인 ‘추암촛대바위’와 연계된 조각공원으로 관광객을 위한 조각전시장과 야외무대 및 휴게시설 등을 갖추고 있다.", "addr": "강원특별자치도 동해시 촛대바위길 17-1 (추암동)", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/73/4127973_image2_1.jpg"}, {"name": "추암관광안내소", "region": "추암권역", "cat": "info", "lat": 37.478435, "lng": 129.15826, "desc": "", "more": "", "addr": "", "tel": "", "img": ""}, {"name": "동해역", "region": "추암권역", "cat": "info", "lat": 37.498244, "lng": 129.123813, "desc": "", "more": "", "addr": "", "tel": "", "img": ""}, {"name": "동해항국제여객터미널", "region": "추암권역", "cat": "info", "lat": 37.491864, "lng": 129.125368, "desc": "", "more": "", "addr": "", "tel": "", "img": ""}, {"name": "만경대", "region": "추암권역", "cat": "culture", "lat": 37.4872, "lng": 129.1367, "desc": "", "more": "동해 시청에서 동쪽으로 1㎞쯤 떨어진 동해안에 있는 만경대는 삼척 김 씨 김훈이 만든 정자이며, 그동안 풍파로 폐허가 된 것을 삼척 김씨 후손들이 다시 세웠다. 정자에 올라 동쪽을 바라보면 망망대해가 파도치는 모습이 눈앞에 보인다.", "addr": "강원특별자치도 동해시 공단12로 77 (구호동)", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/12/3070412_image2_1.jpg"}, {"name": "용산서원", "region": "추암권역", "cat": "culture", "lat": 37.489266, "lng": 129.098652, "desc": "", "more": "1705년(숙종 31)에 최찬규, 최찬기 등이 지방유림과 협력하여 이세필의 학문과 덕행을 기리기 위하여 생사당과 흥학비각을 세우고 용산사라 하였다. 이세필이 죽은 이듬해인 1719년(숙종 45)에 위패를 모시고 용산서원으로 개편하였다.", "addr": "강원특별자치도 동해시 효자로 583", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/17/3070517_image2_1.jpg"}, {"name": "봉정연꽃마을", "region": "추암권역", "cat": "sight", "lat": 37.473091, "lng": 129.124444, "desc": "", "more": "강원도 동해시 단봉동에 자리한 농촌체험휴양마을이다. 마을은 3,600㎡ 규모의 너른 연꽃 단지로 유명하다. 여름이 되면 ‘봉정연당’이라 불리는 연꽃 단지에 홍련과 백련이 어우러져 핀다.", "addr": "강원특별자치도 동해시 봉정1길 19-7", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/24/4127924_image2_1.jpg"}, {"name": "무릉별유천지", "region": "무릉권역", "cat": "act", "lat": 37.475956, "lng": 129.033043, "desc": "석회석 폐광지를 살린 복합문화공간. 스카이글라이더·루지·알파인코스터·짚라인·라벤더정원", "more": "무릉별유천지는 1968년 동해시에 문을 연 쌍용 C&E가 석회석을 채광하던 광산(무릉 3지구)으로, 지난 50년 간의 채광 작업을 마치고 다양한 체험시설과 2개의 에메랄드빛 호수를 품은 이색적인 관광명소로 거듭났다.", "addr": "동해시 이기로 97", "tel": "033-533-0101", "img": "https://tong.visitkorea.or.kr/cms/resource/11/4083811_image2_1.jpg"}, {"name": "두타산 협곡 마천루", "region": "무릉권역", "cat": "sight", "lat": 37.463474, "lng": 129.019387, "desc": "협곡 잔도 전망", "more": "2021년 06월 10일 두타산의 새로운 비경, 두타산 협곡 마천루가 세상에 아름다운 자태를 드러냈다.", "addr": "강원특별자치도 동해시 삼화로 538 (삼화동)", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/18/2773918_image2_1.jpg"}, {"name": "삼화사", "region": "무릉권역", "cat": "culture", "lat": 37.463509, "lng": 129.014225, "desc": "신라 642년 창건 고찰. 템플스테이, 10월 국행수륙대재", "more": "삼화사는 강원특별자치도 동해시 두타산 자락의 무릉계곡에 있는 사찰로, 대한불교조계종 월정사의 말사다. 신라 때 자장율사가 이곳에 터를 잡고 흑련대라 불렀다는 이야기가 전해진다.", "addr": "동해시 삼화로 584", "tel": "033-534-7661", "img": "https://tong.visitkorea.or.kr/cms/resource/57/3309457_image2_1.jpg"}, {"name": "베틀바위", "region": "무릉권역", "cat": "sight", "lat": 37.46347, "lng": 129.019388, "desc": "해발 550m 베틀 모양 바위, 빼어난 산악 경관", "more": "무릉도원 명승지 내에는 능선과 계곡을 사이에 두고 양지쪽은 학소대, 음지쪽은 베틀 바위가 자리하고 있다. 베틀바위는 높은 산에 가리어 음산한 음지에 있는 기암절벽형 모양이 마치 베틀 같아 보여 베틀바위라 한다.", "addr": "동해시 삼화로 538", "tel": "033-539-3700", "img": "https://tong.visitkorea.or.kr/cms/resource_photo/20/3554220_image2_1.JPG"}, {"name": "무릉계곡힐링캠프장", "region": "무릉권역", "cat": "stay", "lat": 37.464395, "lng": 129.026554, "desc": "", "more": "무릉계곡힐링캠핑장는 태고의 신비와 전설 속에 무릉 계곡 명승지에는 복잡한 일상에서 벗어나 편안한 휴식을 누릴 수 있는 자연친화적인 곳이다.", "addr": "동해시 삼화로 538", "tel": "033-539-3700", "img": "https://tong.visitkorea.or.kr/cms/resource/06/4127906_image2_1.jpg"}, {"name": "동해무릉건강숲", "region": "무릉권역", "cat": "act", "lat": 37.465059, "lng": 129.031237, "desc": "", "more": "무릉계곡 입구에 자리한 환경성질환 예방 관리 센터로 동해시가 직접 운영하는 곳이다. 환경성질환은 아토피, 천식, 알레르기 비염 등 환경적 요인으로 생기는 질병을 말한다.", "addr": "동해시 삼화로 455", "tel": "033-530-2391", "img": ""}, {"name": "무릉계곡관광안내소", "region": "무릉권역", "cat": "info", "lat": 37.463459, "lng": 129.01945, "desc": "", "more": "", "addr": "", "tel": "", "img": ""}, {"name": "무릉달빛호암소길", "region": "무릉권역", "cat": "sight", "lat": 37.465351, "lng": 129.031328, "desc": "야간 경관 산책길", "more": "무릉 달빛 호암소길은 동해 무릉 건강 숲에서 무릉계곡 힐링 캠프장을 지나 상가 주차장까지 이어지는 계곡 탐방로다. 출발점이 되는 동해 무릉 건강 숲은 다양한 건강 체험을 즐길 수 있는 힐링 명소다.", "addr": "강원특별자치도 동해시 삼화동 산267", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/07/3491807_image2_1.JPG"}, {"name": "용추폭포", "region": "무릉권역", "cat": "sight", "lat": 37.4536, "lng": 128.9952, "desc": "", "more": "용추폭포는 무릉계곡 명승지에 있는 관광명소 중 하나이다. 무릉계곡 입구인 삼화사 서쪽 2.5㎞쯤에 있는 용추폭포는 청옥산에서 흘러 내려온 물줄기가 상, 중, 하 3개의 항아리 모양의 깊은 바위용소로 되어 있다.", "addr": "강원특별자치도 동해시 삼화동", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/53/3544453_image2_1.jpg"}, {"name": "쌍폭포", "region": "무릉권역", "cat": "sight", "lat": 37.453168, "lng": 128.997095, "desc": "", "more": "", "addr": "", "tel": "", "img": ""}, {"name": "이기령 더바지길", "region": "무릉권역", "cat": "act", "lat": 37.483526, "lng": 129.023056, "desc": "", "more": "동해소금길은 강원특별자치도 동해시에 위치한 역사·생태 탐방로이다. 과거 보부상들이 북평장터에서 구입한 소금을 정선 임계장터 등 영서 지역으로 운반하던 옛 교역로를 기반으로 조성된 길이다.", "addr": "강원특별자치도 동해시 이기동 26", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/70/4068770_image2_1.jpg"}, {"name": "금곡동옛길", "region": "무릉권역", "cat": "act", "lat": 37.47599, "lng": 129.033051, "desc": "", "more": "동해소금길은 강원특별자치도 동해시에 위치한 역사·생태 탐방로이다. 과거 보부상들이 북평장터에서 구입한 소금을 정선 임계장터 등 영서 지역으로 운반하던 옛 교역로를 기반으로 조성된 길이다.", "addr": "강원특별자치도 동해시 이기로 97 (삼화동)", "tel": "", "img": "https://tong.visitkorea.or.kr/cms/resource/76/4068776_image2_1.jpg"}];
+var CO=[{"name": "당일 코스 ①", "stops": ["망상해변", "횟집명소거리", "논골담길", "묵호등대", "도째비골 스카이밸리", "연필뮤지엄", "천곡황금박쥐동굴", "추암해변"]}, {"name": "당일 코스 ②", "stops": ["천곡황금박쥐동굴", "용추폭포", "추암촛대바위"]}, {"name": "1박 코스 ①", "stops": ["논골담길", "도째비골 스카이밸리", "묵호항", "천곡황금박쥐동굴", "추암해변", "추암촛대바위", "용추폭포"], "night": ["추암해변"]}, {"name": "1박 코스 ②", "stops": ["베틀바위", "두타산 협곡 마천루", "무릉계곡힐링캠프장", "무릉별유천지", "추암해변"], "night": ["무릉계곡힐링캠프장"]}, {"name": "2박 코스", "stops": ["망상해변", "논골담길", "도째비골 스카이밸리", "용추폭포", "무릉달빛호암소길", "동해무릉건강숲", "추암해변", "북평민속시장", "천곡황금박쥐동굴", "한섬감성바닷길", "망상해변", "대진해변"], "night": ["동해무릉건강숲", "망상해변"]}, {"name": "한국관광 100선", "stops": ["도째비골 스카이밸리", "북평민속시장", "추암촛대바위", "무릉별유천지"]}];
+var TM_RC={'망상권역':'#2E86DE','묵호권역':'#0FA3A3','천곡권역':'#F08A24','추암권역':'#E0533F','무릉권역':'#2FA36B'};
+var TM_MAJOR={'망상해변':1,'묵호등대':1,'도째비골 스카이밸리':1,'천곡황금박쥐동굴':1,'추암촛대바위':1,'무릉별유천지':1,'삼화사':1,'베틀바위':1,'북평민속시장':1,'별누리천문대':1,'한섬해변':1,'두타산 협곡 마천루':1};
+  var TM_IC = {
+    lighthouse: '<path d="M10 3h4l1 4H9z"/><path d="M9 7l-1.5 14h9L15 7"/><path d="M8.5 13h7"/><path d="M5 5l2 1M19 5l-2 1"/>',
+    cave: '<path d="M3 20c0-8 4-14 9-14s9 6 9 14"/><path d="M8 20c0-4 2-7 4-7s4 3 4 7"/><path d="M9 9l1.5 1.2L12 9l1.5 1.2L15 9"/>',
+    umbrella: '<path d="M3 11a9 9 0 0118 0z"/><path d="M12 11v9"/><path d="M12 20c-1.5 0-2 -1-2-2"/><path d="M2 21h20"/>',
+    temple: '<path d="M2 9l10-5 10 5"/><path d="M4 9c2 1 14 1 16 0"/><path d="M6 10v9M18 10v9M10 19v-5h4v5"/><path d="M3 20h18"/>',
+    pavilion: '<path d="M3 9l9-4 9 4"/><path d="M5 9c2 1.5 12 1.5 14 0"/><path d="M7 10v8M17 10v8"/><path d="M5 14h14M4 19h16"/>',
+    rock: '<path d="M9 21l1-14 2-3 2 3 .5 14"/><path d="M4 21l2-6 3-1M20 21l-2-5-3.5-1"/><path d="M2 21h20"/>',
+    falls: '<path d="M4 4h16"/><path d="M8 4v10M12 4v13M16 4v10"/><path d="M5 18c2 2 4 2 7 0s5-2 7 0"/>',
+    bridge: '<path d="M2 9c5 6 15 6 20 0"/><path d="M2 9v10M22 9v10"/><path d="M7 12.5v6M12 13.5v5M17 12.5v6"/><path d="M2 19h20"/>',
+    sky: '<path d="M3 20V8h8"/><path d="M11 8l9 0"/><path d="M11 8c0 6 4 9 9 12"/><circle cx="7" cy="5" r="2"/>',
+    tower: '<path d="M12 3v3"/><path d="M8 6h8l-1 4H9z"/><path d="M10 10l-2 11h8l-2-11"/><path d="M3 21h18"/>',
+    telescope: '<path d="M4 10l13-5 2 5-13 5z"/><path d="M10 13l-3 8M12 12.5l3 8.5"/><circle cx="18" cy="7.5" r="0"/>',
+    tent: '<path d="M2 20L12 4l10 16z"/><path d="M12 4v16"/><path d="M9 20l3-6 3 6"/>',
+    bed: '<path d="M3 18V7"/><path d="M3 13h18v5"/><path d="M7 13v-3h6a3 3 0 013 3"/><circle cx="6" cy="10.5" r="0"/>',
+    market: '<path d="M3 9l2-5h14l2 5"/><path d="M3 9c0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0 0 2 3 2 3 0"/><path d="M5 11v9h14v-9"/><path d="M10 20v-5h4v5"/>',
+    fish: '<path d="M3 12c4-6 11-6 15 0-4 6-11 6-15 0z"/><path d="M18 12l3-3v6z"/><circle cx="8" cy="11" r="0.8"/>',
+    train: '<rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12"/><path d="M8 21l2-4M16 21l-2-4"/>',
+    ship: '<path d="M3 15h18l-3 5H6z"/><path d="M6 15V9h12v6"/><path d="M12 4v5"/><path d="M2 21c2 0 2-1 4-1"/>',
+    bus: '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16"/><path d="M7 21v-3M17 21v-3"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/>',
+    museum: '<path d="M3 9l9-5 9 5"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8"/><path d="M3 20h18"/>',
+    pencil: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
+    book: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/>',
+    trail: '<path d="M3 20l6-12 4 6 3-4 5 10z"/><path d="M8 21c1-2 3-2 4-4s3-2 4-4"/>',
+    flower: '<circle cx="12" cy="9" r="2.5"/><path d="M12 6.5c0-3 3-3 3 0M12 6.5c0-3-3-3-3 0M14.5 9c3 0 3 3 0 3M9.5 9c-3 0-3 3 0 3"/><path d="M12 12v9"/><path d="M12 17c-3 0-4-2-4-3"/>',
+    park: '<circle cx="9" cy="9" r="5"/><path d="M9 14v7"/><path d="M14 21h7"/><path d="M17 21v-6l2-2"/>',
+    city: '<path d="M4 21V8l8-4 8 4v13"/><path d="M9 21v-5h6v5"/><path d="M8 10h2M14 10h2M8 13h2M14 13h2"/>',
+    surf: '<path d="M5 20C8 12 14 5 20 3c-1 6-8 13-15 17z"/><path d="M2 21c2-1 4-1 6 0s4 1 6 0"/>',
+    cup: '<path d="M5 8h11v6a5 5 0 01-5 5h-1a5 5 0 01-5-5z"/><path d="M16 10h2a2 2 0 010 4h-2"/><path d="M8 3v2M11 3v2"/>',
+    village: '<path d="M2 12l5-4 5 4M12 12l5-4 5 4"/><path d="M4 11v8h6v-8M14 11v8h6v-8"/><path d="M2 21h20"/>',
+    glider: '<path d="M3 7c5-4 13-4 18 0"/><path d="M5 7l6 7M19 7l-6 7"/><circle cx="12" cy="16" r="2"/><path d="M12 18v3"/>',
+    forest: '<path d="M8 3l-5 9h10z"/><path d="M8 12l-4 6h8z"/><path d="M8 18v3"/><path d="M17 8l-4 7h8z"/><path d="M17 15v6"/>',
+    pin: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'
+  };
+  var TM_ICW = [[/등대/, 'lighthouse'], [/동굴/, 'cave'], [/스카이밸리/, 'sky'], [/전망대/, 'tower'], [/천문대/, 'telescope'], [/출렁다리|바닷길/, 'bridge'], [/별유천지/, 'glider'],
+    [/폭포|선녀탕|학소대/, 'falls'], [/바위|봉수대/, 'rock'], [/사$|암$|삼화사|관음암/, 'temple'], [/서원|정$|만경대|유적지/, 'pavilion'], [/협곡|마천루|옛길|더바지길|소길|건강숲/, 'trail'],
+    [/캠핑|캠프/, 'tent'], [/호텔|리조트|한옥마을|실버타운|나인비치/, 'bed'], [/시장|덕장/, 'market'], [/횟집|어시장/, 'fish'], [/역$/, 'train'], [/항$|여객/, 'ship'], [/버스/, 'bus'],
+    [/안내소/, 'info'], [/연필/, 'pencil'], [/책/, 'book'], [/뮤지엄|갤러리|박물관/, 'museum'], [/연꽃|라벤더/, 'flower'], [/공원|조각/, 'park'], [/시청/, 'city'], [/서핑/, 'surf'], [/휴게소|카페/, 'cup'],
+    [/마을|장재터|미역널이|돌담/, 'village'], [/해변|해수욕장/, 'umbrella'], [/숲|골$/, 'forest']];
+  var TM_ICC = { beach: 'umbrella', sight: 'pin', culture: 'museum', act: 'glider', stay: 'bed', food: 'market', info: 'info', etc: 'pin' };
+  function tmIcon(x, px) { var k = null; TM_ICW.some(function (w) { if (w[0].test(x.name)) { k = w[1]; return true; } return false; }); k = k || TM_ICC[x.cat] || 'pin';
+    return '<svg width="' + px + '" height="' + px + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TM_IC[k] + '</svg>'; }
+
+</script>
+<script>(function () {
+'use strict';
+
+/* ─────────────────────────── 유틸 ─────────────────────────── */
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+var debounce = function (fn, ms) { var t; return function () { var a = arguments, c = this; clearTimeout(t); t = setTimeout(function () { fn.apply(c, a); }, ms); }; };
+
+/* ─────────────────────────── 데이터 ─────────────────────────── */
+var REGIONS = ['망상권역', '묵호권역', '천곡권역', '추암권역', '무릉권역'];
+var REGION_SHORT = { '망상권역': '망상', '묵호권역': '묵호', '천곡권역': '천곡', '추암권역': '추암', '무릉권역': '무릉' };
+var CATS = [
+  { id: 'all', label: '전체', ic: 'grid' },
+  { id: 'beach', label: '해변', ic: 'umbrella' },
+  { id: 'sight', label: '명소·자연', ic: 'mountain' },
+  { id: 'act', label: '체험', ic: 'glider' },
+  { id: 'food', label: '시장·맛집', ic: 'bowl' },
+  { id: 'stay', label: '숙박', ic: 'bed' },
+  { id: 'culture', label: '문화', ic: 'museum' }
+];
+var CATNAME = { beach: '해변', sight: '명소·자연', act: '체험', food: '시장·맛집', stay: '숙박', culture: '문화', info: '안내', etc: '기타' };
+var byName = {};
+SP.forEach(function (x) { byName[x.name] = x; });
+
+/* UI 아이콘 (24px 그리드) */
+var UI_IC = {
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+  umbrella: TM_IC.umbrella,
+  mountain: '<path d="M3 19l6.2-10 3.4 5.2L15.4 10 21 19z"/><path d="M7.2 13.6l1.6 2.2 1.4-2"/>',
+  glider: TM_IC.glider,
+  bowl: '<path d="M4 11h16a8 8 0 01-8 7 8 8 0 01-8-7z"/><path d="M9 7.5c0-1.4 1.3-1.6 1.3-3 0 0 1.4.7 1.4 2.1S11.7 8 11.7 8"/><path d="M3 21h18"/>',
+  bed: TM_IC.bed,
+  museum: TM_IC.museum,
+  play: '<path d="M8 5.5l10 6.5-10 6.5z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="7" y="5.5" width="3.6" height="13" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1.2" fill="currentColor" stroke="none"/>',
+  moon: '<path d="M20 14.4A8.2 8.2 0 019.6 4a8.4 8.4 0 108.9 12.5 8 8 0 011.5-2.1z"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 5.6A2.2 2.2 0 0012.8 4H6.2A2.2 2.2 0 004 6.2v6.6A2.2 2.2 0 005.6 15"/>',
+  phone: '<path d="M6.2 3.6l2.6-.5 1.5 3.5-1.9 1.4a11 11 0 005.6 5.6l1.4-1.9 3.5 1.5-.5 2.6a2 2 0 01-2.2 1.5C10.4 16.6 4.4 10.6 4.7 5.8a2 2 0 011.5-2.2z"/>',
+  pin: TM_IC.pin,
+  nav: '<path d="M21 3L3 10.6l7.4 3 3 7.4z"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  route: '<circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.4 6H14a4 4 0 010 8h-4a4 4 0 000 8h5.6"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13.5l9 5 9-5"/>'
+};
+function ic(k, cls) {
+  return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (UI_IC[k] || '') + '</svg>';
+}
+function iconKind(x) {
+  var k = null;
+  TM_ICW.some(function (w) { if (w[0].test(x.name)) { k = w[1]; return true; } return false; });
+  return k || TM_ICC[x.cat] || 'pin';
+}
+function pinIcon(x) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (TM_IC[iconKind(x)] || TM_IC.pin) + '</svg>';
+}
+
+/* ─────────────────────────── 상태 ─────────────────────────── */
+var state = { cat: 'all', region: null, q: '', sel: null, course: -1, tab: 'course', mode: '3d', folded: false };
+var tour = { on: false, i: 0, t: null };
+var MOBILE = window.matchMedia('(max-width:1149px)');
+
+/* ─────────────────────────── 지도 스타일 ─────────────────────────── */
+var GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+var NB = ['Noto Sans Bold'], NR = ['Noto Sans Regular'];
+var NAME_KO = ['coalesce', ['get', 'name:ko'], ['get', 'name'], ['get', 'name_en']];
+
+function roadWidth(stops) {
+  var e = ['interpolate', ['exponential', 1.5], ['zoom']];
+  stops.forEach(function (s) { e.push(s[0], s[1]); });
+  return e;
+}
+var BRUNNEL_OK = ['match', ['get', 'brunnel'], ['bridge', 'tunnel'], false, true];
+
+function mapStyle() {
+  return {
+    version: 8,
+    glyphs: GLYPHS,
+    sky: {
+      'sky-color': '#A6CDE6', 'horizon-color': '#F6E9D6', 'fog-color': '#E9F1F6',
+      'sky-horizon-blend': 0.62, 'horizon-fog-blend': 0.62, 'fog-ground-blend': 0.22
+    },
+    sources: {
+      ofm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenStreetMap contributors · OpenFreeMap · OpenMapTiles' },
+      dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 11, attribution: '지형 Mapzen/AWS' },
+      sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 18, attribution: '위성 Esri' }
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#F7F5F1' } },
+      { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' }, paint: { 'raster-saturation': 0.05, 'raster-contrast': 0.02 } },
+      { id: 'lc-wood', type: 'fill', source: 'ofm', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': '#D2E2C4', 'fill-opacity': 0.95 } },
+      { id: 'lc-grass', type: 'fill', source: 'ofm', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['grass', 'park', 'farmland']]], paint: { 'fill-color': '#E6EEDD', 'fill-opacity': 0.92 } },
+      { id: 'lc-sand', type: 'fill', source: 'ofm', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'sand'], paint: { 'fill-color': '#F1E6CC', 'fill-opacity': 1 } },
+      { id: 'lu-res', type: 'fill', source: 'ofm', 'source-layer': 'landuse', minzoom: 9.5, filter: ['in', ['get', 'class'], ['literal', ['residential', 'commercial', 'industrial']]], paint: { 'fill-color': '#EFECE4', 'fill-opacity': 0.9 } },
+      { id: 'lu-school', type: 'fill', source: 'ofm', 'source-layer': 'landuse', filter: ['in', ['get', 'class'], ['literal', ['school', 'stadium', 'cemetery', 'hospital']]], paint: { 'fill-color': '#EAF0E2', 'fill-opacity': 0.85 } },
+      {
+        id: 'terrain', type: 'hillshade', source: 'dem', layout: { visibility: 'none' },
+        paint: {
+          'hillshade-method': 'multidirectional', 'hillshade-exaggeration': 0.5,
+          'hillshade-shadow-color': 'rgba(56,74,92,0.30)', 'hillshade-highlight-color': 'rgba(255,252,244,0.42)',
+          'hillshade-accent-color': 'rgba(68,84,98,0.20)', 'hillshade-illumination-anchor': 'map'
+        }
+      },
+      { id: 'water', type: 'fill', source: 'ofm', 'source-layer': 'water', filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: { 'fill-color': ['match', ['get', 'class'], 'ocean', '#C9E0EE', 'river', '#D2E6F1', '#D7EAF3'] } },
+      { id: 'coast', type: 'line', source: 'ofm', 'source-layer': 'water', filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['==', ['get', 'class'], 'ocean']], paint: { 'line-color': '#ACCDDF', 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 13, 1.4], 'line-opacity': 0.85 } },
+      { id: 'waterway', type: 'line', source: 'ofm', 'source-layer': 'waterway', filter: ['!=', ['get', 'brunnel'], 'tunnel'], minzoom: 10, paint: { 'line-color': '#C0DCEA', 'line-width': roadWidth([[10, 0.6], [14, 1.6], [18, 4]]) } },
+
+      { id: 'rd-case-major', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 8, filter: ['all', BRUNNEL_OK, ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E7D3AF', 'line-width': roadWidth([[8, 1.4], [12, 3], [16, 8], [19, 20]]) } },
+      { id: 'rd-major', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 8, filter: ['all', BRUNNEL_OK, ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FBF1DE', 'line-width': roadWidth([[8, 0.6], [12, 1.8], [16, 6], [19, 17]]) } },
+      { id: 'rd-case-mid', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 9, filter: ['all', BRUNNEL_OK, ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary']]]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#DAD4C7', 'line-width': roadWidth([[9, 1.2], [12, 2.2], [15, 5.4], [18, 14]]) } },
+      { id: 'rd-mid', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 9, filter: ['all', BRUNNEL_OK, ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'tertiary']]]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': roadWidth([[9, 0.5], [12, 1.4], [15, 4], [18, 11]]) } },
+      { id: 'rd-case-minor', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 12, filter: ['all', BRUNNEL_OK, ['in', ['get', 'class'], ['literal', ['minor', 'service']]]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#DFD9CC', 'line-width': roadWidth([[12, 1.2], [16, 4.2], [19, 9]]) } },
+      { id: 'rd-minor', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 12, filter: ['all', BRUNNEL_OK, ['in', ['get', 'class'], ['literal', ['minor', 'service']]]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': roadWidth([[12, 0.6], [16, 3], [19, 7]]) } },
+      { id: 'rail', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 9.5, filter: ['==', ['get', 'class'], 'rail'], paint: { 'line-color': 'rgba(146,143,134,.75)', 'line-width': roadWidth([[9.5, 0.8], [14, 1.6], [18, 3]]), 'line-dasharray': [3, 3] } },
+
+      { id: 'bld', type: 'fill', source: 'ofm', 'source-layer': 'building', minzoom: 14, maxzoom: 15, paint: { 'fill-color': '#EDE7DC', 'fill-outline-color': '#E4DCCD' } },
+      {
+        id: 'bld3d', type: 'fill-extrusion', source: 'ofm', 'source-layer': 'building', minzoom: 14, filter: ['!', ['has', 'hide_3d']],
+        paint: {
+          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
+          'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 0], 0, '#EAE4D9', 40, '#E2DBCE', 120, '#D8CEBE'],
+          'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true
+        }
+      },
+
+      { id: 'lb-road', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', minzoom: 14.2, filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor'], true, false], layout: { 'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']], 'text-font': NR, 'text-size': ['interpolate', ['linear'], ['zoom'], 14.2, 9.5, 18, 11.5], 'symbol-placement': 'line', 'text-padding': 4, 'text-max-angle': 0.6 }, paint: { 'text-color': '#8B9098', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.3 } },
+      { id: 'lb-water', type: 'symbol', source: 'ofm', 'source-layer': 'water_name', minzoom: 9, filter: ['in', ['get', 'class'], ['literal', ['ocean', 'sea', 'bay']]], layout: { 'text-field': NAME_KO, 'text-font': NR, 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 11, 13, 14], 'text-letter-spacing': 0.35, 'text-max-width': 8 }, paint: { 'text-color': '#6F9CB6', 'text-halo-color': 'rgba(197,222,236,.55)', 'text-halo-width': 1.2 } },
+      { id: 'lb-city', type: 'symbol', source: 'ofm', 'source-layer': 'place', minzoom: 7, filter: ['==', ['get', 'class'], 'city'], layout: { 'text-field': NAME_KO, 'text-font': NB, 'text-size': ['interpolate', ['linear'], ['zoom'], 7, 12.5, 12, 16], 'text-letter-spacing': 0.02, 'text-padding': 6 }, paint: { 'text-color': '#33434F', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6, 'text-halo-blur': 0.4 } },
+      { id: 'lb-town', type: 'symbol', source: 'ofm', 'source-layer': 'place', minzoom: 10, filter: ['==', ['get', 'class'], 'town'], layout: { 'text-field': NAME_KO, 'text-font': NR, 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 11, 14, 13.5], 'text-padding': 5 }, paint: { 'text-color': '#4E5F6B', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.3, 'text-halo-blur': 0.3 } },
+      { id: 'lb-village', type: 'symbol', source: 'ofm', 'source-layer': 'place', minzoom: 11.5, filter: ['==', ['get', 'class'], 'village'], layout: { 'text-field': NAME_KO, 'text-font': NR, 'text-size': ['interpolate', ['linear'], ['zoom'], 11.5, 10.5, 15, 12.5], 'text-padding': 5 }, paint: { 'text-color': '#677885', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.2, 'text-halo-blur': 0.3 } },
+      { id: 'lb-sub', type: 'symbol', source: 'ofm', 'source-layer': 'place', minzoom: 11.4, filter: ['in', ['get', 'class'], ['literal', ['suburb', 'quarter', 'neighbourhood']] ], layout: { 'text-field': NAME_KO, 'text-font': NR, 'text-size': ['interpolate', ['linear'], ['zoom'], 11.4, 9.5, 16, 12], 'text-letter-spacing': 0.04, 'text-padding': 5 }, paint: { 'text-color': '#7C8C99', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.2, 'text-halo-blur': 0.3 } }
+    ]
+  };
+}
+
+/* ─────────────────────────── 지도 초기화 ─────────────────────────── */
+var map = null, pins = [], geoReady = false, courseGeoAdded = false, styleReady = false;
+var homeView = { center: [129.086, 37.499], zoom: 11.5, pitch: 45, bearing: -18 };
+if (MOBILE.matches) { homeView.zoom = 11.05; homeView.pitch = 0; homeView.bearing = 0; homeView.center = [129.095, 37.512]; }
+
+function boot() {
+  map = new maplibregl.Map({
+    container: 'map',
+    style: mapStyle(),
+    center: homeView.center,
+    zoom: homeView.zoom,
+    pitch: homeView.pitch,
+    bearing: homeView.bearing,
+    maxPitch: 72,
+    minZoom: 9.4,
+    maxBounds: [[128.80, 37.30], [129.40, 37.74]],
+    renderWorldCopies: false,
+    fadeDuration: 120,
+    attributionControl: false,
+    preserveDrawingBuffer: true,
+    pixelRatio: Math.min(2, window.devicePixelRatio || 1),
+    localIdeographFontFamily: "'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif"
+  });
+  window.__map = map;
+
+  map.on('load', function () {
+    styleReady = true;
+    if (!MOBILE.matches) map.setTerrain({ source: 'dem', exaggeration: 1.35 });
+    addGeo().then(function () {
+      if (MOBILE.matches) { state.mode = ''; setMode('art'); }
+      addRoute();
+      buildPins();
+      initialView();
+      refreshPins();
+      [120, 400, 900, 1800].forEach(function (t) { setTimeout(refreshPins, t); });
+      done();
+    }).catch(function () {
+      addRoute();
+      buildPins();
+      initialView();
+      refreshPins();
+      [120, 400, 900, 1800].forEach(function (t) { setTimeout(refreshPins, t); });
+      done();
+    });
+  });
+
+  map.on('idle', function () { refreshPins(); });
+
+  map.on('error', function (e) {
+    if (window.console && e && e.error && /style|sprite|glyph/i.test(String(e.error.message || ''))) console.warn('[map]', e.error.message);
+  });
+
+  var raf = 0;
+  function soon() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; refreshPins(); }); }
+  map.on('move', soon);
+  map.on('zoom', soon);
+  map.on('resize', function () { refreshPins(); });
+
+  map.on('click', function () { if (state.sel) deselect(true); });
+
+  map.on('rotate', function () {
+    var b = map.getBearing();
+    var el = $('#cmp svg');
+    if (el) el.style.transform = 'rotate(' + (-b) + 'deg)';
+  });
+  map.on('mousedown', stopTourOnUser);
+  map.on('touchstart', stopTourOnUser);
+  map.on('wheel', stopTourOnUser);
+}
+
+function done() {
+  var l = $('#load');
+  if (l) { l.classList.add('off'); setTimeout(function () { l.style.display = 'none'; }, 600); }
+}
+
+/* 시 경계·권역 GeoJSON (없으면 조용히 건너뜀) */
+function addGeo() {
+  return fetch('img/gw_emd.geojson', { credentials: 'omit' }).then(function (r) {
+    if (!r.ok) throw new Error('geojson ' + r.status);
+    return r.json();
+  }).then(function (g) {
+    map.addSource('dh', { type: 'geojson', data: g });
+
+    // 일러스트 모드: 권역 파스텔
+    map.addLayer({
+      id: 'dh-art', type: 'fill', source: 'dh', filter: ['==', ['get', 'sgg'], '동해'], layout: { visibility: 'none' },
+      paint: {
+        'fill-color': ['match', ['get', 'name'],
+          '망상동', '#DCEAF5', '묵호동', '#DCEFEA', '발한동', '#DFF0EB', '부곡동', '#DFF0EB', '동호동', '#E2F2ED',
+          '천곡동', '#FBECDB', '북삼동', '#FAE8D5', '송정동', '#F8E4DD', '북평동', '#F8E4DD', '삼화동', '#DFEFDC',
+          '#FBF5E9'],
+        'fill-opacity': 0.72
+      }
+    }, 'water');
+
+    // 시 경계 밖 은은한 딤
+    map.addLayer({
+      id: 'dh-dim', type: 'fill', source: 'dh', filter: ['!=', ['get', 'sgg'], '동해'],
+      paint: { 'fill-color': '#F7F4ED', 'fill-opacity': 0.42 }
+    }, 'rd-case-major');
+
+    // 동 경계선 (일러스트 모드에서만)
+    map.addLayer({
+      id: 'dh-line', type: 'line', source: 'dh', filter: ['==', ['get', 'sgg'], '동해'], layout: { visibility: 'none' },
+      paint: { 'line-color': 'rgba(255,255,255,.95)', 'line-width': 1.6 }
+    }, 'lb-water');
+
+    // 시 경계 라인
+    map.addLayer({
+      id: 'dh-edge', type: 'line', source: 'dh', filter: ['==', ['get', 'sgg'], '동해'],
+      paint: { 'line-color': 'rgba(11,110,110,.42)', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 13, 1.8], 'line-dasharray': [4, 3] }
+    }, 'lb-water');
+
+    geoReady = true;
+    return true;
+  }).catch(function (err) {
+    if (window.console) console.warn('[geo] 경계 데이터를 불러오지 못했습니다:', err && err.message);
+    geoReady = false;
+  });
+}
+
+/* 코스 경로 레이어 */
+function addRoute() {
+  map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'rt-case', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': 'rgba(255,255,255,.92)', 'line-width': 10, 'line-opacity': 0.9 } });
+  map.addLayer({ id: 'rt-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0B6E6E', 'line-width': 4.2, 'line-opacity': 0.95 } });
+  courseGeoAdded = true;
+}
+
+/* ─────────────────────────── 마커 ─────────────────────────── */
+function buildPins() {
+  SP.forEach(function (x) {
+    var el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'pin' + (TM_MAJOR[x.name] ? ' major' : '');
+    el.dataset.name = x.name;
+    el.setAttribute('aria-label', x.name);
+    el.style.setProperty('--rc', TM_RC[x.region] || '#8FA6B4');
+    el.innerHTML =
+      '<span class="pin-b">' + (x.img
+        ? '<img src="' + esc(x.img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+        : pinIcon(x)) + '</span>' +
+      '<span class="pin-t">' + esc(x.name) + '</span>';
+    var img = el.querySelector('img');
+    if (img) img.addEventListener('error', function () {
+      var b = el.querySelector('.pin-b');
+      b.innerHTML = pinIcon(x);
+    });
+    el.addEventListener('click', function (e) { e.stopPropagation(); select(x, { fly: true }); });
+    el.addEventListener('mouseenter', function () {
+      if (MOBILE.matches) return;
+      el.classList.add('lbl');
+    });
+    el.addEventListener('mouseleave', function () {
+      if (MOBILE.matches) return;
+      if (state.sel !== x.name) refreshPins();
+    });
+    new maplibregl.Marker({ element: el, anchor: 'center', opacity: 1, opacityWhenCovered: 1 }).setLngLat([x.lng, x.lat]).addTo(map);
+    pins.push({ x: x, el: el });
+  });
+}
+
+function match(x) {
+  if (state.cat !== 'all' && x.cat !== state.cat) return false;
+  if (state.region && x.region !== state.region) return false;
+  if (state.q) {
+    var q = state.q.toLowerCase();
+    var hay = (x.name + ' ' + x.region + ' ' + (x.desc || '') + ' ' + (x.addr || '') + ' ' + (x.more || '') + ' ' + (CATNAME[x.cat] || '')).toLowerCase();
+    if (hay.indexOf(q) < 0) return false;
+  }
+  return true;
+}
+
+function refreshPins() {
+  if (!map || !styleReady || !pins.length) return;
+  var z = map.getZoom();
+  var w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
+  var cands = [];
+  var i, p;
+
+  for (i = 0; i < pins.length; i++) {
+    p = pins[i];
+    var x = p.x;
+    if (!match(x)) { p.el.classList.add('hide'); p.el.classList.remove('lbl'); continue; }
+    var major = !!TM_MAJOR[x.name];
+    var photo = !!x.img;
+    var inCourse = state.course >= 0 && CO[state.course].stops.indexOf(x.name) >= 0;
+    var show = (state.sel === x.name || inCourse) ? true : (major ? (z >= 9.4) : (photo ? z >= 12.2 : z >= 13.05));
+    if (!show) { p.el.classList.add('hide'); p.el.classList.remove('lbl'); continue; }
+    var pt = map.project([x.lng, x.lat]);
+    if (pt.x < -90 || pt.x > w + 90 || pt.y < -90 || pt.y > h + 90) { p.el.classList.add('hide'); continue; }
+    var compact = inCourse && state.sel !== x.name && z < 12.8;
+    var size = compact ? 34 : (major ? 52 : (photo ? 44 : 38));
+    var lbl = state.sel === x.name || (inCourse && z >= 12.4) || (major && z >= 10.4) || z >= 13.3;
+    p.el.classList.toggle('sm', !!compact);
+    cands.push({ p: p, pt: pt, size: size, lbl: lbl, isCourse: !!inCourse, pri: state.sel === x.name ? -1 : (inCourse ? -0.5 : (major ? 0 : (photo ? 1 : 2))) });
+  }
+  cands.sort(function (a, b) { return a.pri - b.pri; });
+
+  var boxes = [];
+  for (i = 0; i < cands.length; i++) {
+    var c = cands[i], name = c.p.x.name;
+    var tw = c.lbl ? Math.min(200, name.length * 11.6 + 18) : 0;
+    var bw = Math.max(c.size, tw), bh = c.size + (c.lbl ? 19 : 0);
+    var box = { x: c.pt.x - bw / 2, y: c.pt.y - c.size / 2, w: bw, h: bh };
+    var hit = false;
+    for (var k = 0; k < boxes.length; k++) {
+      var b = boxes[k];
+      if (box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y) { hit = true; break; }
+    }
+    if (hit && state.sel !== name && !c.isCourse) {
+      c.p.el.classList.add('hide');
+      c.p.el.classList.remove('lbl');
+    } else {
+      c.p.el.classList.remove('hide');
+      c.p.el.classList.toggle('lbl', !!c.lbl);
+      boxes.push(box);
+    }
+  }
+  updateBadges();
+}
+
+function updateBadges() {
+  var c = state.course >= 0 ? CO[state.course] : null;
+  pins.forEach(function (p) {
+    var idx = c ? c.stops.indexOf(p.x.name) : -1;
+    var b = p.el.querySelector('.pin-n');
+    if (idx >= 0) {
+      if (!b) { b = document.createElement('span'); b.className = 'pin-n'; p.el.querySelector('.pin-b').appendChild(b); }
+      b.textContent = String(idx + 1);
+      b.classList.toggle('on', !!(tour.on && tour.i === idx));
+    } else if (b) { b.remove(); }
+  });
+}
+
+/* ─────────────────────────── 선택/상세 ─────────────────────────── */
+function select(x, opts) {
+  opts = opts || {};
+  state.sel = x.name;
+  if (!tour.on) state.tab = 'detail';
+  $('#tabD').disabled = false;
+  $$('.pin').forEach(function (el) { el.classList.toggle('sel', el.dataset.name === x.name); });
+  renderSide();
+  openSide();
+  refreshPins();
+  if (opts.fly !== false && map) {
+    var z = Math.max(map.getZoom(), opts.zoom || 14.2);
+    map.flyTo({
+      center: [x.lng, x.lat], zoom: z,
+      pitch: state.mode === '3d' ? 50 : 0,
+      bearing: state.mode === '3d' ? -14 : 0,
+      duration: opts.duration || 1250, essential: true
+    });
+  }
+  var card = $('#track .card[data-name="' + CSS.escape(x.name) + '"]');
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+}
+
+function deselect(closeSheet) {
+  state.sel = null;
+  state.tab = 'course';
+  $('#tabD').disabled = true;
+  $$('.pin').forEach(function (el) { el.classList.remove('sel'); });
+  renderSide();
+  refreshPins();
+  if (closeSheet) closeSide();
+}
+
+function openSide() {
+  $('#side').classList.add('open');
+  document.body.classList.add('sheet');
+  if (MOBILE.matches) { $('#panel').classList.add('collapsed'); $('#pcol').setAttribute('aria-expanded', 'false'); }
+}
+function closeSide() {
+  $('#side').classList.remove('open');
+  document.body.classList.remove('sheet');
+}
+
+/* ─────────────────────────── 사이드 렌더 ─────────────────────────── */
+function renderSide() {
+  var detail = state.tab === 'detail' && state.sel;
+  $('#tabC').setAttribute('aria-selected', String(!detail));
+  $('#tabD').setAttribute('aria-selected', String(!!detail));
+  $('#sideTitle').innerHTML = detail ? '명소 정보<span>상세</span>' : '여행 플래너<span>동해</span>';
+  $('#sideBody').innerHTML = detail ? detailHTML(byName[state.sel]) : courseHTML();
+  $('#sideBody').scrollTop = 0;
+  if (detail) bindDetail();
+  else bindCourse();
+}
+
+function courseHTML() {
+  var c = CO[state.course];
+  var h = '<div class="courses">';
+  CO.forEach(function (it, i) {
+    var night = (it.night || []).length;
+    h += '<button class="cbtn" data-c="' + i + '" aria-pressed="' + (i === state.course) + '">' +
+      '<div class="cn">' + esc(it.name) + '</div>' +
+      '<div class="cm">' + it.stops.length + '곳 · ' + (night ? night + '박' : '당일') + '</div></button>';
+  });
+  h += '</div>';
+
+  if (!c) {
+    h += '<div class="cinfo"><div class="ct" style="font-size:14px">코스를 선택해 보세요</div>' +
+      '<div class="cd">동해시 관광 리플릿의 추천 동선 6선입니다. 코스를 고르면 지도에 순서대로 경로가 그려지고, 한 곳씩 따라가는 자동 투어도 시작할 수 있습니다.</div></div>';
+  } else {
+    var night = (c.night || []).length;
+    h += '<div class="cinfo"><div class="ch"><span class="ct">' + esc(c.name) + '</span>' +
+      '<span class="cm">' + c.stops.length + '곳 · ' + (night ? night + '박 2일' : '당일') + '</span></div>' +
+      '<div class="cd">' + (night ? '하룻밤을 묵는 일정으로, 밤에는 ' + esc((c.night || []).join(' · ')) + '에서 쉬어 갑니다.' : '하루 안에 동해의 핵심 명소를 도는 일정입니다.') + '</div></div>';
+    h += '<div class="tl">';
+    c.stops.forEach(function (n, i) {
+      var x = byName[n];
+      if (!x) return;
+      var isNight = (c.night || []).indexOf(n) >= 0;
+      h += '<button class="stop" data-s="' + esc(n) + '" data-i="' + i + '">' +
+        '<span class="snum">' + (i + 1) + '</span>' +
+        '<span class="sbody"><span class="snm">' + esc(n) + '</span>' +
+        '<span class="smt">' + esc(REGION_SHORT[x.region] || x.region) + ' · ' + esc(CATNAME[x.cat] || '') +
+        (isNight ? ' · ' + ic('moon') + ' 숙박' : '') + '</span></span></button>';
+    });
+    h += '</div>';
+    h += '<button class="tourbtn' + (tour.on ? ' on' : '') + '" id="tourbtn">' +
+      ic(tour.on ? 'pause' : 'play') + (tour.on ? '따라가기 멈춤' : '코스 따라가기') +
+      '<span class="k">' + (tour.on ? (tour.i + 1) + ' / ' + c.stops.length : '') + '</span></button>';
+  }
+  h += '<div class="dnote">일정·설명 출처: 동해시 관광 리플릿, 한국관광공사 관광정보</div>';
+  return h;
+}
+
+function bindCourse() {
+  $$('#sideBody .cbtn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var i = +b.dataset.c;
+      stopTour(true);
+      state.course = state.course === i ? -1 : i;
+      if (state.course >= 0) { deselect(false); state.tab = 'course'; }
+      drawRoute();
+      renderSide();
+      if (state.course >= 0) fitCourse(CO[state.course]);
+      else home();
+    });
+  });
+  $$('#sideBody .stop').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var x = byName[b.dataset.s];
+      if (x) select(x, { fly: true, zoom: 14.4 });
+    });
+  });
+  var tb = $('#tourbtn');
+  if (tb) tb.addEventListener('click', function () { tour.on ? stopTour(true) : startTour(); });
+}
+
+function detailHTML(x) {
+  var h = '<div class="hero">';
+  if (x.img) h += '<img src="' + esc(x.img) + '" alt="' + esc(x.name) + '" referrerpolicy="no-referrer">';
+  else h += '<div class="ph-ico">' + ic(iconKind(x)) + '</div>';
+  h += '<div class="bd">' +
+    '<span class="badge"><span class="dot" style="--rc:' + (TM_RC[x.region] || '#999') + '"></span>' + esc(REGION_SHORT[x.region] || x.region) + '</span>' +
+    '<span class="badge">' + esc(CATNAME[x.cat] || '명소') + '</span>' +
+    (TM_MAJOR[x.name] ? '<span class="badge dark">대표 명소</span>' : '') +
+    '</div></div>';
+  h += '<div class="dtitle">' + esc(x.name) + '</div>';
+  if (x.desc) h += '<div class="dsum">' + esc(x.desc) + '</div>';
+  if (x.more) h += '<div class="dmore">' + esc(x.more) + '</div><div class="src">설명 일부: 한국관광공사 관광정보</div>';
+  h += '<div class="rows">';
+  if (x.addr) h += '<div class="row">' + ic('pin') + '<div class="v"><small>주소</small>' + esc(x.addr) + '</div>' +
+    '<button class="cp" id="cpaddr" aria-label="주소 복사" title="주소 복사">' + ic('copy') + '</button></div>';
+  if (x.tel) h += '<div class="row">' + ic('phone') + '<div class="v"><small>전화</small><a href="tel:' + esc(x.tel.replace(/[^0-9+]/g, '')) + '">' + esc(x.tel) + '</a></div></div>';
+  h += '</div>';
+  h += '<div class="actions">' +
+    '<a class="btn btn-k" target="_blank" rel="noopener" href="https://map.kakao.com/link/to/' + encodeURIComponent(x.name) + ',' + x.lat + ',' + x.lng + '">' + ic('nav') + '카카오맵 길찾기</a>' +
+    '<button class="btn btn-g" id="zoomHere">' + ic('pin') + '지도에서 보기</button></div>';
+  return h;
+}
+
+function bindDetail() {
+  var x = byName[state.sel];
+  if (!x) return;
+  var cp = $('#cpaddr');
+  if (cp) cp.addEventListener('click', function () {
+    var t = x.addr || '';
+    var ok = function () { toast('주소를 복사했어요'); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok).catch(fallback);
+    else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ok(); } catch ( e) { toast('주소: ' + t); }
+      ta.remove();
+    }
+  });
+  var z = $('#zoomHere');
+  if (z) z.addEventListener('click', function () {
+    map.flyTo({ center: [x.lng, x.lat], zoom: 15.6, pitch: state.mode === '3d' ? 58 : 0, duration: 1100, essential: true });
+    if (MOBILE.matches) closeSide();
+  });
+}
+
+/* ─────────────────────────── 코스 ─────────────────────────── */
+function drawRoute() {
+  if (!courseGeoAdded) return;
+  var c = state.course >= 0 ? CO[state.course] : null;
+  var f = [];
+  if (c) {
+    var pts = c.stops.map(function (n) { return byName[n]; }).filter(Boolean);
+    if (pts.length > 1) f.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pts.map(function (p) { return [p.lng, p.lat]; }) } });
+    pts.forEach(function (p, i) {
+      f.push({ type: 'Feature', properties: { i: String(i + 1), on: (tour.on && tour.i === i) || state.sel === p.name ? 1 : 0 }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } });
+    });
+  }
+  map.getSource('route').setData({ type: 'FeatureCollection', features: f });
+}
+
+function fitCourse(c) {
+  var pts = c.stops.map(function (n) { return byName[n]; }).filter(Boolean);
+  if (!pts.length) return;
+  var b = new maplibregl.LngLatBounds();
+  pts.forEach(function (p) { b.extend([p.lng, p.lat]); });
+  map.fitBounds(b, { padding: padFor(), maxZoom: 13.4, pitch: state.mode === '3d' ? (MOBILE.matches ? 40 : 45) : 0, duration: 1300, essential: true });
+}
+
+function startTour() {
+  var c = CO[state.course];
+  if (!c) return;
+  tour.on = true; tour.i = 0;
+  renderSide();
+  stepTour();
+}
+function stepTour() {
+  if (!tour.on) return;
+  var c = CO[state.course];
+  if (!c) { stopTour(); return; }
+  if (tour.i >= c.stops.length) {
+    var n = c.stops.length;
+    stopTour();
+    toast('코스 ' + n + '곳을 모두 둘러봤어요');
+    return;
+  }
+  var x = byName[c.stops[tour.i]];
+  if (!x) { tour.i++; stepTour(); return; }
+  select(x, { fly: true, zoom: 14.3, duration: 1400 });
+  drawRoute();
+  var btn = $('#tourbtn');
+  if (btn) btn.innerHTML = ic('pause') + '따라가기 멈춤<span class="k">' + (tour.i + 1) + ' / ' + c.stops.length + '</span>';
+  $$('#sideBody .stop').forEach(function (b, k) { b.classList.toggle('on', k === tour.i); });
+  tour.t = setTimeout(function () { tour.i++; stepTour(); }, 3900);
+}
+function stopTour(silent) {
+  if (!tour.on) return;
+  clearTimeout(tour.t);
+  tour.on = false; tour.i = 0;
+  drawRoute();
+  if (!silent) renderSide();
+  else { var b = $('#tourbtn'); if (b) { b.classList.remove('on'); b.innerHTML = ic('play') + '코스 따라가기<span class="k"></span>'; } }
+}
+function stopTourOnUser() { if (tour.on) { stopTour(true); toast('자동 투어를 멈췄어요'); } }
+
+/* ─────────────────────────── 필터/레일 ─────────────────────────── */
+function counts() {
+  var c = { all: 0 };
+  SP.forEach(function (x) {
+    if (state.region && x.region !== state.region) return;
+    if (state.q && !match({ cat: x.cat, region: x.region, name: x.name, desc: x.desc, addr: x.addr, more: x.more })) return;
+    c.all++;
+    c[x.cat] = (c[x.cat] || 0) + 1;
+  });
+  return c;
+}
+
+function renderChips() {
+  var n = counts();
+  $('#cats').innerHTML = CATS.map(function (c) {
+    return '<button class="chip" data-cat="' + c.id + '" aria-pressed="' + (state.cat === c.id) + '">' +
+      '<span class="lb">' + ic(c.ic, 'ic') + c.label + '</span><span class="n">' + (n[c.id] || 0) + '</span></button>';
+  }).join('');
+  $('#regs').innerHTML = REGIONS.map(function (r) {
+    return '<button class="chip" data-reg="' + esc(r) + '" style="--rc:' + TM_RC[r] + '" aria-pressed="' + (state.region === r) + '">' +
+      '<span class="dot"></span>' + esc(REGION_SHORT[r]) + '</button>';
+  }).join('');
+}
+
+function bindChips() {
+  $('#cats').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cat]');
+    if (!b) return;
+    state.cat = b.dataset.cat; stopTour(true);
+    renderChips(); renderRail(); refreshPins();
+  });
+  $('#regs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-reg]');
+    if (!b) return;
+    var r = b.dataset.reg;
+    state.region = state.region === r ? null : r;
+    stopTour(true);
+    renderChips(); renderRail(); refreshPins();
+    if (state.region) {
+      fitSpots({ list: SP.filter(function (x) { return x.region === r; }), maxZoom: 13.2 });
+    }
+  });
+}
+
+function renderRail() {
+  var list = SP.filter(match);
+  $('#rcnt').textContent = list.length + '곳';
+  if (!list.length) {
+    $('#track').innerHTML = '<div class="empty">조건에 맞는 명소가 없습니다. 필터를 바꿔 보세요.</div>';
+    return;
+  }
+  $('#track').innerHTML = list.map(function (x) {
+    return '<button class="card' + (state.sel === x.name ? ' on' : '') + '" data-name="' + esc(x.name) + '">' +
+      '<span class="ph"><span class="bdg" style="--rc:' + TM_RC[x.region] + '"><span class="dot"></span>' + esc(REGION_SHORT[x.region]) + '</span>' +
+      (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+        : '<span class="ico">' + ic(iconKind(x)) + '</span>') + '</span>' +
+      '<span class="tx"><span class="nm">' + esc(x.name) + '</span>' +
+      '<span class="ds">' + esc(x.desc || (CATNAME[x.cat] || '') + ' · ' + (REGION_SHORT[x.region] || '')) + '</span></span></button>';
+  }).join('');
+  $$('#track .card').forEach(function (c) {
+    c.addEventListener('click', function () { var x = byName[c.dataset.name]; if (x) select(x, { fly: true }); });
+  });
+}
+
+/* ─────────────────────────── 검색 ─────────────────────────── */
+var searchEl = $('#q');
+function doSearch(v) {
+  state.q = v.trim();
+  renderChips();
+  renderRail();
+  refreshPins();
+  var box = $('#res');
+  if (!state.q) { box.classList.remove('open'); box.innerHTML = ''; return; }
+  var q = state.q.toLowerCase();
+  var hits = SP.filter(function (x) {
+    return (x.name + ' ' + (x.desc || '') + ' ' + (x.more || '') + ' ' + (x.addr || '') + ' ' + x.region).toLowerCase().indexOf(q) >= 0;
+  }).slice(0, 8);
+  if (!hits.length) { box.innerHTML = '<div class="res-empty">검색 결과가 없습니다</div>'; box.classList.add('open'); return; }
+  box.innerHTML = hits.map(function (x) {
+    return '<button class="res" data-name="' + esc(x.name) + '">' +
+      '<span class="th">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" referrerpolicy="no-referrer">' : ic(iconKind(x))) + '</span>' +
+      '<span style="min-width:0"><span class="nm">' + esc(x.name) + '</span>' +
+      '<span class="mt">' + esc(REGION_SHORT[x.region] || '') + ' · ' + esc(CATNAME[x.cat] || '') + (x.addr ? ' · ' + esc(x.addr.split(' ').slice(0, 2).join(' ')) : '') + '</span></span></button>';
+  }).join('');
+  box.classList.add('open');
+  $$('#res .res').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var x = byName[b.dataset.name];
+      box.classList.remove('open');
+      searchEl.value = x.name;
+      select(x, { fly: true });
+    });
+  });
+}
+
+/* ─────────────────────────── 보기 모드 ─────────────────────────── */
+function setMode(m) {
+  if (state.mode === m) return;
+  stopTour(true);
+  document.body.classList.toggle('mode-sat', m === 'sat');
+  state.mode = m;
+  $$('#seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+  var V = function (ids, v) { ids.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); }); };
+  var ART = ['dh-art', 'dh-line'];
+
+  if (m === '3d') {
+    V(['sat'], false); V(['lc-wood', 'lc-grass', 'lc-sand', 'lu-school', 'lu-res', 'water', 'waterway', 'rail', 'bld', 'bld3d'], true);
+    V(['rd-case-major', 'rd-major', 'rd-case-mid', 'rd-mid', 'rd-case-minor', 'rd-minor'], true);
+    V(['terrain'], true); V(ART, false); V(['dh-dim'], true);
+    map.setTerrain({ source: 'dem', exaggeration: 1.35 });
+    map.easeTo({ pitch: MOBILE.matches ? 40 : 48, bearing: -20, duration: 1000 });
+  } else if (m === 'art') {
+    V(['sat'], false);
+    V(['lc-wood', 'lc-grass', 'lc-sand', 'lu-school', 'lu-res', 'water', 'waterway'], true);
+    V(['bld', 'bld3d'], false); V(['terrain'], false);
+    V(['rd-case-major', 'rd-major', 'rd-case-mid', 'rd-mid', 'rd-case-minor', 'rd-minor', 'rail'], true);
+    V(ART, true); V(['dh-dim'], true);
+    map.setTerrain(null);
+    map.easeTo({ pitch: 0, bearing: 0, duration: 1000 });
+  } else {
+    V(['sat'], true);
+    V(['lc-wood', 'lc-grass', 'lc-sand', 'lu-school', 'lu-res', 'water', 'waterway', 'rail', 'bld', 'bld3d'], false);
+    V(['rd-case-major', 'rd-major', 'rd-case-mid', 'rd-mid', 'rd-case-minor', 'rd-minor'], false);
+    V(['terrain'], false); V(ART, false); V(['dh-dim'], false);
+    map.setTerrain(null);
+    map.easeTo({ pitch: 0, bearing: 0, duration: 1000 });
+  }
+  if (m === '3d' && !map.getTerrain()) map.setTerrain({ source: 'dem', exaggeration: 1.35 });
+  refreshPins();
+}
+
+/* ─────────────────────────── 자동 회전 ─────────────────────────── */
+var spin = { on: false, raf: 0 };
+function spinStep() {
+  if (!spin.on) return;
+  map.setBearing(map.getBearing() + 0.12);
+  spin.raf = requestAnimationFrame(spinStep);
+}
+function setSpin(v) {
+  spin.on = v;
+  $('#rot').classList.toggle('on', v);
+  $('#rot').setAttribute('aria-pressed', String(v));
+  if (v) { if (state.mode !== '3d') setMode('3d'); spinStep(); }
+  else cancelAnimationFrame(spin.raf);
+}
+['mousedown', 'touchstart', 'wheel'].forEach(function (ev) {
+  document.addEventListener(ev, function (e) {
+    if (spin.on && !e.target.closest('#rot')) setSpin(false);
+  }, { passive: true });
+});
+
+/* ─────────────────────────── 카메라 ─────────────────────────── */
+function padFor(kind) {
+  if (MOBILE.matches) return { top: kind === 'wide' ? 205 : 200, bottom: kind === 'wide' ? 200 : 215, left: 26, right: 26 };
+  return { top: 110, bottom: 250, left: 400, right: 400 };
+}
+function fitSpots(opts) {
+  opts = opts || {};
+  var b = new maplibregl.LngLatBounds();
+  (opts.list || SP).forEach(function (p) { b.extend([p.lng, p.lat]); });
+  map.fitBounds(b, {
+    padding: padFor(opts.kind), maxZoom: opts.maxZoom || 12.4,
+    pitch: state.mode === '3d' ? (MOBILE.matches ? 40 : 45) : 0,
+    bearing: state.mode === '3d' ? (MOBILE.matches ? 0 : -18) : 0,
+    duration: opts.duration == null ? 1100 : opts.duration, essential: true
+  });
+}
+function initialView() { map.jumpTo({ center: homeView.center, zoom: homeView.zoom, pitch: homeView.pitch, bearing: homeView.bearing }); }
+function home() { fitSpots({ duration: 1200 }); }
+function fitAll() { fitSpots({ kind: 'wide', duration: 1200 }); }
+
+/* ─────────────────────────── A3 인쇄 ─────────────────────────── */
+function printA3() {
+  map.triggerRepaint();
+  map.once('render', function () {
+    var img = map.getCanvas().toDataURL('image/png');
+    var x = state.sel ? byName[state.sel] : null;
+    var list = SP.filter(match).slice(0, 26);
+    var rows = list.map(function (s, i) {
+      return '<tr><td class="n">' + (i + 1) + '</td><td><b>' + esc(s.name) + '</b><span class="c">' + esc(REGION_SHORT[s.region]) + ' · ' + esc(CATNAME[s.cat] || '') + '</span></td><td class="a">' + esc(s.addr || '') + '</td></tr>';
+    }).join('');
+    var head = x ? ('<h2>' + esc(x.name) + '</h2><p class="s">' + esc(x.desc || '') + '</p><p class="b">' + esc(x.more || '') + '</p><p class="a">' + esc(x.addr || '') + (x.tel ? ' · ' + esc(x.tel) : '') + '</p>')
+      : (state.course >= 0 ? '<h2>' + esc(CO[state.course].name) + '</h2><p class="s">' + esc(CO[state.course].stops.join(' → ')) + '</p>' : '<h2>동해시 관광지도</h2><p class="s">동해의 바다와 산, 시장과 이야기를 한 장에 담았습니다.</p>');
+    var w = window.open('', '_blank');
+    if (!w) { toast('팝업을 허용하면 A3로 인쇄할 수 있어요'); return; }
+    w.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>동해시 관광지도 A3</title><style>' +
+      '@page{size:A3 landscape;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Pretendard,"Malgun Gothic",sans-serif;color:#101B26}' +
+      '.w{display:flex;gap:8mm;height:277mm}.mp{flex:1;border-radius:5mm;overflow:hidden;background:#DCE7EE}.mp img{width:100%;height:100%;object-fit:cover}' +
+      '.sd{width:88mm;display:flex;flex-direction:column}h1{margin:0 0 3mm;font-size:24pt;letter-spacing:-.03em}h2{margin:0 0 2mm;font-size:15pt}' +
+      '.s{font-size:10pt;color:#3C4C5A;margin:0 0 2mm;line-height:1.5}.b{font-size:8.5pt;color:#5A6B78;line-height:1.6;margin:0 0 3mm}' +
+      '.a{font-size:8.5pt;color:#6B7C8B;margin:0 0 3mm}table{width:100%;border-collapse:collapse;font-size:7.6pt}td{padding:1.4mm 0;border-top:.3mm solid #E4E7EA;vertical-align:top}' +
+      'td.n{width:6mm;color:#98A5AF}td b{font-size:8.4pt}.c{display:block;color:#8D9AA6;font-size:7pt;margin-top:.4mm}td.a{width:38mm;color:#7A8A96}' +
+      '.ft{margin-top:auto;font-size:7pt;color:#9BA7B1;line-height:1.5}</style></head><body><div class="w">' +
+      '<div class="mp"><img src="' + img + '"></div><div class="sd"><h1>동해시 스마트 관광지도</h1>' + head +
+      '<table>' + rows + '</table><div class="ft">지도 © OpenStreetMap · OpenFreeMap · OpenMapTiles · 지형 Mapzen/AWS · 사진 한국관광공사<br>' + new Date().toLocaleDateString('ko-KR') + '</div></div></div>' +
+      '<script>onload=function(){setTimeout(function(){print();},350);};<\/script></body></html>');
+    w.document.close();
+  });
+}
+
+/* ─────────────────────────── 토스트 ─────────────────────────── */
+var toastT;
+function toast(msg) {
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(function () { t.classList.remove('on'); }, 2200);
+}
+
+/* ─────────────────────────── 이벤트 묶기 ─────────────────────────── */
+function bindUI() {
+  renderChips(); bindChips();
+  renderRail();
+  renderSide();
+
+  $('#zin').addEventListener('click', function () { map.zoomIn({ duration: 350 }); });
+  $('#zout').addEventListener('click', function () { map.zoomOut({ duration: 350 }); });
+  $('#cmp').addEventListener('click', function () { map.easeTo({ bearing: 0, pitch: state.mode === '3d' ? 48 : 0, duration: 700 }); });
+  $('#ov').addEventListener('click', fitAll);
+  $('#rot').addEventListener('click', function () { setSpin(!spin.on); });
+  $('#pr').addEventListener('click', printA3);
+
+  $$('#seg button').forEach(function (b) {
+    b.addEventListener('click', function () { setMode(b.dataset.mode); });
+  });
+
+  searchEl.addEventListener('input', debounce(function () { doSearch(searchEl.value); }, 90));
+  searchEl.addEventListener('focus', function () { $('#sw').classList.add('on'); if (state.q) doSearch(state.q); });
+  searchEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { searchEl.blur(); $('#res').classList.remove('open'); }
+    if (e.key === 'Enter') {
+      var first = $('#res .res');
+      if (first) first.click();
+    }
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#sw')) { $('#res').classList.remove('open'); $('#sw').classList.remove('on'); }
+  });
+  $('#qclr').addEventListener('click', function () {
+    searchEl.value = ''; state.q = ''; $('#res').classList.remove('open');
+    renderChips(); renderRail(); refreshPins(); searchEl.focus();
+  });
+
+  $('#pcol').addEventListener('click', function () {
+    var p = $('#panel');
+    p.classList.toggle('collapsed');
+    this.setAttribute('aria-expanded', String(!p.classList.contains('collapsed')));
+  });
+
+  $('#fold').addEventListener('click', function () {
+    var r = $('#rail');
+    r.classList.toggle('fold');
+    var f = r.classList.contains('fold');
+    this.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="' + (f ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg>';
+    this.setAttribute('aria-label', f ? '명소 카드 펼치기' : '명소 카드 접기');
+    if (!f) { var b = $('.rail-body'); b.style.maxHeight = '260px'; setTimeout(function(){ b.style.maxHeight=''; }, 320); }
+  });
+
+  $('#tabC').addEventListener('click', function () { state.tab = 'course'; renderSide(); });
+  $('#tabD').addEventListener('click', function () { if (state.sel) { state.tab = 'detail'; renderSide(); } });
+  $('#sx').addEventListener('click', function () { closeSide(); });
+  $('#sfold').addEventListener('click', function () {
+    var sd = $('#side'); sd.classList.toggle('min');
+    this.setAttribute('aria-expanded', String(!sd.classList.contains('min')));
+  });
+  $('#coursebtn').addEventListener('click', function () {
+    state.tab = 'course'; state.sel = null; $$('.pin').forEach(function (el) { el.classList.remove('sel'); });
+    renderSide(); openSide(); refreshPins();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if ($('#res').classList.contains('open')) { $('#res').classList.remove('open'); return; }
+      if (state.sel) deselect(true); else closeSide();
+    }
+  });
+
+  // 모바일 시트: 손잡이 스와이프 다운
+  var sheet = $('#side'), startY = 0, dy = 0, dragging = false;
+  var top = $('.side-top');
+  top.addEventListener('pointerdown', function (e) {
+    if (!MOBILE.matches) return;
+    dragging = true; startY = e.clientY; dy = 0;
+    sheet.style.transition = 'none';
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    dy = Math.max(0, e.clientY - startY);
+    sheet.style.transform = 'translateY(' + dy + 'px)';
+  });
+  window.addEventListener('pointerup', function () {
+    if (!dragging) return;
+    dragging = false;
+    sheet.style.transition = '';
+    sheet.style.transform = '';
+    if (dy > 70) closeSide();
+  });
+
+  MOBILE.addEventListener('change', function () {
+    if (!MOBILE.matches) { $('#side').classList.remove('open'); document.body.classList.remove('sheet'); }
+    refreshPins();
+  });
+}
+
+/* ─────────────────────────── MapLibre 로더 ─────────────────────────── */
+function loadMapLibre(ok, fail) {
+  if (window.maplibregl && window.maplibregl.Map) return ok();
+  var s = document.createElement('script');
+  s.src = 'vendor/maplibre5/maplibre-gl.js';
+  s.onload = function () {
+    if (window.maplibregl && window.maplibregl.Map) ok();
+    else cdn();
+  };
+  s.onerror = cdn;
+  document.head.appendChild(s);
+  function cdn() {
+    var c = document.createElement('script');
+    c.src = 'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';
+    c.onload = function () { (window.maplibregl && window.maplibregl.Map) ? ok() : fail(); };
+    c.onerror = fail;
+    document.head.appendChild(c);
+  }
+}
+
+/* ─────────────────────────── 시작 ─────────────────────────── */
+loadMapLibre(function () {
+  try {
+    boot();
+    bindUI();
+  } catch (err) {
+    console.error(err);
+    fail(err);
+  }
+}, function () { fail(); });
+
+function fail(err) {
+  var l = $('#load');
+  if (!l) return;
+  l.querySelector('.ld-t').textContent = '지도를 불러오지 못했습니다';
+  var b = l.querySelector('.ld-b');
+  if (b) b.innerHTML = '<div style="font-size:11px;font-weight:600;color:#6B7C8B;width:260px;text-align:center;line-height:1.6">인터넷 연결을 확인하거나 잠시 후 새로고침해 주세요.<br>' + (err && err.message ? esc(err.message) : '') + '</div>';
+}
+
+})();
+</script>
+</body>
+</html>
