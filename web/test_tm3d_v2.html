@@ -330,6 +330,7 @@ a{color:inherit}
 .linkbtn{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--brand);margin-top:12px}
 .linkbtn svg{width:12px;height:12px}
 
+body.mode-leaf .pin{display:none!important}
 body.mode-sat .glass{background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.88))}
 
 /* ── 투어 플로팅 카드 ─────────────────────────────── */
@@ -491,6 +492,8 @@ body.touring .rail{opacity:.35;transition:opacity .25s}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-9 4 5 3-3 5 7z"/></svg>3D 지형</button>
         <button data-mode="sat" aria-pressed="false" title="실사 위성 + 3D 지형">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 5V3M12 21v-2M5 12H3M21 12h-2M7 7L5.5 5.5M18.5 18.5L17 17M17 7l1.5-1.5M5.5 18.5L7 17"/></svg>위성 3D</button>
+        <button data-mode="leaf" aria-pressed="false" title="리플릿처럼: 동해시만 입체 + 관광지 그림 아이콘">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z"/><path d="M9 3v16M15 5v16"/></svg>리플릿</button>
         <button data-mode="art" aria-pressed="false" title="파스텔 일러스트 지도">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11z"/><path d="M4 13h16"/></svg>일러스트</button>
       </div>
@@ -685,6 +688,7 @@ var MOBILE = window.matchMedia('(max-width:1149px)');
 /* 모드별 지형 과장·카메라 각도 */
 var TERRAIN = { '3d': 1.55, sat: 1.8 };
 function modeView(m) {
+  if (m === 'leaf') return { pitch: MOBILE.matches ? 35 : 52, bearing: MOBILE.matches ? -25 : -118 };
   if (m === 'art') return { pitch: 0, bearing: 0 };
   if (m === 'sat') return { pitch: MOBILE.matches ? 52 : 58, bearing: MOBILE.matches ? -14 : -26 };
   return { pitch: MOBILE.matches ? 38 : 50, bearing: MOBILE.matches ? -6 : -22 };
@@ -903,6 +907,92 @@ function addRoute() {
   map.addLayer({ id: 'rt-case', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': 'rgba(255,255,255,.92)', 'line-width': 10, 'line-opacity': 0.9 } });
   map.addLayer({ id: 'rt-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0B6E6E', 'line-width': 4.2, 'line-opacity': 0.95 } });
   courseGeoAdded = true;
+  addLeaf();
+}
+
+/* ── 리플릿 모드: 동해시만 남긴 지형(web/tiles/dem) + 바깥 지우기 + 관광지 그림 아이콘 ── */
+var FLW = [[/출렁다리/,'bridge'],[/촛대바위$/,'rock'],[/등대/,'lighthouse'],[/스카이밸리/,'slide'],[/해랑전망대/,'wave'],[/동굴/,'bat'],[/천문대/,'telescope'],[/별유천지/,'park'],[/마천루|협곡/,'snowmtn'],[/베틀바위/,'mountain'],[/폭포/,'droplet'],[/삼화사/,'bell'],[/해암정|만경대/,'castle'],[/서원/,'scroll'],[/한옥마을/,'house'],[/캠핑|캠프/,'camping'],[/온천|실버타운/,'spring'],[/호텔/,'hotel'],[/시장/,'basket'],[/횟집/,'fish'],[/역$/,'station'],[/여객터미널/,'ship'],[/묵호항/,'anchor'],[/수변공원/,'sunrise'],[/안내소/,'info'],[/연필/,'pencil'],[/책/,'books'],[/논골담길/,'houses'],[/조각공원/,'moai'],[/연꽃/,'lotus'],[/레포츠/,'stadium'],[/시청/,'office'],[/휴게소/,'coffee'],[/바닷길|옛길|길$/,'boot'],[/숲$/,'tree'],[/해변/,'beach']];
+function shortDesc(d) { d = String(d || '').split(/[.。]/)[0].trim(); return d.length > 24 ? d.slice(0, 23) + '…' : d; }
+function flKey(n) { for (var i = 0; i < FLW.length; i++) if (FLW[i][0].test(n)) return FLW[i][1]; return 'info'; }
+var LEAF_MAJOR = ['망상해변','묵호등대','논골담길','도째비골 스카이밸리','천곡황금박쥐동굴','추암촛대바위','추암촛대바위 출렁다리','북평민속시장','무릉별유천지','삼화사','베틀바위','두타산 협곡 마천루','용추폭포','별누리천문대','한섬감성바닷길','연필뮤지엄'];
+var L_LEAF = ['lf-sea', 'lf-shallow', 'lf-relief', 'lf-hs', 'lf-mask', 'lf-dong', 'lf-coast', 'lf-rl', 'lf-sp2', 'lf-sp1'];
+function addLeaf() {
+  var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '');
+  map.addSource('dem2', { type: 'raster-dem', tiles: [base + 'tiles/dem/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', minzoom: 7, maxzoom: 12, bounds: [128.865, 37.365, 129.315, 37.675] });
+  map.addSource('lmask', { type: 'geojson', data: 'img/dh_mask.geojson' });
+  if (!map.getSource('dh')) map.addSource('dh', { type: 'geojson', data: 'img/gw_emd.geojson' });
+  var rl = Object.keys(TM_RC).map(function (r) {
+    var a = SP.filter(function (x) { return x.region === r; }), lng = 0, lat = 0;
+    a.forEach(function (x) { lng += x.lng; lat += x.lat; }); lng /= a.length; lat /= a.length;
+    return { type: 'Feature', properties: { n: r.replace('권역', ''), c: TM_RC[r] }, geometry: { type: 'Point', coordinates: [r === '무릉권역' ? lng - 0.02 : lng + 0.028, lat] } };
+  });
+  map.addSource('lrl', { type: 'geojson', data: { type: 'FeatureCollection', features: rl } });
+  map.addSource('lsp', { type: 'geojson', data: { type: 'FeatureCollection', features: SP.map(function (x) {
+    return { type: 'Feature', properties: { n: x.name, d: shortDesc(x.desc), ik: 'fl-' + flKey(x.name), mj: LEAF_MAJOR.indexOf(x.name) >= 0 ? 1 : 0 }, geometry: { type: 'Point', coordinates: [x.lng, x.lat] } }; }) } });
+  var H = { visibility: 'none' }, B = 'rt-case';
+  map.addLayer({ id: 'lf-sea', type: 'background', layout: H, paint: { 'background-color': '#9FD6EC' } }, B);
+  map.addLayer({ id: 'lf-shallow', type: 'line', source: 'lmask', filter: ['==', ['get', 'k'], 'dh'], layout: H, paint: { 'line-color': '#C9EDF8', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 10, 14, 40], 'line-blur': ['interpolate', ['linear'], ['zoom'], 10, 8, 14, 30] } }, B);
+  map.addLayer({ id: 'lf-relief', type: 'color-relief', source: 'dem2', layout: H, paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], 0, 'rgba(0,0,0,0)', 1, '#F3E2B4', 12, '#DCEBB0', 80, '#BEDE96', 250, '#97CB7E', 500, '#74B26B', 800, '#5E9A5C', 1100, '#8C8A5E', 1350, '#B9AB86'] } }, B);
+  map.addLayer({ id: 'lf-hs', type: 'hillshade', source: 'dem2', layout: H, paint: { 'hillshade-method': 'multidirectional', 'hillshade-exaggeration': 0.7, 'hillshade-illumination-anchor': 'map', 'hillshade-shadow-color': 'rgba(28,60,70,.55)', 'hillshade-highlight-color': 'rgba(255,250,225,.55)' } }, B);
+  map.addLayer({ id: 'lf-mask', type: 'fill', source: 'lmask', filter: ['==', ['get', 'k'], 'mask'], layout: H, paint: { 'fill-color': '#9FD6EC' } }, B);
+  map.addLayer({ id: 'lf-dong', type: 'line', source: 'dh', filter: ['==', ['get', 'sgg'], '동해'], layout: H, paint: { 'line-color': 'rgba(255,255,255,.8)', 'line-width': 1.2, 'line-dasharray': [3, 2] } }, B);
+  map.addLayer({ id: 'lf-coast', type: 'line', source: 'lmask', filter: ['==', ['get', 'k'], 'dh'], layout: H, paint: { 'line-color': '#FFFFFF', 'line-width': 2.5 } }, B);
+  map.addLayer({ id: 'lf-rl', type: 'symbol', source: 'lrl', layout: { visibility: 'none', 'text-field': ['get', 'n'], 'text-font': NB, 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 20, 13, 30], 'text-letter-spacing': 0.3, 'text-allow-overlap': true, 'text-ignore-placement': true },
+    paint: { 'text-color': ['get', 'c'], 'text-opacity': ['interpolate', ['linear'], ['zoom'], 11.8, 0.9, 13, 0], 'text-halo-color': '#fff', 'text-halo-width': 3 } });
+  // 3D 아이콘(img/fl) + 아래 그림자
+  var ks = {}, n = 0; SP.forEach(function (x) { ks[flKey(x.name)] = 1; }); ks = Object.keys(ks);
+  ks.forEach(function (k) {
+    var im = new Image();
+    im.onload = function () {
+      var c = document.createElement('canvas'); c.width = 128; c.height = 140; var g = c.getContext('2d');
+      g.fillStyle = 'rgba(15,40,60,.28)'; g.beginPath(); g.ellipse(64, 128, 40, 9, 0, 0, Math.PI * 2); g.fill();
+      g.drawImage(im, 8, 4, 112, 112);
+      if (!map.hasImage('fl-' + k)) map.addImage('fl-' + k, g.getImageData(0, 0, 128, 140), { pixelRatio: 2 });
+      if (++n === ks.length) leafSymbols();
+    };
+    im.onerror = function () { if (++n === ks.length) leafSymbols(); };
+    im.src = 'img/fl/' + k + '.png';
+  });
+}
+var LAND = null;
+fetch('img/dh_mask.geojson').then(function (r) { return r.json(); }).then(function (g) {
+  g.features.forEach(function (f) { if (f.properties.k === 'dh') { var pts = []; (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).forEach(function (pg) { pg[0].forEach(function (c, i) { if (i % 3 === 0) pts.push(c); }); }); LAND = pts; } });
+});
+function fitLand(v, dur) {
+  if (!LAND) { setTimeout(function () { fitLand(v, dur); }, 200); return; }
+  var c = map.getContainer(), W = c.clientWidth, H = c.clientHeight;
+  var pr = $('#panel').getBoundingClientRect(), rr = $('#rail').getBoundingClientRect();
+  var P = MOBILE.matches ? { t: Math.round(pr.bottom) + 10, b: Math.round(H - rr.top) + 10, l: 26, r: 26 } : { t: 30, b: Math.round(H - rr.top) + 10, l: 20, r: 20 };
+  if (document.body.classList.contains('sheet') && MOBILE.matches) P.b = Math.round(H * 0.45);
+  var cur = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  // 폰은 땅이 화면을 가장 크게 채우는 방향을 골라 돌림
+  var best = null, bs = MOBILE.matches ? [-70, -55, -40, -25, -10, 5, 20] : [v.bearing];
+  bs.forEach(function (bg) {
+    map.jumpTo({ center: [129.06, 37.51], zoom: 11, pitch: 0, bearing: bg });
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    LAND.forEach(function (p) { var q = map.project(p); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+    var sc0 = Math.min((W - P.l - P.r) / (x1 - x0), (H - P.t - P.b) / (y1 - y0));
+    if (!best || sc0 > best.sc) best = { sc: sc0, bg: bg, mid: map.unproject([(x0 + x1) / 2, (y0 + y1) / 2]) };
+  });
+  var sc = best.sc, mid = best.mid; v = { pitch: v.pitch, bearing: best.bg };
+  var z = 11 + Math.log2(sc) + (v.pitch && !MOBILE.matches ? 0.12 : -0.08);
+  map.jumpTo(cur);
+  map.easeTo({ center: mid, zoom: z, pitch: v.pitch, bearing: v.bearing, offset: [(P.l - P.r) / 2, (P.t - P.b) / 2], duration: dur, essential: true });
+}
+function leafSymbols() {
+  var sz = function (m) { return ['interpolate', ['linear'], ['zoom'], 10, m * 0.42, 12, m * 0.55, 14, m * 0.72, 16, m * 0.9]; };
+  var lay = function (id, big) {
+    map.addLayer({ id: id, type: 'symbol', source: 'lsp', filter: ['==', ['get', 'mj'], big ? 1 : 0], minzoom: big ? 0 : 13.2,
+      layout: { visibility: state.mode === 'leaf' ? 'visible' : 'none', 'icon-image': ['get', 'ik'], 'icon-size': sz(big ? 1.05 : 0.82), 'icon-anchor': 'bottom', 'icon-allow-overlap': !!big, 'icon-padding': 0,
+        'text-field': big && !MOBILE.matches ? ['format', ['get', 'n'], { 'font-scale': 1 }, '\n', {}, ['get', 'd'], { 'font-scale': 0.78, 'text-color': '#4A5B6A' }] : ['get', 'n'],
+        'text-font': NB, 'text-size': big ? 13.5 : 11.5, 'text-justify': 'auto', 'text-optional': true, 'text-max-width': big ? 11 : 7,
+        'text-variable-anchor': big ? ['left', 'right'] : ['top'], 'text-radial-offset': big ? 1.5 : 0.1, 'symbol-sort-key': big ? 0 : 1, 'icon-pitch-alignment': 'viewport' },
+      paint: { 'text-color': '#0E2A44', 'text-halo-color': '#fff', 'text-halo-width': 2.4, 'text-translate': big ? [0, -18] : [0, 0] } });
+    map.on('click', id, function (e) { e.originalEvent && e.originalEvent.stopPropagation && e.originalEvent.stopPropagation(); var x = byName[e.features[0].properties.n]; if (x) setTimeout(function () { select(x, { fly: true }); }, 0); });
+    map.on('mouseenter', id, function () { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', id, function () { map.getCanvas().style.cursor = ''; });
+  };
+  lay('lf-sp2', false); lay('lf-sp1', true);
 }
 
 /* ─────────────────────────── 마커 ─────────────────────────── */
@@ -1435,6 +1525,19 @@ function setMode(m) {
   if (!map || !styleReady) return;
   var V = function (ids, v) { ids.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); }); };
   var v = modeView(m);
+  document.body.classList.toggle('mode-leaf', m === 'leaf');
+  V(L_LEAF, m === 'leaf');
+  if (m === 'leaf') {
+    V(L_FILL.concat(L_BLD, L_ROAD, L_LABEL, L_SAT, L_ART), false); V(['terrain', 'dh-dim', 'dh-edge'], false);
+    map.setTerrain({ source: 'dem2', exaggeration: 1.8 });
+    // 지도를 넓게: 명소 카드 접기, 오른쪽 패널 줄이기
+    var rl = $('#rail'); if (!rl.classList.contains('fold')) $('#fold').click();
+    if (!MOBILE.matches) { var sd = $('#side'); if (!sd.classList.contains('min')) $('#sfold').click(); }
+    setTimeout(function () { fitLand(v, 1300); }, 60);
+    refreshPins();
+    return;
+  }
+  V(['dh-edge'], true);
 
   if (m === '3d') {
     V(L_SAT, false); V(L_ART, false); V(['terrain'], true);
