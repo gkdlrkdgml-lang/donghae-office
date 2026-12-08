@@ -2713,7 +2713,7 @@ function fitLand(v, dur) {
   if (document.body.classList.contains('sheet') && MOBILE.matches) P.b = Math.round(H * 0.45);
   var cur = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
   // 폰은 땅이 화면을 가장 크게 채우는 방향을 골라 돌림
-  var best = null, bs = [v.bearing];
+  var best = null, bs = MOBILE.matches ? [-70, -55, -40, -25, -10, 5, 20] : [v.bearing];
   bs.forEach(function (bg) {
     map.jumpTo({ center: [129.06, 37.51], zoom: 11, pitch: 0, bearing: bg });
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -3610,13 +3610,10 @@ function setMode(m) {
     /* 리플릿 모드는 지형(terrain)을 쓰지 않는다: 지형 위에서 아이콘 배치가 누락되는 문제가 있고,
        평면 안내도가 인쇄뷰와 같은 모습이라 더 좋다. 지형 음영은 lf-relief/lf-hs 가 그린다. */
     map.setTerrain(null);
-    map.setMaxBounds([[128.40, 36.90], [129.80, 38.10]]);
     // 지도를 넓게: 명소 카드 접기, 오른쪽 패널 줄이기
     var rl = $('#rail'); if (!rl.classList.contains('fold')) $('#fold').click();
     if (!MOBILE.matches) { var sd = $('#side'); if (!sd.classList.contains('min')) $('#sfold').click(); }
-    // 폰: 위 패널을 접어 지도를 크게(머리글의 펼치기 버튼으로 다시 열 수 있음)
-    if (MOBILE.matches) { var pn = $('#panel'); if (pn && !pn.classList.contains('collapsed') && $('#pcol')) $('#pcol').click(); }
-    setTimeout(function () { fitLand(v, 1300); }, MOBILE.matches ? 380 : 60);
+    setTimeout(function () { fitLand(v, 1300); }, 60);
     setTimeout(function () {
       if (state.mode !== 'leaf' || SHEET.open) return;
       map.jumpTo({ center: map.getCenter(), zoom: map.getZoom() + 0.0015 });
@@ -3625,7 +3622,6 @@ function setMode(m) {
     refreshPins();
     return;
   }
-  map.setMaxBounds([[128.80, 37.30], [129.40, 37.74]]);
   V(['dh-edge'], true); V(L_ARTROAD, m === 'art');
 
   if (m === '3d') {
