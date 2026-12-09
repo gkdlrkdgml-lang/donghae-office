@@ -638,13 +638,42 @@ function startApp() {
     var got = Object.keys(byDate).some(inR), items = order.map(function (n) { return mrg[n]; });
     var newItems = items.filter(function (x) { return !x[3]; }), dailyN = items.filter(function (x) { return x[3]; }).map(function (x) { return x[0]; });
     var lsOff = !lsNow.length && lsPer.length && lsPer.every(function (h) { return h.end; }) ? lsPer[0] : null;   // 기간 안 발령이 모두 산림청 목록에서 빠짐 = 지금 해제
-    var hot = lsNow.length || (R.today && act.length) || (lsPer.length && !lsOff) || fPer.length;
+    // 사건·사고(언론 보도): 기간 안 동해시 기사 제목에서 화재·사고 등을 찾아 같은 사건(종류+장소)은 하나로 묶음
+    var INC_T = [['화재', /화재|불이 ?나|불나|불…|불길|폭발|서 불(\s|$|,|\.)/], ['교통사고', /교통사고|추돌|충돌|전복|전도|뺑소니/], ['안전사고', /추락|붕괴|끼임|감전|질식|매몰/],
+      ['실종·구조', /실종|표류|조난|구조돼|구조됐|구조…/], ['인명피해', /숨져|숨진|사망|중상|다쳐|부상/], ['침수·정전', /침수|정전|누출|단수/]];
+    var INC_P = ['동해항', '묵호', '북평', '망상', '천곡', '추암', '무릉', '삼화', '송정', '발한', '부곡', '어달', '대진', '한섬', '동해휴게소'];
+    var INC = [], incK = {};
+    [].concat(L.dhnews || [], (D.dc || {}).news || []).forEach(function (a) {
+      if (!a || !a.t || !inR((a.at || '').replace(/-/g, '').slice(0, 8)) || /훈련|예방|캠페인|대책|점검|교육|체험|홍보|지원|보상|복구|성금|기탁/.test(a.t) || !/동해/.test(a.t)) return;
+      var ty = INC_T.filter(function (t) { return t[1].test(a.t); })[0]; if (!ty) return;
+      var pl = INC_P.filter(function (p) { return a.t.indexOf(p) >= 0; })[0] || '동해시', k = ty[0] + '|' + pl;
+      if (!incK[k]) { incK[k] = { ty: ty[0], pl: pl, a: a, n: 0, first: a.at || '', arts: [] }; INC.push(incK[k]); }
+      var g = incK[k]; g.n++; g.arts.push(a); if ((a.at || '') < g.first) g.first = a.at; if ((a.at || '') > (g.a.at || '')) g.a = a;
+    });
+    // 기사 본문에서 뽑은 발생 시각(가장 많이 나온 값)·피해 현황(최신 기사부터, 숫자 같은 건 하나만)
+    INC.forEach(function (g) {
+      var wc = {}, dm = [], dk = {}, pc = {}, dc = {};
+      g.arts.sort(function (x, y) { return (x.at || '') < (y.at || '') ? 1 : -1; }).forEach(function (a) {
+        var c = a.inc || {}; if (c.when) wc[c.when] = (wc[c.when] || 0) + 1; if (c.where) pc[c.where] = (pc[c.where] || 0) + 1; if (c.dong) dc[c.dong] = (dc[c.dong] || 0) + 1;
+        (c.dmg || []).forEach(function (v) { var key = v.replace(/\D/g, '') + v.slice(-4); if (!dk[key] && dm.length < 4) { dk[key] = 1; dm.push(v); } });
+      });
+      var wk = Object.keys(wc).sort(function (x, y) { return wc[y] - wc[x]; })[0];
+      g.when = wk ? (+wk.slice(0, 2)) + '/' + (+wk.slice(3, 5)) + ' ' + wk.slice(6) : ''; g.dmg = dm;
+      var top = function (o) { return Object.keys(o).sort(function (x, y) { return o[y] - o[x]; })[0] || ''; };
+      g.where = top(pc); g.dong = top(dc);   // 기사에 적힌 장소(예: 묵호항 어판장)·동
+      g.name = (g.where || g.dong || g.pl.replace('동해시', '동해')) + ' ' + g.ty;
+    });
+    INC.sort(function (x, y) { return x.first < y.first ? 1 : -1; });
+    var hot = lsNow.length || (R.today && act.length) || (lsPer.length && !lsOff) || fPer.length || INC.length;
     cardsRow([
-      { l: '재난·안전', sub: multi ? '기간 안 산불·동해 산사태' : '강원 산불·동해 산사태', ic: 'warn', heroBg: hot ? 'linear-gradient(135deg,#C0392B,#E0533F)' : '',
-        v: lsNow.length ? '산사태 주의 필요' : (R.today && act.length) ? '진화 중 ' + act.length : (lsOff && !fPer.length) ? '산사태 ' + lsOff.kind + ' 해제' : (lsPer.length || fPer.length) ? [lsPer.length ? '산사태 위험 ' + lsPer.length : '', fPer.length ? '산불 ' + fPer.length : ''].filter(Boolean).join(' · ') : '특이사항 없음',
+      { l: '재난·안전', sub: multi ? '기간 안 산불·동해 산사태·사건사고' : '강원 산불·동해 산사태·사건사고', ic: 'warn', heroBg: hot ? 'linear-gradient(135deg,#C0392B,#E0533F)' : '',
+        v: (INC.length && !lsNow.length && !(R.today && act.length) && !lsPer.length && !fPer.length) ? '<span style="font-size:' + (INC[0].name.length > 10 ? .62 : INC[0].name.length > 7 ? .78 : 1) + 'em;white-space:nowrap">' + INC[0].name + '</span>' : lsNow.length ? '산사태 주의 필요' : (R.today && act.length) ? '진화 중 ' + act.length : (lsOff && !fPer.length) ? '산사태 ' + lsOff.kind + ' 해제' : (lsPer.length || fPer.length) ? [lsPer.length ? '산사태 위험 ' + lsPer.length : '', fPer.length ? '산불 ' + fPer.length : ''].filter(Boolean).join(' · ') : '특이사항 없음',
         u: (lsNow.length || (R.today && act.length) ? !lsNow.length : (!lsOff || fPer.length) && (lsPer.length || fPer.length)) ? '건' : '',
         chips: [lsNow.length ? ['산림청 ' + lsNow[0].type + ' ' + lsNow[0].kind + ' 발령', 'bad'] : null,
           lsOff ? [lsOff.at.slice(5).replace('-', '/') + ' ' + lsOff.type + ' ' + lsOff.kind + ' → ' + lsOff.end.slice(11) + ' 해제', 'good'] : null,
+          INC.length && (INC[0].when || INC[0].dong) ? [[INC[0].when ? INC[0].when + ' 발생' : '', INC[0].dong].filter(Boolean).join(' · '), 'bad'] : null,
+          INC.length && INC[0].dmg.length ? [INC[0].dmg.slice(0, 2).join(' · '), 'bad'] : null,
+          INC.length ? ['언론 보도 ' + INC[0].n + '건' + (INC.length > 1 ? ' · 다른 사건 ' + (INC.length - 1) : ''), 'navy'] : null,
           ['산불 위기경보 ' + (FW.frfr_wrnng_step_cd || '–'), 'navy']] },
       R.today ? { l: '오늘 날씨', sub: '동해 단기예보', ic: !cw ? 'sun' : (+SL[cw].PTY || 0) > 0 ? 'drop' : (+SL[cw].SKY || 1) >= 3 ? 'cloud' : 'sun', col: '#1F6FD1', bg: '#E4EEFB', v: tMin != null ? Math.round(tMin) + '~' + Math.round(tMax) : '–', u: tMin != null ? '℃' : '',
         chips: [cw ? [skyText(SL[cw]), 'navy'] : null, pop != null ? ['강수확률 ' + pop + '%', pop >= 60 ? 'bad' : ''] : null] } : null,
@@ -661,7 +690,7 @@ function startApp() {
           sub ? el('span', { style: 'color:#5A6B82;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: sub }) : null].filter(Boolean))]);
     }
     var goFire = function (k) { return function () { fireTab = k; go('fire'); }; };
-    var R1 = [];
+    var R1 = INC.map(function (x) { var a = x.a; return row(x.ty + ' · 보도', '#C0392B', x.name + (x.when ? ' · ' + x.when + ' 발생' : ''), (x.dong && x.where ? x.dong + ' · ' : '') + (x.dmg.length ? x.dmg.join(' · ') + ' · ' : '') + (a.src || '') + (x.n > 1 ? ' 외 ' + (x.n - 1) + '건' : '') + ' · 누르면 기사', a.url ? function () { window.open(a.url, '_blank', 'noopener'); } : null); });
     lsNow.forEach(function (x) { R1.push(row('산사태 위험 ' + x.kind, '#C0392B', '동해 ' + (x.emd || []).map(function (e) { return e.name; }).join(', '), (x.at ? x.at.slice(5) + ' ' + (x.type || '') + ' 발령 · ' : '') + '주의 필요(발생 아님)', goFire('ls'))); });
     lsPer.forEach(function (h) { R1.push(row(h.end ? '산사태 ' + h.kind + ' 해제' : '산사태 위험 ' + h.kind, h.end ? '#2FB37A' : '#8E6BBF', (h.emd || []).map(function (e) { return e.name; }).join(', ') || h.name, h.at.slice(5) + ' ' + h.type + ' 발령' + (h.end ? ' → ' + h.end.slice(11) + ' 해제(산림청 목록에서 빠짐)' : ''), goFire('ls'))); });
     if (R.today) act.forEach(function (x) { R1.push(row('산불 진화 중', '#E0533F', (x.addr || '').replace('강원특별자치도 ', ''), (x.km != null ? '동해에서 ' + Math.round(x.km) + 'km · ' : '') + (x.at || '').slice(5, 16), goFire('fire'))); });
@@ -715,7 +744,7 @@ function startApp() {
     var RN = NW.slice(0, 12).map(function (n) { var a = n[3]; return row(n[1], n[2], a.t, (a.src || '') + ' · ' + (a.at || '').slice(5, 16), a.url ? function () { window.open(a.url, '_blank', 'noopener'); } : null); });
     var pN = panel('뉴스 · 새로 들어온 자료', '구글 뉴스(동해시·데이터센터·산불) · 누르면 기사 · 시장실 자료 변경', rows(RN.concat(R2)));
     view.appendChild(pN);
-    var DEEP = { '#F6D57A': '#D9A21B', '#BFE3CC': '#2FB37A' }, R3 = crowd.slice(0, 5).map(function (c, i) { var lv = clv(c[1]); return row((i + 1) + '위 · ' + Math.round(c[1]), DEEP[lv[1]] || lv[1], c[0], lv[3].replace(/ .*/, ''), function () { tourTab = 't3d'; go('tour'); }); });
+    var DEEP = { '#F6D57A': '#D9A21B', '#BFE3CC': '#2FB37A' }, R3 = crowd.slice(0, 5).map(function (c, i) { var lv = clv(c[1]); return row((i + 1) + '위 · ' + Math.round(c[1]), DEEP[lv[1]] || lv[1], c[0], lv[3].replace(/ .*/, ''), function () { tourTab = 'spots'; go('tour'); }); });
     fest.slice(0, 8).forEach(function (x) { var on = x.start <= E8; R3.push(row(on ? '진행 중' : '예정', on ? '#7A4FC9' : '#9C86D6', x.title, (x.start.slice(4, 6) + '/' + x.start.slice(6)) + ((x.end || x.start) !== x.start ? '~' + (x.end || '').slice(4, 6) + '/' + (x.end || '').slice(6) : '') + (x.place ? ' · ' + x.place : ''), function () { tourTab = 'fest'; go('tour'); })); });
     var hist = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid #E3E8F0' }, [el('span', { style: 'font-size:15px;font-weight:800;color:#5A6B82;align-self:center', text: '지난 보고' })].concat(reps.slice(0, 15).map(function (r) {
       var on = r.key === briefSel, ml = d8(r.from) !== r.key;
@@ -4157,10 +4186,10 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-09a', day: '2026-12-09', at: '2026년 12월 9일(수) 10:30', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-09b', day: '2026-12-09', at: '2026년 12월 9일(수) 10:50', by: '동해시 관리자', items: [
+    ['새 내용', '한눈에 보기 › 「오늘의 특이사항」 사건·사고', '동해 화재·사고 기사를 자동으로 · 장소·발생 시각·피해 현황', 'main:brief'],
     ['새 내용', '관광 › 「전체 관광지도」 새 지도', '3D·위성·리플릿·일러스트 보기 · 추천 코스 · 스탬프 투어 · 리플릿 인쇄', 'tour:map'],
     ['새 내용', '재난 및 산불 › 「도로 돌발·통제」', '사고·공사·침수 통제 · 누르면 가까운 CCTV', 'fire:road'],
-    ['새 내용', '한눈에 보기 › 「오늘의 특이사항」', '월요일·공휴일 뒤엔 쉬는 날까지 · 지난 보고 누적', 'main:brief'],
     ['새 내용', '맨 위 「▦ QR」·「📋 주소 복사」', '휴대폰 카메라로 찍으면 시장실이 바로 열림 · 옆 「📋 주소 복사」', 'main'],
     ['새 내용', '산사태 · 이력 지도', '동해 발령 이력을 누르면 그때 구역을 3D 지도에 표시(1년 보관)', 'fire:ls'],
   ] };

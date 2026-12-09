@@ -208,6 +208,53 @@ def dh_news(old):
     return sorted([a for a in old if (a['at'] or '9') >= cut] + new, key=lambda a: a['at'], reverse=True)[:200]
 
 
+INC_RE = r'화재|불이 ?나|불나|불…|불길|폭발|서 불(\s|$|,|\.)|교통사고|추돌|충돌|전복|뺑소니|추락|붕괴|끼임|감전|질식|매몰|실종|표류|조난|숨져|숨진|사망|중상|다쳐|부상|침수|정전|누출'
+INC_NO = r'훈련|예방|캠페인|대책|점검|교육|체험|홍보|지원|보상|복구|성금|기탁'
+
+
+def inc_parse(txt, at):
+    """기사 본문에서 발생 시각·피해 현황(숫자 있는 말만) 뽑기. at = 기사 시각(YYYY-MM-DD HH:MM)."""
+    import re
+    w = ''
+    m = re.search(r'(\d{1,2})일\s*(오전|오후|새벽|밤|낮|저녁)?\s*(\d{1,2})시\s*(?:(\d{1,2})분)?\s*(?:께|쯤|경)', txt)
+    if m and at:
+        h = int(m.group(3)); h += 12 if m.group(2) in ('오후', '저녁', '밤') and h < 12 else 0
+        w = '%s-%02d %02d:%02d' % (at[5:7], int(m.group(1)), h, int(m.group(4) or 0))
+    d = []
+    pats = [r'(?:점포|상가|가게|주택|건물|공장|창고|차량|선박|어선|객실|가구)\s*(?:약\s*)?\d[\d,]*\s*(?:여\s*)?(?:곳|채|동|대|척|개|가구|실)(?:가량|여|이|가|을)?\s*(?:불에 탄|불에 타|전소|소실|부분\s?소실|파손|침수|피해)',
+            r'(?:[가-힣]{1,6}\s)?\d[\d,]*\s*(?:여\s*)?명[이가은는]?\s*(?:이|가)?\s*(?:숨졌|숨지|사망|부상|다쳤|다쳐|연기를 들이마|연기 흡입|중상|경상|구조|대피|고립)',
+            r'\d[\d,]*\s*(?:개\s*)?(?:점포|상가|동|채|척)[이가]?\s*(?:전소|소실|불에 탔|부분\s?소실)', r'인명\s*피해는?\s*(?:없|발생하지)', r'재산\s*피해[^.]{0,15}?\d[\d,]*\s*(?:만|억)\s*원']
+    for p in pats:
+        for x in re.finditer(p, txt):
+            v = re.sub(r'\s+', ' ', x.group(0)).strip()
+            v = re.sub(r'인명\s*피해는?\s*(없|발생하지)', '인명 피해 없음', v)
+            v = re.sub(r'(을|이|가)\s*(불에 탄|불에 타)$', ' 소실', v).replace('연기를 들이마', '연기 흡입').replace('다쳤', '부상').replace('다쳐', '부상').replace('숨졌', '사망').replace('숨지', '사망')
+            v = re.sub(r'명(이|가|은|는)\s', '명 ', v)
+            k = re.sub(r'\D', '', v) + v[-4:]
+            if len(v) <= 26 and k not in [re.sub(r'\D', '', o) + o[-4:] for o in d]:
+                d.append(v)
+    # 장소: 기사에 적힌 곳 그대로(예: 묵호항 어판장) · 동 이름(예: 묵호진동)
+    wh = re.search(r'(?:묵호항|동해항|묵호|북평|망상|천곡|추암|무릉|삼화|송정|발한|부곡|어달|대진|한섬|용정|지가|구미|쇄운)[가-힣]{0,3}\s?(?:[가-힣]{0,6}?(?:어판장|활어회센터|회센터|시장|상가|공장|아파트|주택|창고|교차로|해변|해수욕장|부두|역|터널|산업단지|휴게소|항))', txt)
+    dg = re.search(r'동해시\s+([가-힣]{1,4}\d?동)\b', txt)
+    return {'when': w, 'dmg': d[:4], 'where': wh.group(0).strip() if wh else '', 'dong': dg.group(1) if dg else ''}
+
+
+def inc_detail(items, limit=4):
+    """오늘의 특이사항 사건·사고: 최근 3일 사고 기사 본문에서 발생 시각·피해 현황(한 번에 limit건)."""
+    import re, datetime
+    cut = (datetime.datetime.utcnow() + datetime.timedelta(hours=9) - datetime.timedelta(days=3)).strftime('%Y-%m-%d')
+    n = 0
+    for a in items:
+        if n >= limit or 'inc' in a or (a.get('at') or '') < cut or not re.search(INC_RE, a['t']) or re.search(INC_NO, a['t']):
+            continue
+        n += 1
+        try:
+            a['inc'] = inc_parse(a['t'] + ' . ' + _body(_decode(a['url'])), a.get('at') or '')
+        except Exception:  # noqa: BLE001 — 본문을 못 받으면 제목만
+            a['inc'] = inc_parse(a['t'], a.get('at') or '')
+    return n
+
+
 def news(x):
     """진화 중 산불 관련 최신 기사(제목·언론사·시각)와 제목 속 숫자(진화율·헬기·인력·대피·영향구역)."""
     import re
