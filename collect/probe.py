@@ -856,6 +856,14 @@ def fire_probe():
 
 
 def main():
+    if os.environ.get('PROBE_ONLY') == 'inc':   # 오늘의 특이사항 사건·사고: 동해시 기사 → 본문에서 시각·장소·피해
+        sys.path.insert(0, os.path.dirname(__file__)); import fire
+        hn = fire.dh_news([])
+        n = fire.inc_detail(hn, 8)
+        print('[INC] 기사', len(hn), '상세', n)
+        for a in hn:
+            if 'inc' in a: print('[INC]', a['at'], a['t'][:50], '|', a['src'], '|', a['inc'])
+        return
     if os.environ.get('PROBE_ONLY') == 'wlaw3':
         import wfee18, base64, gzip as _gz
         C = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'codes.json'), encoding='utf-8'))
