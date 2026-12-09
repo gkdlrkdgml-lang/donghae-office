@@ -1183,6 +1183,22 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[BJ] %s 실패 %s' % (key, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'edusport':   # 평생학습 강좌·체육 프로그램 표준데이터(동해시 있는지)
+        from urllib.parse import unquote
+        key = unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+        for path in ('tn_pubr_public_lftm_lrn_lctre_api', 'tn_pubr_public_lifelong_lrn_lctre_api', 'tn_pubr_public_lfdlrn_lctre_api', 'tn_pubr_public_lifelong_lctre_api',
+                     'tn_pubr_public_sprt_fclty_prgrm_api', 'tn_pubr_public_pblsprt_fclty_prgrm_api', 'tn_pubr_public_sports_lctre_api', 'tn_pubr_public_phstrn_fclty_api'):
+            try:
+                t = http_get('https://api.data.go.kr/openapi/' + path, {'serviceKey': key, 'type': 'json', 'numOfRows': '1000', 'pageNo': '1'}, tries=1, timeout=40)
+                j = json.loads(t); body = (j.get('response') or j).get('body') or {}
+                it = (body.get('items') or {}); it = it.get('item', it) if isinstance(it, dict) else it
+                it = [it] if isinstance(it, dict) else (it or [])
+                dh = [x for x in it if '동해' in json.dumps(x, ensure_ascii=False)]
+                say('[ES] %s 전체 %s · 첫쪽 동해 %d · 항목 %s' % (path, body.get('totalCount'), len(dh), list((it or [{}])[0].keys())[:14]))
+                for x in dh[:3]: say('[ES]   %s' % json.dumps(x, ensure_ascii=False)[:300])
+            except Exception as e:  # noqa: BLE001
+                say('[ES] %s 실패 %s' % (path, str(e)[:120]))
+        return
     if os.environ.get('PROBE_ONLY') == 'kepco10':   # 한전 전력: 10·11월이 원본에 있는지, 왜 못 받는지
         import power, store, gzip, time as _t
         from common import http_get, kr_get
