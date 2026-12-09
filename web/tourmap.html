@@ -589,6 +589,13 @@ body.mode-art .hby-btn{display:inline-flex}
 #lpPeek{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--s)*-2);
   height:calc(var(--s)*34);width:auto;pointer-events:none;user-select:none;z-index:5}
 @media screen and (max-width:900px){#lpPeek{display:none}}
+
+/* 넓은 화면(시장실 PC): 왼쪽 선택 창·오른쪽 여행 플래너를 통째로 키움 — 칸·글씨·아이콘 모두 1.5배 */
+@media (min-width:1100px){
+  .panel,.side{zoom:1.5;max-height:calc((100dvh - 36px) / 1.5)}
+  .panel .chip .n{font-size:10.5px;color:#7F8C97}
+  .panel .attr{font-size:10px}
+}
 </style>
 <style id="pgsize">@page{size:A3 landscape;margin:7mm}</style>
 <style>/* ── 리플릿 보기·인쇄 ───────────────────────────── */
