@@ -417,10 +417,10 @@ def collect(state, S, C):
             ok(state, 'apt', '%s까지 · 오류 %d' % (L['apt']['months'][-1], len(L['apt']['errors'])))
         except Exception as e:  # noqa: BLE001
             fail(state, 'apt', e)
-    if os.environ.get('KEPCO_KEY') and (stale('power', 3) or len((L.get('power') or {}).get('months') or {}) < power.KEEP - 1 or '--force-power' in sys.argv):
+    if os.environ.get('KEPCO_KEY') and (L.get('power') or {}).get('down') != now().strftime('%Y-%m-%d') and (stale('power', 3) or len((L.get('power') or {}).get('months') or {}) < power.KEEP - 1 or '--force-power' in sys.argv):
         try:
             L['power'] = power.collect(C, L.get('power'))
-            ok(state, 'power', '%s 기준 · %d개월' % (L['power']['ym'], len(L['power']['months'])) + (' · 일부 실패 %d' % len(L['power']['errors']) if L['power']['errors'] else ''))
+            ok(state, 'power', ('한전 서버 막힘 · %s 기준 유지' % L['power']['ym']) if L['power'].get('down') else '%s 기준 · %d개월' % (L['power']['ym'], len(L['power']['months'])) + (' · 일부 실패 %d' % len(L['power']['errors']) if L['power']['errors'] else ''))
         except Exception as e:  # noqa: BLE001
             fail(state, 'power', e)
     PW = L.get('power') or {}

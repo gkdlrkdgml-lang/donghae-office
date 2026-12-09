@@ -96,6 +96,20 @@ def collect(C, prev=None):
     months = dict(prev.get('months') or {})
     errors = []
     cur = '%04d%02d' % (now().year, now().month)
+    # 0) 한전 서버가 막혀 있으면(503·응답 없음) 받아 둔 자료를 그대로 두고 오늘은 더 시도하지 않음
+    #    2026-11 한전 개인정보 유출 사고 뒤 한전 대외 서비스(전력데이터 개방포털 등)가 차단·점검 중
+    if months:
+        last = sorted(months)[-1]
+        try:
+            _get('powerUsage/houseAve.do', {'year': last[:4], 'month': last[4:]})
+        except Exception as e:  # noqa: BLE001
+            if any(w in str(e) for w in ('503', 'timed out', '시간', 'Temporarily')):
+                out = dict(prev)
+                out['down'] = now().strftime('%Y-%m-%d')
+                out['down_since'] = prev.get('down_since') or out['down']
+                out['errors'] = ['한전 서버 응답 없음(503) · %s 기준 유지' % prev.get('ym')]
+                log('전력: 한전 서버 막힘 → 받아 둔 %s 유지, 오늘은 다시 시도 안 함' % prev.get('ym'))
+                return out
     # 1) 가장 최근 공표된 달 찾기(보통 2달 전)
     latest = None
     for back in range(1, 7):

@@ -3642,7 +3642,9 @@ function startApp() {
     var ymL = ym ? ym.slice(0, 4) + '년 ' + (+ym.slice(4)) + '월' : '';
     var pym = ym ? (+ym.slice(0, 4) - 1) + ym.slice(4) : null, PM = MS[pym] || {};
     lifeTitle(fullName(SN) + ' 에너지·전력', '한전 전력데이터 개방포털 · ' + ymL + ' 기준(매달 자동 갱신, 보통 2달 뒤 공표)' + selHint());
-    view.style.gridTemplateRows = '44px auto minmax(0, 1fr) minmax(0, 1fr)';
+    if (PW.down) view.appendChild(el('div', { style: 'grid-column:1/-1;margin:-4px 0 2px;padding:9px 14px;border-radius:12px;background:#FFF4E5;border:1px solid #F5C07A;color:#8A4B00;font-size:15px;font-weight:700',
+      text: '⚠ 한전 대외 서비스 차단·점검 중(2026년 11월 한전 개인정보 유출 사고 뒤, 재개 일정 미정) · ' + ymL + ' 자료까지 표시 · 다시 열리면 자동으로 새 달 반영' }));
+    view.style.gridTemplateRows = PW.down ? '44px auto auto minmax(0, 1fr) minmax(0, 1fr)' : '44px auto minmax(0, 1fr) minmax(0, 1fr)';
     var regs = Object.keys(CM).filter(function (k) { return k !== '강원'; });
     function gwAvg(f) { var t = 0, n = 0; regs.forEach(function (k) { var v = f(CM[k]); if (v != null) { t += v; n++; } }); return n ? t / n : null; }
     function hs(r, k) { return r && r.house ? r.house[k] : null; }
@@ -3665,7 +3667,7 @@ function startApp() {
     var sw = el('div', { class: 'chips', style: 'flex-wrap:nowrap;gap:6px;margin-bottom:6px' }, MET.map(function (m) {
       return el('button', { type: 'button', class: 'chip', style: 'cursor:pointer;border:0;font-weight:800' + (m[0] === pwMet ? ';background:#1B3A6B;color:#fff' : ''), text: m[1], onclick: function () { pwMet = m[0]; render(); } }); }));
     var p1 = panel((I0 ? I0.name : '') + ' · 강원 18개 시·군', (I0 ? I0.basis + ' · ' + I0.unit : '') + ' · 누르면 그 지역', [sw, I ? rankList(I, regPick, regSel) : el('div', { class: 'empty', text: '자료 없음' })]);
-    p1.style.gridRow = '3 / span 2';
+    p1.style.gridRow = PW.down ? '4 / span 2' : '3 / span 2';
     // 계약종별 구성
     var KC = [['주택용', '#1F6FD1'], ['일반용', '#0F8A8A'], ['산업용', '#6A4FC8'], ['교육용', '#E0A100'], ['농사용', '#3AA655'], ['가로등', '#C0602B'], ['심야', '#8FB2E0']];
     var parts = KC.filter(function (k) { return R.by && R.by[k[0]] && R.by[k[0]].kwh; }).map(function (k) { return [k[0], R.by[k[0]].kwh, k[1]]; });
