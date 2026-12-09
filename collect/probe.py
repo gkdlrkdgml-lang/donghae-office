@@ -1217,6 +1217,14 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
         return
+    if os.environ.get('PROBE_ONLY') == 'incnow':   # 화면 자료의 사건·사고 후보 기사(최근 3일)
+        import store, gzip, re as _re
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        say('[IN] 생성 %s' % D.get('generated_at'))
+        for a in ((D.get('life') or {}).get('dhnews') or []):
+            if (a.get('at') or '') >= '2026-12-08' and _re.search(r'화재|불|사고|부상|숨|실종', a.get('t', '')):
+                say('[IN] %s | %s | %s | %s' % (a.get('at'), a.get('t')[:60], a.get('src'), a.get('inc')))
+        return
     if os.environ.get('PROBE_ONLY') == 'mdata':   # 화면 자료에 들어간 월별 자료의 연월·상태
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
