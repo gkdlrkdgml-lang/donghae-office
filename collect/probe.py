@@ -1183,6 +1183,16 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[BJ] %s 실패 %s' % (key, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'bjdata':   # 화면 자료에 들어간 복지로 연월
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        B = (D.get('life') or {}).get('bokjiro') or {}
+        say('[BJD] at=%s ym=%s prev=%s regions=%d' % (B.get('at'), B.get('ym'), B.get('prev_ym'), len(B.get('regions') or {})))
+        say('[BJD] status %s' % ((D.get('status') or {}).get('bokjiro')))
+        for k in ('soc_rcp', 'soc_dis', 'soc_fac'):
+            v = (D.get('indicators') or {}).get(k) or {}
+            say('[BJD] %s %s' % (k, str(v.get('basis') or v.get('src') or v)[:150]))
+        return
     if os.environ.get('PROBE_ONLY') == 'wfee':
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
