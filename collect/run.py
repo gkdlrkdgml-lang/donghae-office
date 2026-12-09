@@ -959,7 +959,7 @@ def main():
         fail(state, 'fire', e)
     try:   # AI 데이터센터 기사 누적(발표일 이후, 지운 적 없는 기사는 그대로 둠) — 1시간에 한 번
         import fire
-        if ((state['status'].get('dcnews') or {}).get('ok') and (state.get('life') or {}).get('dcnews')
+        if ('--news-now' not in sys.argv and (state['status'].get('dcnews') or {}).get('ok') and (state.get('life') or {}).get('dcnews')
                 and (state.get('dcnews_at') or '') > (now() - __import__('datetime').timedelta(hours=1)).strftime('%Y-%m-%d %H:%M')):
             raise StopIteration
         state['dcnews_at'] = now().strftime('%Y-%m-%d %H:%M')
