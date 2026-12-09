@@ -1189,7 +1189,8 @@ def main():
         for path in ('tn_pubr_public_lftm_lrn_lctre_api', 'tn_pubr_public_lifelong_lrn_lctre_api', 'tn_pubr_public_lfdlrn_lctre_api', 'tn_pubr_public_lifelong_lctre_api',
                      'tn_pubr_public_sprt_fclty_prgrm_api', 'tn_pubr_public_pblsprt_fclty_prgrm_api', 'tn_pubr_public_sports_lctre_api', 'tn_pubr_public_phstrn_fclty_api'):
             try:
-                t = http_get('https://api.data.go.kr/openapi/' + path, {'serviceKey': key, 'type': 'json', 'numOfRows': '1000', 'pageNo': '1'}, tries=1, timeout=40)
+                import common as _cm
+                t = _cm.http_get('https://api.data.go.kr/openapi/' + path, {'serviceKey': key, 'type': 'json', 'numOfRows': '1000', 'pageNo': '1'}, tries=1, timeout=40)
                 j = json.loads(t); body = (j.get('response') or j).get('body') or {}
                 it = (body.get('items') or {}); it = it.get('item', it) if isinstance(it, dict) else it
                 it = [it] if isinstance(it, dict) else (it or [])
