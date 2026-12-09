@@ -1183,6 +1183,23 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[BJ] %s 실패 %s' % (key, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'kepco10':   # 한전 전력: 10·11월이 원본에 있는지, 왜 못 받는지
+        import power, store, gzip, time as _t
+        from common import http_get, kr_get
+        key = os.environ.get('KEPCO_KEY', '').strip(); say('[KP] key len %d' % len(key))
+        for ym in ('202609', '202610', '202611'):
+            q = {'year': ym[:4], 'month': ym[4:], 'apiKey': key, 'returnType': 'json', 'metroCd': power.METRO}
+            for how, fn in (('직접', lambda: http_get(power.BASE + 'powerUsage/contractType.do', q, tries=1, timeout=40)), ('국내중계', lambda: kr_get(power.BASE + 'powerUsage/contractType.do', q, timeout=60))):
+                t0 = _t.time()
+                try:
+                    t = fn(); j = json.loads(t); rows = j.get('data') or []
+                    say('[KP] %s %s %.0f초 행 %d 시군 %d | %s' % (ym, how, _t.time() - t0, len(rows), len(set(r.get('city') for r in rows)), str({k: v for k, v in j.items() if k != 'data'})[:150]))
+                except Exception as e:  # noqa: BLE001
+                    say('[KP] %s %s %.0f초 실패 %s' % (ym, how, _t.time() - t0, str(e).replace(key, '***')[:200]))
+                _t.sleep(2)
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
+        return
     if os.environ.get('PROBE_ONLY') == 'mdata':   # 화면 자료에 들어간 월별 자료의 연월·상태
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
