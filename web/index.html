@@ -662,7 +662,10 @@ function startApp() {
       var top = function (o) { return Object.keys(o).sort(function (x, y) { return o[y] - o[x]; })[0] || ''; };
       g.where = top(pc); g.dong = top(dc);   // 기사에 적힌 장소(예: 묵호항 어판장)·동
       g.name = (g.where || g.dong || g.pl.replace('동해시', '동해')) + ' ' + g.ty;
+      // 발생 날짜(본문)가 보고 기간 밖이면 뺌 — 지난 사고의 후속 기사로 다시 잡히지 않게
+      g.out = wk ? !inR((g.first || '').slice(0, 4) + wk.slice(0, 2) + wk.slice(3, 5)) : false;
     });
+    INC = INC.filter(function (g) { return !g.out; });
     INC.sort(function (x, y) { return x.first < y.first ? 1 : -1; });
     var hot = lsNow.length || (R.today && act.length) || (lsPer.length && !lsOff) || fPer.length || INC.length;
     cardsRow([
