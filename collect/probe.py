@@ -1217,6 +1217,26 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
         return
+    if os.environ.get('PROBE_ONLY') == 'dlweb2':   # 관광데이터랩: 지역 화면 스크립트의 자료 주소·인자, 동해 화면의 기준 달
+        import re as _re, common as _cm
+        B = 'https://datalab.visitkorea.or.kr'
+        for js in ('/js/portal/loc/local.js', '/js/portal/loc/local_chart.js'):
+            try:
+                t = _cm.http_get(B + js, {}, tries=1, timeout=40)
+                say('[D2] %s %d자' % (js, len(t)))
+                for m in _re.finditer(r'url\s*:\s*["\']([^"\']+)["\'][^}]{0,300}', t):
+                    say('[D2]   ' + _re.sub(r'\s+', ' ', m.group(0))[:260])
+            except Exception as e:  # noqa: BLE001
+                say('[D2] %s 실패 %s' % (js, str(e)[:120]))
+        for u, q in (('/datalab/portal/loc/getAreaDataForm.do', {'areaCode': '51', 'signguCode': '51170'}), ('/datalab/portal/loc/getAreaDataForm.do', {})):
+            try:
+                t = _cm.http_get(B + u, q, tries=1, timeout=40)
+                say('[D2] %s %s %d자' % (u, q, len(t)))
+                for x in sorted(set(_re.findall(r'(?:20\d\d)[.\-/년]\s?\d{1,2}(?:[.\-/월]\s?\d{1,2}일?)?', t)))[-12:]: say('[D2]   날짜 %s' % x)
+                for x in sorted(set(_re.findall(r'name=["\']([A-Za-z_]+)["\'][^>]*value=["\']([^"\']{0,30})', t)))[:30]: say('[D2]   입력 %s=%s' % x)
+            except Exception as e:  # noqa: BLE001
+                say('[D2] %s 실패 %s' % (u, str(e)[:120]))
+        return
     if os.environ.get('PROBE_ONLY') == 'dlweb':   # 관광데이터랩 웹사이트: 접속·내부 자료 주소 찾기
         import re as _re, common as _cm
         for u in ('https://datalab.visitkorea.or.kr/datalab/portal/main/getMainForm.do', 'https://datalab.visitkorea.or.kr/datalab/portal/loc/getAreaDataForm.do', 'https://datalab.visitkorea.or.kr/'):
