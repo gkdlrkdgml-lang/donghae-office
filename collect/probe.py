@@ -1217,6 +1217,18 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
         return
+    if os.environ.get('PROBE_ONLY') == 'dlweb4':   # 관광데이터랩: 기준 기간을 주는 호출 찾아 실제로 불러 보기
+        import re as _re, common as _cm
+        B = 'https://datalab.visitkorea.or.kr'
+        t = _cm.http_get(B + '/datalab/portal/loc/getAreaDataForm.do', {}, tries=1, timeout=40)
+        j = _cm.http_get(B + '/js/portal/loc/local.js', {}, tries=1, timeout=40)
+        allq = sorted(set(_re.findall(r"qid['\"]?\s*[:=]\s*['\"]([A-Za-z0-9_]+)", t + j)))
+        say('[D4] qid %d개: %s' % (len(allq), ' '.join(allq)[:900]))
+        for m in _re.finditer(r'.{0,400}itemEndDteVal.{0,100}', t + j, _re.S):
+            say('[D4] ctx ' + _re.sub(r'\s+', ' ', m.group(0))[:600]); break
+        for m in _re.finditer(r'getTempleteData\.do.{0,500}', t, _re.S):
+            say('[D4] call ' + _re.sub(r'\s+', ' ', m.group(0))[:500])
+        return
     if os.environ.get('PROBE_ONLY') == 'dlweb3':   # 관광데이터랩: 화면의 최신 기준 달·qid
         import re as _re, common as _cm
         B = 'https://datalab.visitkorea.or.kr'
