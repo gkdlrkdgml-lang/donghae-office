@@ -1217,6 +1217,15 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
         return
+    if os.environ.get('PROBE_ONLY') == 'vlast':   # 관광데이터랩: 화면 자료 마지막 날 vs 원천(11월 말·12월 초)
+        import store, gzip, life as _lf
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        L = D.get('life') or {}
+        say('[VL] 화면 visit_last=%s 월=%s status=%s' % (L.get('visit_last'), sorted((L.get('visit_months') or {}).keys())[-2:], (D.get('status') or {}).get('visitors')))
+        for d in ('20261031', '20261115', '20261130', '20261201', '20261205'):
+            try: say('[VL] 원천 %s 행 %d' % (d, len(_lf._visit_rows(d, d))))
+            except Exception as e: say('[VL] 원천 %s 실패 %s' % (d, str(e)[:120]))  # noqa: E701
+        return
     if os.environ.get('PROBE_ONLY') == 'incnow':   # 화면 자료의 사건·사고 후보 기사(최근 3일)
         import store, gzip, re as _re
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
