@@ -1217,6 +1217,18 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
         return
+    if os.environ.get('PROBE_ONLY') == 'dlweb':   # 관광데이터랩 웹사이트: 접속·내부 자료 주소 찾기
+        import re as _re, common as _cm
+        for u in ('https://datalab.visitkorea.or.kr/datalab/portal/main/getMainForm.do', 'https://datalab.visitkorea.or.kr/datalab/portal/loc/getAreaDataForm.do', 'https://datalab.visitkorea.or.kr/'):
+            try:
+                t = _cm.http_get(u, {}, tries=1, timeout=40)
+                say('[DW] %s %d자 title=%s' % (u, len(t), (_re.findall(r'<title>([^<]*)', t) or [''])[0][:60]))
+                for x in sorted(set(_re.findall(r'["\'](/datalab/[^"\'?#]{4,120}\.do)', t)))[:60]: say('[DW]   %s' % x)
+                for x in sorted(set(_re.findall(r'src=["\']([^"\']+\.js)', t)))[:30]: say('[DW]   js %s' % x)
+                for x in sorted(set(_re.findall(r'(20\d\d[.\-년 ]+\d{1,2}[.\-월 ]+\d{0,2}[일]?\s*(?:기준|업데이트|갱신))', t)))[:10]: say('[DW]   기준 %s' % x)
+            except Exception as e:  # noqa: BLE001
+                say('[DW] %s 실패 %s' % (u, str(e)[:150]))
+        return
     if os.environ.get('PROBE_ONLY') == 'vlast':   # 관광데이터랩: 화면 자료 마지막 날 vs 원천(11월 말·12월 초)
         import store, gzip, life as _lf
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
