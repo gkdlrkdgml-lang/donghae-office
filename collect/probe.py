@@ -1217,6 +1217,8 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
         return
+    if os.environ.get('PROBE_ONLY') == 'dl7':
+        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run7(say); return
     if os.environ.get('PROBE_ONLY') == 'dl6':
         sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run6(say); return
     if os.environ.get('PROBE_ONLY') == 'dl5':

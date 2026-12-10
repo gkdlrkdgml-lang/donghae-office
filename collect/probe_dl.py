@@ -44,3 +44,9 @@ def run6(say):
             say('[D6] %s → %s' % (u, r[:1500]))
         except Exception as e:  # noqa: BLE001
             say('[D6] %s 실패 %s' % (u, str(e)[:150]))
+
+
+def run7(say):
+    r = json.loads(post('/portal/getSrchDteDivInitVal.do', {'menuGrpCd': '1', 'menuCd': '10102030000002020091512'}))
+    for x in r.get('list') or []:
+        say('[D7] tab=%s 주기=%s 기간 %s~%s 기본 %s~%s' % (x.get('tabDiv'), x.get('cyclDiv'), x.get('bgngDteVal'), x.get('endDteVal'), x.get('bgngStngVal'), x.get('endStngVal')))
