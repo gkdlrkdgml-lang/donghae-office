@@ -1,0 +1,37 @@
+"""관광데이터랩 웹사이트 점검(probe only=dl5): 화면이 쓰는 자료 기간·방문자 호출을 찾아 실제로 불러 봄."""
+import re
+import json
+import urllib.request
+import urllib.parse
+import ssl
+
+B = 'https://datalab.visitkorea.or.kr'
+UA = {'User-Agent': 'Mozilla/5.0', 'X-Requested-With': 'XMLHttpRequest', 'Referer': B + '/datalab/portal/loc/getAreaDataForm.do'}
+
+
+def get(u):
+    req = urllib.request.Request(B + u, headers=UA)
+    return urllib.request.urlopen(req, timeout=40, context=ssl.create_default_context()).read().decode('utf-8', 'replace')
+
+
+def post(u, data):
+    req = urllib.request.Request(B + u, data=urllib.parse.urlencode(data).encode(), headers=dict(UA, **{'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'}))
+    return urllib.request.urlopen(req, timeout=40, context=ssl.create_default_context()).read().decode('utf-8', 'replace')
+
+
+def run(say):
+    t = get('/datalab/portal/loc/getAreaDataForm.do') + get('/js/portal/loc/local.js')
+    k = t.find('var dayEnd = data.list[0].endDteVal')
+    seg = t[max(0, k - 2500):k]
+    say('[D5] before ' + re.sub(r'\s+', ' ', seg)[-1500:])
+    # 그 앞의 qid·url
+    qs = re.findall(r"qid['\"]?\s*:\s*['\"]([A-Za-z0-9_]+)", seg)
+    us = re.findall(r"url\s*:\s*['\"]([^'\"]+)", seg)
+    say('[D5] qid %s url %s' % (qs[-3:], us[-3:]))
+    for q in qs[-2:]:
+        for u in (us[-1:] or ['/visualize/getTempleteData.do']):
+            try:
+                r = post(u, {'qid': q})
+                say('[D5] %s %s → %s' % (u, q, r[:700]))
+            except Exception as e:  # noqa: BLE001
+                say('[D5] %s %s 실패 %s' % (u, q, str(e)[:150]))
