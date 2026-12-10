@@ -1217,6 +1217,16 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
         return
+    if os.environ.get('PROBE_ONLY') == 'dlweb3':   # 관광데이터랩: 화면의 최신 기준 달·qid
+        import re as _re, common as _cm
+        B = 'https://datalab.visitkorea.or.kr'
+        t = _cm.http_get(B + '/datalab/portal/loc/getAreaDataForm.do', {}, tries=1, timeout=40)
+        for m in _re.finditer(r'.{0,80}(?:BaseYm|baseYm|BASE_YM|maxYm|lastYm|기준월|기준일).{0,80}', t):
+            say('[D3] ' + _re.sub(r'\s+', ' ', m.group(0))[:200])
+        for q in sorted(set(_re.findall(r"qid['\"]?\s*:\s*['\"]([A-Za-z0-9_]+)", t)))[:60]: say('[D3] qid %s' % q)
+        j = _cm.http_get(B + '/js/portal/loc/local.js', {}, tries=1, timeout=40)
+        for q in sorted(set(_re.findall(r"qid['\"]?\s*:\s*['\"]([A-Za-z0-9_]+)", j)))[:60]: say('[D3] js qid %s' % q)
+        return
     if os.environ.get('PROBE_ONLY') == 'dlweb2':   # 관광데이터랩: 지역 화면 스크립트의 자료 주소·인자, 동해 화면의 기준 달
         import re as _re, common as _cm
         B = 'https://datalab.visitkorea.or.kr'
