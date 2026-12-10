@@ -35,3 +35,12 @@ def run(say):
                 say('[D5] %s %s → %s' % (u, q, r[:700]))
             except Exception as e:  # noqa: BLE001
                 say('[D5] %s %s 실패 %s' % (u, q, str(e)[:150]))
+
+
+def run6(say):
+    for u in ('/portal/getSrchDteDivInitVal.do', '/datalab/portal/getSrchDteDivInitVal.do'):
+        try:
+            r = post(u, {'menuGrpCd': '1', 'menuCd': '10102030000002020091512'})
+            say('[D6] %s → %s' % (u, r[:1500]))
+        except Exception as e:  # noqa: BLE001
+            say('[D6] %s 실패 %s' % (u, str(e)[:150]))
