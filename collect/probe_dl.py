@@ -50,3 +50,18 @@ def run7(say):
     r = json.loads(post('/portal/getSrchDteDivInitVal.do', {'menuGrpCd': '1', 'menuCd': '10102030000002020091512'}))
     for x in r.get('list') or []:
         say('[D7] tab=%s 주기=%s 기간 %s~%s 기본 %s~%s' % (x.get('tabDiv'), x.get('cyclDiv'), x.get('bgngDteVal'), x.get('endDteVal'), x.get('bgngStngVal'), x.get('endStngVal')))
+
+
+def run8(say):
+    """일별 더한 누계 시험: 11/1~11/10 시·군별 합(외지인·외국인) + 전년 같은 기간"""
+    import life
+    for a, b in (('20261101', '20261110'), ('20251101', '20251110')):
+        rows = life._visit_rows(a, b)
+        agg = {}
+        for r in rows:
+            n = str(r.get('signguNm'))
+            if '강릉' in n or '동해' in n:
+                d = str(r.get('touDivCd') or r.get('touDivNm'))
+                agg.setdefault(n, {}).setdefault(d, 0)
+                agg[n][d] += float(r.get('touNum') or 0)
+        say('[D8] %s~%s %s' % (a, b, {k: {d: round(v) for d, v in x.items()} for k, x in agg.items()}))
