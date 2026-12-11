@@ -103,11 +103,11 @@ def collect(C, prev=None):
         try:
             _get('powerUsage/houseAve.do', {'year': last[:4], 'month': last[4:]})
         except Exception as e:  # noqa: BLE001
-            if any(w in str(e) for w in ('503', 'timed out', '시간', 'Temporarily')):
+            if any(w in str(e) for w in ('503', '502', 'Bad Gateway', 'aborted', 'timed out', '시간', 'Temporarily')):
                 out = dict(prev)
                 out['down'] = now().strftime('%Y-%m-%d')
                 out['down_since'] = prev.get('down_since') or out['down']
-                out['errors'] = ['한전 서버 응답 없음(503) · %s 기준 유지' % prev.get('ym')]
+                out['errors'] = ['한전 서버 응답 없음(해외·국내 중계 모두) · %s 기준 유지' % prev.get('ym')]
                 log('전력: 한전 서버 막힘 → 받아 둔 %s 유지, 오늘은 다시 시도 안 함' % prev.get('ym'))
                 return out
     # 1) 가장 최근 공표된 달 찾기(보통 2달 전)
