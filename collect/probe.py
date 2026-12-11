@@ -1217,6 +1217,14 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
         return
+    if os.environ.get('PROBE_ONLY') == 'stat':   # 수집 상태: 실패·오래된 것
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        say('[ST] 생성 %s' % D.get('generated_at'))
+        for k, v in sorted((D.get('status') or {}).items(), key=lambda x: x[1].get('at') or ''):
+            if not v.get('ok') or (v.get('at') or '') < '2026-12-10' or '실패' in str(v.get('msg')) or '막힘' in str(v.get('msg')):
+                say('[ST] %s ok=%s at=%s last_ok=%s | %s' % (k, v.get('ok'), v.get('at'), v.get('last_ok'), str(v.get('msg'))[:200]))
+        return
     if os.environ.get('PROBE_ONLY') == 'dl8':
         sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run8(say); return
     if os.environ.get('PROBE_ONLY') == 'dl7':
