@@ -642,9 +642,13 @@ function startApp() {
     var INC_T = [['화재', /화재|불이 ?나|불나|불…|불길|폭발|서 불(\s|$|,|\.)/], ['교통사고', /교통사고|추돌|충돌|전복|전도|뺑소니/], ['안전사고', /추락|붕괴|끼임|감전|질식|매몰/],
       ['실종·구조', /실종|표류|조난|구조돼|구조됐|구조…/], ['인명피해', /숨져|숨진|사망|중상|다쳐|부상/], ['침수·정전', /침수|정전|누출|단수/]];
     var INC_P = ['동해항', '묵호', '북평', '망상', '천곡', '추암', '무릉', '삼화', '송정', '발한', '부곡', '어달', '대진', '한섬', '동해휴게소'];
-    var INC = [], incK = {};
+    var INC = [], incK = {}, INC_NO = /훈련|예방|캠페인|대책|점검|교육|체험|홍보|지원|보상|복구|성금|기탁|철거|정상화|예비비|생업|회복|후속|감식|원인|조사|수사/;
+    var incKey = function (t) { var ty = INC_T.filter(function (x) { return x[1].test(t); })[0]; return ty ? ty[0] + '|' + (INC_P.filter(function (p) { return t.indexOf(p) >= 0; })[0] || '동해시') : ''; };
+    // 같은 사건(종류+장소)의 발생 시각: 보고 기간 밖 기사까지 모두 봄 — 지난 사고의 후속 기사(시각 없는 기사)가 오늘 사고로 잡히지 않게
+    var incWhen = {};
+    [].concat(L.dhnews || [], (D.dc || {}).news || []).forEach(function (a) { var k = a && a.t && a.inc && a.inc.when ? incKey(a.t) : ''; if (k && (!incWhen[k] || a.inc.when < incWhen[k])) incWhen[k] = a.inc.when; });
     [].concat(L.dhnews || [], (D.dc || {}).news || []).forEach(function (a) {
-      if (!a || !a.t || !inR((a.at || '').replace(/-/g, '').slice(0, 8)) || /훈련|예방|캠페인|대책|점검|교육|체험|홍보|지원|보상|복구|성금|기탁/.test(a.t) || !/동해/.test(a.t)) return;
+      if (!a || !a.t || !inR((a.at || '').replace(/-/g, '').slice(0, 8)) || INC_NO.test(a.t) || !/동해/.test(a.t)) return;
       var ty = INC_T.filter(function (t) { return t[1].test(a.t); })[0]; if (!ty) return;
       var pl = INC_P.filter(function (p) { return a.t.indexOf(p) >= 0; })[0] || '동해시', k = ty[0] + '|' + pl;
       if (!incK[k]) { incK[k] = { ty: ty[0], pl: pl, a: a, n: 0, first: a.at || '', arts: [] }; INC.push(incK[k]); }
@@ -657,7 +661,7 @@ function startApp() {
         var c = a.inc || {}; if (c.when) wc[c.when] = (wc[c.when] || 0) + 1; if (c.where) pc[c.where] = (pc[c.where] || 0) + 1; if (c.dong) dc[c.dong] = (dc[c.dong] || 0) + 1;
         (c.dmg || []).forEach(function (v) { var key = v.replace(/\D/g, '') + v.slice(-4); if (!dk[key] && dm.length < 4) { dk[key] = 1; dm.push(v); } });
       });
-      var wk = Object.keys(wc).sort(function (x, y) { return wc[y] - wc[x]; })[0];
+      var wk = Object.keys(wc).sort(function (x, y) { return wc[y] - wc[x]; })[0] || incWhen[g.ty + '|' + g.pl];
       g.when = wk ? (+wk.slice(0, 2)) + '/' + (+wk.slice(3, 5)) + ' ' + wk.slice(6) : ''; g.dmg = dm;
       var top = function (o) { return Object.keys(o).sort(function (x, y) { return o[y] - o[x]; })[0] || ''; };
       g.where = top(pc); g.dong = top(dc);   // 기사에 적힌 장소(예: 묵호항 어판장)·동
