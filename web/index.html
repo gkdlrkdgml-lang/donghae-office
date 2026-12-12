@@ -1826,7 +1826,7 @@ function startApp() {
         + '.fp .tb th,.fp .tb td{border:1px solid #B9C3BC;padding:3px 6px}.fp .tb th{background:#245433;color:#fff;font-weight:700;text-align:center}'
         + '.fp .g{background:#C9E2A3}.fp .y{background:#FFF7B0}.fp .ly td{background:#FFFBD6}.fp th.w{background:#fff!important;color:#1F2A33!important}'
         + '.fp th.bl{background:#1E4FA3}.fp th.ye{background:#F2E600;color:#222}.fp th.or{background:#E07A3C}.fp th.rd{background:#D3302A}'
-        + '.fp .bx,.fp .map{position:relative}.fp .zm{position:absolute;top:6px;right:8px;z-index:2;border:1px solid #B9C3BC;background:rgba(255,255,255,.92);color:#245433;border-radius:999px;padding:1px 10px;font:inherit;font-size:12px;font-weight:700;cursor:zoom-in}.fp .zm:hover{background:#245433;color:#fff}'
+        + '.fp .bx,.fp .map{position:relative}.fp .zm{position:absolute;top:6px;right:8px;z-index:2;border:0;background:#1F6FD1;color:#fff;border-radius:999px;padding:4px 14px;font:inherit;font-size:clamp(13px,.9vw,16px);font-weight:800;cursor:zoom-in;box-shadow:0 2px 6px rgba(0,0,0,.25)}.fp .zm:hover{background:#0F4FA8}'
         + '.fpz{position:fixed;inset:0;z-index:9999;background:rgba(15,25,20,.82);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.fpz .in{background:#fff;border-radius:14px;padding:14px 18px;transform-origin:center;word-break:keep-all;flex:none}.fpz .in .zm,.fpz .in .fpEd{display:none}.fpz .x{position:fixed;top:14px;right:18px;background:#fff;border:0;border-radius:999px;padding:6px 16px;font-size:16px;font-weight:800;cursor:pointer}.fpz img{display:block;max-width:96vw;max-height:92vh;border-radius:10px}'
         + '.fp .tb td.l{text-align:left}.fp .note{font-size:.9em;color:#444}';
       document.head.appendChild(st);
@@ -1840,7 +1840,7 @@ function startApp() {
       + '<div class="bx cd" style="grid-column:2;grid-row:1"><div class="sec"><h3>산불방지대책본부 운영</h3><div>' + F + '운영기간 : 산불조심기간 내</div><div>' + F + '상황근무조 편성 : 녹지과 <b>4개조 16명</b></div></div>'
       + '<div class="sec" id="fpStaff"></div></div>'
       // 3열(위·가운데): 감시장비·진화 인력·장비
-      + '<div class="bx cd" style="grid-column:3;grid-row:1/3"><div class="sec"><h3>산불감시 장비 운용</h3><div>' + F + '무인감시카메라 : <b>7대</b></div><div class="s" style="padding-left:1.4em;font-size:.78em;letter-spacing:-.02em">(초록봉, 오학산, 옥녀봉, 대구동, 백복령, 용정동, 심곡동)</div><div>' + F + '감시시설 : <b>65개소</b>(감시탑5, 감시초소60)</div></div>'
+      + '<div class="bx cd" style="grid-column:3;grid-row:1/3;padding-top:38px"><div class="sec"><h3>산불감시 장비 운용</h3><div>' + F + '무인감시카메라 : <b>7대</b></div><div class="s" style="padding-left:1.4em;font-size:.78em;letter-spacing:-.02em">(초록봉, 오학산, 옥녀봉, 대구동, 백복령, 용정동, 심곡동)</div><div>' + F + '감시시설 : <b>65개소</b>(감시탑5, 감시초소60)</div></div>'
       + '<div class="sec"><h3>산불진화 인력 및 장비 운용</h3><table>'
       + '<tr><td colspan="2"><b>' + F + '진화대조직</b></td></tr><tr><td class="ind">– 녹지과</td><td class="n">14명</td></tr><tr><td class="ind">– 공무원 진화대</td><td class="n">88명</td></tr><tr><td class="ind">– 산림재난대응단</td><td class="n">33명</td></tr><tr><td class="ind">– 의소대, 군부대 등</td><td class="n">1,000명</td></tr>'
       + '<tr><td colspan="2"><b>' + F + '진화헬기</b></td></tr><tr><td class="ind">– 임차헬기(23경비여단 대기)</td><td class="n">1대</td></tr><tr><td class="ind">– 산림청헬기(강릉산항)</td><td class="n">3대</td></tr>'
@@ -1879,7 +1879,7 @@ function startApp() {
     ov.onclick = close; x.onclick = close; document.addEventListener('keydown', esc);
     if (b.classList.contains('map')) { ov.appendChild(el('img', { src: 'img/fire_plan.jpg'.replace('plan', 'map'), alt: '동해시 행정지도' })); ov.appendChild(x); document.body.appendChild(ov); return; }
     var w = b.getBoundingClientRect(), inn = el('div', { class: 'in ' + b.className.replace('bx', '') });
-    inn.style.width = w.width + 'px'; inn.innerHTML = b.innerHTML;
+    inn.style.width = 'max-content'; inn.style.minWidth = w.width + 'px'; inn.innerHTML = b.innerHTML;
     ov.appendChild(inn); ov.appendChild(x); document.body.appendChild(ov);
     var r = inn.getBoundingClientRect(), k = Math.min(window.innerWidth * 0.94 / r.width, window.innerHeight * 0.88 / r.height, 3);
     inn.style.transform = 'scale(' + k + ')';
