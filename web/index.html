@@ -1797,10 +1797,9 @@ function startApp() {
   // ---------- 재난 및 산불 › 산사태(산림청 산사태정보시스템: 예보 발령·예측정보·위기경보, 강원 18개 시·군) ----------
   var fireTab = 'fire';
   function screenFireTabs() {
-    var LS = (D.life || {}).landslide, tabs = [['fire', '산불']];
+    var LS = (D.life || {}).landslide, tabs = [['fire', '산불'], ['plan', '산불방지대책']];
     if (LS) tabs.push(['ls', '산사태']);
     if ((D.map || {}).its) tabs.push(['road', '도로 돌발·통제']);
-    tabs.push(['plan', '산불방지대책']);
     if (!tabs.some(function (t) { return t[0] === fireTab; })) fireTab = 'fire';
     if (fireTab === 'ls') screenLandslide(); else if (fireTab === 'road') screenRoad(); else if (fireTab === 'plan') screenFirePlan(); else screenFire();
     var title = view.querySelector('.title');
@@ -1812,8 +1811,8 @@ function startApp() {
     view.style.gridTemplateRows = '44px minmax(0, 1fr)';
     view.appendChild(el('div', { class: 'title' }, [el('h1', { text: '동해시 산불방지대책' }), el('span', { class: 'basis', text: '행정지도·감시시설 · 산림현황 · 조심기간 · 진화 인력·장비 · 통합지휘권자 · 위기경보 조치 기준 · 지도 누르면 원본 그림' })]));
     // 왼쪽: 행정지도(원본 그림) · 오른쪽: 원본 내용을 글자로 다시 짬(값·문구 원본 그대로, 줄바꿈도 원본 위치)
-    if (!document.getElementById('fpcss2')) {
-      var st = document.createElement('style'); st.id = 'fpcss2';
+    if (!document.getElementById('fpcss3')) {
+      var st = document.createElement('style'); st.id = 'fpcss3';
       st.textContent = '.fp{grid-row:2;min-height:0;word-break:keep-all;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;overflow:hidden}'
         + '.fp .map{height:100%;min-height:0;display:flex}.fp .map img{height:100%;width:auto;max-width:40vw;object-fit:contain;border-radius:10px;cursor:zoom-in;background:#fff}'
         + '.fp .rt{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}'
@@ -1827,6 +1826,8 @@ function startApp() {
         + '.fp .tb th,.fp .tb td{border:1px solid #B9C3BC;padding:3px 6px}.fp .tb th{background:#245433;color:#fff;font-weight:700;text-align:center}'
         + '.fp .g{background:#C9E2A3}.fp .y{background:#FFF7B0}.fp .ly td{background:#FFFBD6}.fp th.w{background:#fff!important;color:#1F2A33!important}'
         + '.fp th.bl{background:#1E4FA3}.fp th.ye{background:#F2E600;color:#222}.fp th.or{background:#E07A3C}.fp th.rd{background:#D3302A}'
+        + '.fp .bx,.fp .map{position:relative}.fp .zm{position:absolute;top:6px;right:8px;z-index:2;border:1px solid #B9C3BC;background:rgba(255,255,255,.92);color:#245433;border-radius:999px;padding:1px 10px;font:inherit;font-size:12px;font-weight:700;cursor:zoom-in}.fp .zm:hover{background:#245433;color:#fff}'
+        + '.fpz{position:fixed;inset:0;z-index:9999;background:rgba(15,25,20,.82);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.fpz .in{background:#fff;border-radius:14px;padding:14px 18px;transform-origin:center;word-break:keep-all;flex:none}.fpz .in .zm,.fpz .in .fpEd{display:none}.fpz .x{position:fixed;top:14px;right:18px;background:#fff;border:0;border-radius:999px;padding:6px 16px;font-size:16px;font-weight:800;cursor:pointer}.fpz img{display:block;max-width:96vw;max-height:92vh;border-radius:10px}'
         + '.fp .tb td.l{text-align:left}.fp .note{font-size:.9em;color:#444}';
       document.head.appendChild(st);
     }
@@ -1864,6 +1865,24 @@ function startApp() {
     img.onclick = function () { window.open('img/fire_plan.jpg', '_blank', 'noopener'); };
     view.appendChild(box);
     fpStaffDraw(rt.querySelector('#fpStaff'), D.fire_staff);
+    // 행정지도·칸마다 「⤢ 크게 보기」 → 화면 가득 확대(누르거나 Esc로 닫기)
+    [box.querySelector('.map')].concat([].slice.call(rt.querySelectorAll('.bx'))).forEach(function (b) {
+      var z = el('button', { type: 'button', class: 'zm', text: '⤢ 크게 보기' });
+      z.onclick = function (ev) { ev.stopPropagation(); fpZoom(b); };
+      b.appendChild(z);
+    });
+  }
+  function fpZoom(b) {
+    var ov = el('div', { class: 'fpz fp' }), x = el('button', { type: 'button', class: 'x', text: '✕ 닫기' });
+    function close() { ov.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    ov.onclick = close; x.onclick = close; document.addEventListener('keydown', esc);
+    if (b.classList.contains('map')) { ov.appendChild(el('img', { src: 'img/fire_plan.jpg'.replace('plan', 'map'), alt: '동해시 행정지도' })); ov.appendChild(x); document.body.appendChild(ov); return; }
+    var w = b.getBoundingClientRect(), inn = el('div', { class: 'in ' + b.className.replace('bx', '') });
+    inn.style.width = w.width + 'px'; inn.innerHTML = b.innerHTML;
+    ov.appendChild(inn); ov.appendChild(x); document.body.appendChild(ov);
+    var r = inn.getBoundingClientRect(), k = Math.min(window.innerWidth * 0.94 / r.width, window.innerHeight * 0.88 / r.height, 3);
+    inn.style.transform = 'scale(' + k + ')';
   }
   // 산불감시원·산림재난대응단 인원: 최고관리자만 화면에서 입력 → Supabase entries(section 'fire') → 시장실 다시 만들기
   function fpStaffDraw(sec, fs) {

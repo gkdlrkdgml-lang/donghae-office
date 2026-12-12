@@ -167,5 +167,6 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 
 ## 산불방지대책(2026-12-12) — 재난 및 산불 › 「산불방지대책」(fireTab 'plan', screenFirePlan)
 - 사용자 그림(동해시 산불방지대책 + 행정지도). 왼쪽 `img/fire_map.jpg`(행정지도 부분 자름, 누르면 원본 `img/fire_plan.jpg`), 오른쪽은 원본 글을 HTML로 다시 짬(값·문구·줄바꿈 원본 그대로, 글 자동 줄넘김 없음 — 사용자 요청). 무인감시카메라 산 이름은 한 줄(작은 글씨).
+- 탭 순서: 산불 → 산불방지대책 → 산사태 → 도로(사용자 요청). 행정지도·칸마다 「⤢ 크게 보기」(fpZoom: 칸 복제해 화면 가득 scale, 지도는 fire_map.jpg).
 - 산불감시원·산림재난대응단 인원: 원본은 빈칸. 최고관리자(super)만 화면 「✏ 인원 입력」 → Supabase entries(section 'fire', data {patrol, resp}) 저장 → rebuild 호출. run.py apply_admin_input가 D.fire_staff{date,v} 만듦. admin.html 입력 목록에서는 fire 제외(neq).
 - entries section 검사에 'fire' 추가(사용자가 SQL Editor에서 실행함, 2026-12-12). setup.sql 다시 돌리면 'fire' 빠지니 주의.
