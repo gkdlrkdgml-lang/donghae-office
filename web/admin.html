@@ -414,7 +414,7 @@
     });
   }
   function loadEntries() {
-    return sb.from('entries').select('*').eq('deleted', false).order('created_at', { ascending: false }).limit(2000).then(function (r) {
+    return sb.from('entries').select('*').eq('deleted', false).neq('section', 'fire').order('created_at', { ascending: false }).limit(2000).then(function (r) {
       if (r.error) { say(kerr(r.error), 'err'); return; }
       rows = r.data || []; drawHist();
       if (!autoDone) { autoDone = true; if (formEmpty()) loadLast(); }

@@ -733,6 +733,11 @@ def apply_admin_input(state, S):
         return state
     st = copy.deepcopy(state)
     me = codes().get('me') or '동해'
+    ent = sorted(ent, key=lambda x: x.get('saved_at') or x.get('date', ''))
+    # 산불 인력(산불방지대책 화면 「✏ 인원 입력」, 최고관리자) — 공식 자료 없음, 가장 최근 저장값 그대로
+    fs = [x for x in ent if x.get('fire')]
+    if fs:
+        st['fire_staff'] = {'date': fs[-1]['date'], 'v': fs[-1]['fire'], 'by': fs[-1].get('by', ''), 'saved_at': fs[-1].get('saved_at', '')}
     ent = sorted(ent, key=lambda x: x.get('date', ''))
     live = {}
     for sec in ('pop', 'dong', 'vital', 'employ'):
@@ -827,7 +832,7 @@ def build(state, S, C):
         'title': S['title'], 'slogan': S.get('slogan', ''), 'map': {'vworld': (S.get('map') or {}).get('vworld_key', ''), 'its': os.environ.get('ITS_KEY', '').strip()}, 'me': C['me'], 'menu': [m for m in S['menu'] if m.get('show', True)],
         'frame': S.get('frame', {}), 'judge': S['judge'],
         'regions': [r['name'] for r in C['regions']],
-        'indicators': [], 'admin': state.get('admin'), 'admin_live': state.get('admin_live'), 'status': state['status'],
+        'indicators': [], 'admin': state.get('admin'), 'admin_live': state.get('admin_live'), 'fire_staff': state.get('fire_staff'), 'status': state['status'],
         'finance': state.get('finance') or {},
         'life': {k: v for k, v in (state.get('life') or {}).items()},
     }

@@ -164,3 +164,8 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 - 오늘의 특이사항 사건·사고(2026-12-09): life.dhnews 기사 제목에서 화재·교통사고·추락·실종·사망·침수 등(예방·훈련·복구 지원 기사 제외) → 종류+장소로 묶어 「재난·안전」 카드·목록 맨 위. 수집 때 fire.inc_detail이 최근 3일 사고 기사 본문(한 번에 4건)에서 발생 시각(when)·피해(dmg, 숫자 있는 표현만)·장소(where: 기사 속 시설명, dong: 동)를 a['inc']에 저장. 화면은 when·where는 가장 많이 나온 값, 피해는 최신 기사 값.
 - 전력(한전 전력데이터 개방포털): 2026-11 한전 개인정보 유출 사고 뒤 한전 대외 서비스 차단·점검(재개 미정). power.collect가 처음에 한 번 확인 → 503·응답 없음이면 받아 둔 자료 유지 + life.power.down=오늘(그날은 다시 시도 안 함). 화면(screenPower)은 down일 때 주황 안내 줄.
 - 사건·사고는 발생 날짜(when)가 보고 기간 밖이면 뺌. when은 같은 사건(종류+장소)의 모든 기사(기간 밖 포함) 중 가장 이른 값도 씀. 후속 기사 낱말(철거·정상화·예비비·복구·감식·조사 등)은 제외.
+
+## 산불방지대책(2026-12-12) — 재난 및 산불 › 「산불방지대책」(fireTab 'plan', screenFirePlan)
+- 사용자 그림(동해시 산불방지대책 + 행정지도). 왼쪽 `img/fire_map.jpg`(행정지도 부분 자름, 누르면 원본 `img/fire_plan.jpg`), 오른쪽은 원본 글을 HTML로 다시 짬(값·문구·줄바꿈 원본 그대로, 글 자동 줄넘김 없음 — 사용자 요청). 무인감시카메라 산 이름은 한 줄(작은 글씨).
+- 산불감시원·산림재난대응단 인원: 원본은 빈칸. 최고관리자(super)만 화면 「✏ 인원 입력」 → Supabase entries(section 'fire', data {patrol, resp}) 저장 → rebuild 호출. run.py apply_admin_input가 D.fire_staff{date,v} 만듦. admin.html 입력 목록에서는 fire 제외(neq).
+- entries section 검사에 'fire' 추가(사용자가 SQL Editor에서 실행함, 2026-12-12). setup.sql 다시 돌리면 'fire' 빠지니 주의.

@@ -1800,10 +1800,106 @@ function startApp() {
     var LS = (D.life || {}).landslide, tabs = [['fire', '산불']];
     if (LS) tabs.push(['ls', '산사태']);
     if ((D.map || {}).its) tabs.push(['road', '도로 돌발·통제']);
+    tabs.push(['plan', '산불방지대책']);
     if (!tabs.some(function (t) { return t[0] === fireTab; })) fireTab = 'fire';
-    if (fireTab === 'ls') screenLandslide(); else if (fireTab === 'road') screenRoad(); else screenFire();
+    if (fireTab === 'ls') screenLandslide(); else if (fireTab === 'road') screenRoad(); else if (fireTab === 'plan') screenFirePlan(); else screenFire();
     var title = view.querySelector('.title');
     if (title && tabs.length > 1) title.insertBefore(tabsBar(tabs, fireTab, function (k) { fireTab = k; }), title.children[1] || null);
+  }
+  // 산불방지대책: 녹지과 「동해시 산불방지대책」 자료를 그림 그대로(web/img/fire_plan.jpg) — 누르면 원본 크기로
+  function screenFirePlan() {
+    view.style.gridTemplateColumns = 'minmax(0, 1fr)';
+    view.style.gridTemplateRows = '44px minmax(0, 1fr)';
+    view.appendChild(el('div', { class: 'title' }, [el('h1', { text: '동해시 산불방지대책' }), el('span', { class: 'basis', text: '행정지도·감시시설 · 산림현황 · 조심기간 · 진화 인력·장비 · 통합지휘권자 · 위기경보 조치 기준 · 지도 누르면 원본 그림' })]));
+    // 왼쪽: 행정지도(원본 그림) · 오른쪽: 원본 내용을 글자로 다시 짬(값·문구 원본 그대로, 줄바꿈도 원본 위치)
+    if (!document.getElementById('fpcss2')) {
+      var st = document.createElement('style'); st.id = 'fpcss2';
+      st.textContent = '.fp{grid-row:2;min-height:0;word-break:keep-all;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;overflow:hidden}'
+        + '.fp .map{height:100%;min-height:0;display:flex}.fp .map img{height:100%;width:auto;max-width:40vw;object-fit:contain;border-radius:10px;cursor:zoom-in;background:#fff}'
+        + '.fp .rt{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}'
+        + '.fp .bx{background:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08);min-height:0;overflow:hidden}'
+        + '.fp .cd{font-size:clamp(12px,.95vw,17px);line-height:1.65;white-space:nowrap}'
+        + '.fp h3{display:table;margin:0 auto 6px;background:#C8442E;color:#fff;border-radius:999px;padding:2px 16px;font-size:clamp(12px,.9vw,16px);white-space:nowrap}'
+        + '.fp .sec+.sec{margin-top:10px}.fp .cd b{color:#1F2A33}.fp .s{color:#5F6B75;font-size:.85em}'
+        + '.fp .cd table{width:100%;border-collapse:collapse}.fp .cd td{padding:0 0 0 0}.fp .cd td.n{text-align:right;font-weight:700;padding-left:14px}.fp .cd td.ind{padding-left:1.4em}'
+        + '.fp .tb{display:flex;flex-direction:column}.fp .tb h3{background:#245433}.fp .tb h3 small{font-weight:400;opacity:.85;margin-left:8px}'
+        + '.fp .tb table{width:100%;flex:1;border-collapse:collapse;font-size:clamp(11px,.85vw,15px);line-height:1.45;text-align:center;white-space:nowrap}'
+        + '.fp .tb th,.fp .tb td{border:1px solid #B9C3BC;padding:3px 6px}.fp .tb th{background:#245433;color:#fff;font-weight:700;text-align:center}'
+        + '.fp .g{background:#C9E2A3}.fp .y{background:#FFF7B0}.fp .ly td{background:#FFFBD6}.fp th.w{background:#fff!important;color:#1F2A33!important}'
+        + '.fp th.bl{background:#1E4FA3}.fp th.ye{background:#F2E600;color:#222}.fp th.or{background:#E07A3C}.fp th.rd{background:#D3302A}'
+        + '.fp .tb td.l{text-align:left}.fp .note{font-size:.9em;color:#444}';
+      document.head.appendChild(st);
+    }
+    var F = '🔥 ';
+    var R = ''
+      // 1열: 산림현황·조심기간
+      + '<div class="bx cd" style="grid-column:1;grid-row:1"><div class="sec"><h3>동해시 산림현황</h3><div>' + F + '동해시 전체 산림면적 : <b>13,686ha</b></div><div>' + F + '동해시 전체 면적의 <b>76%</b></div></div>'
+      + '<div class="sec"><h3>산불조심기간</h3><div>' + F + '봄　철 : <b>2. 1. ~ 5. 15.</b></div><div>' + F + '가을철 : <b>11. 1. ~ 12. 15.</b></div></div></div>'
+      // 2열: 대책본부·감시인력
+      + '<div class="bx cd" style="grid-column:2;grid-row:1"><div class="sec"><h3>산불방지대책본부 운영</h3><div>' + F + '운영기간 : 산불조심기간 내</div><div>' + F + '상황근무조 편성 : 녹지과 <b>4개조 16명</b></div></div>'
+      + '<div class="sec" id="fpStaff"></div></div>'
+      // 3열(위·가운데): 감시장비·진화 인력·장비
+      + '<div class="bx cd" style="grid-column:3;grid-row:1/3"><div class="sec"><h3>산불감시 장비 운용</h3><div>' + F + '무인감시카메라 : <b>7대</b></div><div class="s" style="padding-left:1.4em;font-size:.78em;letter-spacing:-.02em">(초록봉, 오학산, 옥녀봉, 대구동, 백복령, 용정동, 심곡동)</div><div>' + F + '감시시설 : <b>65개소</b>(감시탑5, 감시초소60)</div></div>'
+      + '<div class="sec"><h3>산불진화 인력 및 장비 운용</h3><table>'
+      + '<tr><td colspan="2"><b>' + F + '진화대조직</b></td></tr><tr><td class="ind">– 녹지과</td><td class="n">14명</td></tr><tr><td class="ind">– 공무원 진화대</td><td class="n">88명</td></tr><tr><td class="ind">– 산림재난대응단</td><td class="n">33명</td></tr><tr><td class="ind">– 의소대, 군부대 등</td><td class="n">1,000명</td></tr>'
+      + '<tr><td colspan="2"><b>' + F + '진화헬기</b></td></tr><tr><td class="ind">– 임차헬기(23경비여단 대기)</td><td class="n">1대</td></tr><tr><td class="ind">– 산림청헬기(강릉산항)</td><td class="n">3대</td></tr>'
+      + '<tr><td colspan="2"><b>' + F + '진화장비</b></td></tr><tr><td class="ind">– 진화차량</td><td class="n">20대</td></tr><tr><td class="ind">– 기계화시스템<span class="s">(중형3, 소형2)</span></td><td class="n">5대</td></tr><tr><td class="ind">– 무전 · 통신장비</td><td class="n">45대</td></tr><tr><td class="ind s" style="padding-left:2.2em">(기지국, 중계기국, 차량국, 휴대국)</td><td></td></tr><tr><td class="ind">– 개인진화장비<span class="s">(등짐펌프 등)</span></td><td class="n">3,500여점</td></tr>'
+      + '</table></div></div>'
+      // 1~2열 가운데: 통합지휘권자
+      + '<div class="bx tb" style="grid-column:1/3;grid-row:2"><h3>산불단계별 산불현장 통합지휘권자</h3><table>'
+      + '<tr><th rowspan="2">대응 단계</th><th rowspan="2">초기대응</th><th colspan="2">확산대응</th></tr><tr><th>산불 1단계</th><th>산불 2단계(대형산불)</th></tr>'
+      + '<tr><th rowspan="2" class="w">산불단계별<br>산불현장<br>통합지휘권자</th><td class="g"><b>동해시장 · 군수, 구청장<br>국유림관리소장 (10ha 미만)</b></td><td class="y"><b>시장 · 군수, 구청장<br>국유림관리소장 (10~100ha 미만)</b></td><td class="y"><b>시 · 도지사(100ha 이상)<br>* 1,000ha 이상 산불은 산림청장</b></td></tr>'
+      + '<tr><td colspan="3" class="note l">① 2개 이상의 시 · 군 · 구에 걸쳐서 발생한 산불은 시 · 도지사가 지휘<br>② 2개 이상의 시 · 도에서 발생한 산불은 산림청장 지휘<br>③ 재난성 대형산불 우려 시 산불 규모와 상관없이 산림청장 지휘</td></tr></table></div>'
+      // 아래 전체: 위기경보
+      + '<div class="bx tb" style="grid-column:1/4;grid-row:3"><h3>위기경보별 수준 및 조치 기준<small>「산림재난방지법 시행령」 제19조 제2항</small></h3><table>'
+      + '<tr><th colspan="2">위기경보 단계</th><th class="bl">관심(Blue)</th><th class="ye">주 의 (Yellow)</th><th class="or">경 계 (Orange)</th><th class="rd">심 각 (Red)</th></tr>'
+      + '<tr><td rowspan="3"><b>위기<br>경보<br>수준</b></td><td>판단기준</td><td>산불발생 시기 등을 고려하여<br>산불예방에 관한 관심이<br>필요한 경우</td><td>산불위험지수가 51 이상인<br>지역이 70% 이상인 경우</td><td>산불위험지수가 66 이상인<br>지역이 70% 이상인 경우</td><td>산불위험지수가 86 이상인<br>지역이 70% 이상인 경우</td></tr>'
+      + '<tr><td>주요활동</td><td>징후감시활동</td><td>협조체제 가동</td><td>대응태세강화</td><td>총력대응</td></tr>'
+      + '<tr><td>비상단계</td><td>대비단계</td><td>대응단계(초기대응)</td><td>대응단계(확산대응)</td><td>대응단계(확산대응)</td></tr>'
+      + '<tr class="ly"><td><b>조치<br>기준</b></td><td class="note">소속 공무원 · 직원의<br>산불 발생 위험지역<br>배치 또는 비상대기<br>인원 기준</td><td>산불방지대책본부에 속한<br>상황근무요원 전부</td><td>산불방지대책본부에 속한<br>상황근무요원 전부</td><td class="l">– 소속 공무원 또는 직원의<br>　6분의 1 이상<br>– 소속 사회복무요원의<br>　3분의 1 이상</td><td class="l">– 소속 공무원 또는 직원의<br>　4분의 1 이상<br>– 소속 사회복무요원의<br>　2분의 1 이상</td></tr>'
+      + '</table></div>';
+    var img = el('img', { src: 'img/fire_map.jpg', alt: '동해시 행정지도(산불 감시시설)' });
+    var rt = el('div', { class: 'rt' }); rt.innerHTML = R;
+    var box = el('div', { class: 'fp' }, [el('div', { class: 'map' }, [img]), rt]);
+    img.onclick = function () { window.open('img/fire_plan.jpg', '_blank', 'noopener'); };
+    view.appendChild(box);
+    fpStaffDraw(rt.querySelector('#fpStaff'), D.fire_staff);
+  }
+  // 산불감시원·산림재난대응단 인원: 최고관리자만 화면에서 입력 → Supabase entries(section 'fire') → 시장실 다시 만들기
+  function fpStaffDraw(sec, fs) {
+    var v = (fs && fs.v) || {}, num = function (x) { return x != null && x !== '' ? '<b>' + Number(x).toLocaleString('ko-KR') + '명</b>' : '　　명'; };
+    var who = {}; try { who = JSON.parse(localStorage.getItem('dh_auth_role') || '{}') || {}; } catch (e) {}
+    var can = who.role === 'super' && window.DHAuth && window.DHAuth.client;
+    sec.innerHTML = '<h3>산불감시 및 진화인력 운영</h3><div>🔥 산불감시원 고정배치 및 순찰 : ' + num(v.patrol) + '</div><div>🔥 산림재난대응단 운영 : ' + num(v.resp) + '</div>'
+      + (fs && fs.date ? '<div class="s" style="padding-left:1.4em">' + fs.date + ' 기준 입력</div>' : '')
+      + (can ? '<div style="text-align:center;margin-top:6px"><button type="button" class="fpEd" style="border:1px solid #C8442E;color:#C8442E;background:#fff;border-radius:999px;padding:2px 14px;font:inherit;font-size:.85em;cursor:pointer">✏ 인원 입력</button></div>' : '');
+    if (!can) return;
+    sec.querySelector('.fpEd').onclick = function () {
+      var ip = 'width:5.5em;font:inherit;padding:1px 6px;border:1px solid #B9C3BC;border-radius:6px;text-align:right';
+      sec.innerHTML = '<h3>산불감시 및 진화인력 운영</h3>'
+        + '<div>🔥 산불감시원 고정배치 및 순찰 : <input type="number" min="0" step="1" class="a" style="' + ip + '" value="' + (v.patrol != null ? v.patrol : '') + '"> 명</div>'
+        + '<div>🔥 산림재난대응단 운영 : <input type="number" min="0" step="1" class="b" style="' + ip + '" value="' + (v.resp != null ? v.resp : '') + '"> 명</div>'
+        + '<div style="text-align:center;margin-top:6px"><button type="button" class="ok" style="background:#245433;color:#fff;border:0;border-radius:999px;padding:3px 16px;font:inherit;font-size:.85em;cursor:pointer">저장</button> <button type="button" class="no" style="background:#fff;border:1px solid #B9C3BC;border-radius:999px;padding:3px 14px;font:inherit;font-size:.85em;cursor:pointer">취소</button></div><div class="s msg" style="text-align:center"></div>';
+      var msg = sec.querySelector('.msg');
+      sec.querySelector('.no').onclick = function () { fpStaffDraw(sec, fs); };
+      sec.querySelector('.ok').onclick = function () {
+        var a = sec.querySelector('.a').value.trim(), b = sec.querySelector('.b').value.trim();
+        if ((a !== '' && !/^\d+$/.test(a)) || (b !== '' && !/^\d+$/.test(b)) || (a === '' && b === '')) { msg.textContent = '숫자(명)를 넣어 주세요.'; return; }
+        var data = {}; if (a !== '') data.patrol = +a; if (b !== '') data.resp = +b;
+        var sb = window.DHAuth.client, today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+        msg.textContent = '저장 중…';
+        sb.auth.getSession().then(function (r) {
+          var u = r.data && r.data.session && r.data.session.user; if (!u) throw new Error('다시 로그인해 주세요');
+          return sb.from('profiles').select('name').eq('id', u.id).maybeSingle().then(function (p) {
+            return sb.from('entries').insert({ ref_date: today, section: 'fire', data: data, author: u.id, author_name: (p.data && p.data.name) || '' });
+          });
+        }).then(function (q) {
+          if (q.error) throw q.error;
+          var nfs = { date: today, v: data }; D.fire_staff = nfs; fpStaffDraw(sec, nfs);
+          sb.functions.invoke('rebuild', { body: {} }).catch(function () {});
+        }).catch(function (e) { msg.textContent = '저장 실패: ' + ((e && e.message) || e); });
+      };
+    };
   }
   // 도로 돌발·통제: 국가교통정보센터 돌발상황(eventInfo) — 해외 서버에서 막혀 화면(브라우저)에서 바로 부름, 5분마다 다시
   var ROADBOX = { dh: [128.95, 129.20, 37.42, 37.62], near: [128.70, 129.35, 37.20, 37.95] };
@@ -4195,12 +4291,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-09b', day: '2026-12-09', at: '2026년 12월 9일(수) 10:50', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-12a', day: '2026-12-12', at: '2026년 12월 12일(토) 21:55', by: '동해시 관리자', items: [
+    ['새 내용', '재난 및 산불 › 「산불방지대책」', '행정지도·감시시설 · 산림현황 · 조심기간 · 진화 인력·장비 · 통합지휘권자 · 위기경보 조치 기준', 'fire:plan'],
     ['새 내용', '한눈에 보기 › 「오늘의 특이사항」 사건·사고', '동해 화재·사고 기사를 자동으로 · 장소·발생 시각·피해 현황', 'main:brief'],
     ['새 내용', '관광 › 「전체 관광지도」 새 지도', '3D·위성·리플릿·일러스트 보기 · 추천 코스 · 스탬프 투어 · 리플릿 인쇄', 'tour:map'],
     ['새 내용', '재난 및 산불 › 「도로 돌발·통제」', '사고·공사·침수 통제 · 누르면 가까운 CCTV', 'fire:road'],
     ['새 내용', '맨 위 「▦ QR」·「📋 주소 복사」', '휴대폰 카메라로 찍으면 시장실이 바로 열림 · 옆 「📋 주소 복사」', 'main'],
-    ['새 내용', '산사태 · 이력 지도', '동해 발령 이력을 누르면 그때 구역을 3D 지도에 표시(1년 보관)', 'fire:ls'],
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }

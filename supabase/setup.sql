@@ -19,7 +19,7 @@ create table if not exists public.profiles (
 create table if not exists public.entries (
   id bigserial primary key,
   ref_date date not null,                  -- 기준일
-  section text not null check (section in ('pop', 'dong', 'vital', 'employ')),
+  section text not null check (section in ('pop', 'dong', 'vital', 'employ', 'fire')),
   data jsonb not null,
   author uuid not null default auth.uid() references auth.users on delete set null,
   author_name text,
