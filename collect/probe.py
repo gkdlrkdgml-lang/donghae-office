@@ -1217,6 +1217,8 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
         return
+    if os.environ.get('PROBE_ONLY') == 'ts11':
+        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run9(say); return
     if os.environ.get('PROBE_ONLY') == 'stat':   # 수집 상태: 실패·오래된 것
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))

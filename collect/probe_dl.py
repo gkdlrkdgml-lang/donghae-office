@@ -65,3 +65,14 @@ def run8(say):
                 agg.setdefault(n, {}).setdefault(d, 0)
                 agg[n][d] += float(r.get('touNum') or 0)
         say('[D8] %s~%s %s' % (a, b, {k: {d: round(v) for d, v in x.items()} for k, x in agg.items()}))
+
+
+def run9(say):
+    """국세통계포털 우리동네가게: 11월이 원천에 있는지"""
+    import sources
+    for m in ('202610', '202611'):
+        try:
+            v = sources._tasis_map(m, '00')
+            say('[TS] %s 시·군 %d %s' % (m, len(v or {}), str(list((v or {}).items())[:3])))
+        except Exception as e:  # noqa: BLE001
+            say('[TS] %s 실패 %s' % (m, str(e)[:200]))
