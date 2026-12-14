@@ -76,6 +76,7 @@ def collect(state, S, C):
     if pop:
         try:
             dongs = sources.dong_population(S, C, pop['ym'])
+            keep = {k: v for k, v in (state.get('admin') or {}).items() if k in ('vital', 'youth', 'migration') and v}
             state['admin'] = {
                 'ym': pop['ym'], 'prev_ym': pop['prev_ym'], 'prevm_ym': pop.get('prevm_ym'),
                 'regions': {k: {'total': v['total'], 'hh': v['hh'], 'male': v['male'], 'female': v['female'],
@@ -86,6 +87,9 @@ def collect(state, S, C):
                                 'prev_m_female': pop.get('prev_m', {}).get(k, {}).get('female')} for k, v in pop['cur'].items()},
                 'dongs': dongs,
             }
+            # 출생·사망·청년고령·전입전출은 아래에서 다시 받음 — 그쪽 호출이 실패해도 지난 값이 화면에서 사라지지 않게 먼저 옮겨 둠
+            for k, v in keep.items():
+                state['admin'].setdefault(k, v)
             ok(state, 'dong_population', '%d개 동' % len(dongs))
         except Exception as e:  # noqa: BLE001
             fail(state, 'dong_population', e)
