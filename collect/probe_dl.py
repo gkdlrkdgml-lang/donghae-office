@@ -76,3 +76,29 @@ def run9(say):
             say('[TS] %s 시·군 %d %s' % (m, len(v or {}), str(list((v or {}).items())[:3])))
         except Exception as e:  # noqa: BLE001
             say('[TS] %s 실패 %s' % (m, str(e)[:200]))
+
+
+def run10(say):
+    """동해시시설관리공단 운영현황 페이지(https://www.dhsisul.org/operation/) 내용 보기"""
+    import re, common as _cm
+    url = 'https://www.dhsisul.org/operation/'
+    txt = None
+    for how, f in (('direct', lambda: _cm.http_get(url, {}, tries=1, timeout=30)), ('kr', lambda: _cm.kr_get(url, {}))):
+        try:
+            txt = f(); say('[DS] %s ok len=%d' % (how, len(txt))); break
+        except Exception as e:  # noqa: BLE001
+            say('[DS] %s 실패 %s' % (how, str(e)[:200]))
+    if not txt:
+        return
+    for m in re.findall(r'<(?:script|link|iframe|img)[^>]+(?:src|href)=["\']([^"\']+)', txt)[:60]:
+        say('[DS] ref ' + m)
+    for m in re.findall(r'(?:fetch|axios\.get|\$\.ajax|url\s*:)\s*\(?["\']([^"\']+)', txt)[:30]:
+        say('[DS] api ' + m)
+    body = re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>', ' ', txt)
+    body = re.sub(r'<br\s*/?>|</(?:tr|p|div|li|h\d)>', '\n', body)
+    body = re.sub(r'<[^>]+>', ' ', body)
+    body = re.sub(r'[ \t\r\f\v]+', ' ', body)
+    lines = [l.strip() for l in body.split('\n') if l.strip()]
+    for l in lines[:400]:
+        say('[DT] ' + l[:300])
+    say('[DS] raw head ' + txt[:1500].replace('\n', ' '))
