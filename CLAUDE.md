@@ -172,6 +172,6 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 - entries section 검사에 'fire' 추가(사용자가 SQL Editor에서 실행함, 2026-12-12). setup.sql 다시 돌리면 'fire' 빠지니 주의.
 
 ## 시설관리공단(2026-12-15) — 관광 › 「시설관리공단」(tourTab 'dhs', screenDhsisul)
-- 자료: 공단 홈페이지 https://www.dhsisul.org/operation/ 가 불러오는 `operation/data/operation.json`(공단이 엑셀 올림). run.py 뉴스 블록 뒤에서 매 갱신 받아 life.dhsisul(period·basis·facilities·staff·news), 실패하면 지난 값 유지. 해외(GitHub)에서 바로 받아짐.
+- 자료: 공단 홈페이지 https://www.dhsisul.org/operation/ 가 불러오는 `operation/data/operation.json`(공단이 엑셀 올림). run.py 뉴스 블록 뒤에서 하루 한 번만 받아(사용자 요청) life.dhsisul(period·basis·facilities·staff·news), 실패하면 지난 값 유지. 해외(GitHub)에서 바로 받아짐.
 - 화면: 시설별 수입(백만원)·방문객 표(전년·금년·증감) + 전년 대비 그래프(막대 수입, 선 방문객, SVG) + 직원 현황 + 공단 주요 소식(한 줄, 넘치면 …). 칸마다 「⤢ 크게 보기」(zoomCss/fpZoom 공용).
 - 사용자 그림(동해시설관리공단 운영 현황 인포그래픽)을 본뜸. 값은 공단 자료 그대로(기간제 정원 0, 소식 띄어쓰기도 원문).

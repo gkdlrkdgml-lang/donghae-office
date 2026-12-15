@@ -986,7 +986,9 @@ def main():
         pass
     except Exception as e:  # noqa: BLE001
         fail(state, 'dcnews', e)
-    try:   # 동해시시설관리공단 운영현황(공단 홈페이지 operation/data/operation.json — 공단이 엑셀로 올린 값 그대로)
+    try:   # 동해시시설관리공단 운영현황(공단 홈페이지 operation/data/operation.json — 공단이 엑셀로 올린 값 그대로) — 하루 한 번(사용자 요청)
+        if ((state.get('life') or {}).get('dhsisul') or {}).get('at', '')[:10] == now().strftime('%Y-%m-%d'):
+            raise StopIteration
         j = json.loads(__import__('common').http_get('https://www.dhsisul.org/operation/data/operation.json', {}, tries=2, timeout=30))
         fac = [f for f in (j.get('facilities') or []) if f.get('name')]
         if not fac or not (j.get('period') or {}).get('current'):
@@ -994,6 +996,8 @@ def main():
         state.setdefault('life', {})['dhsisul'] = {'period': j['period'], 'basis': j.get('basis', ''), 'facilities': fac,
                                                    'staff': j.get('staff') or [], 'news': j.get('news') or [], 'at': now().strftime('%Y-%m-%d %H:%M')}
         ok(state, 'dhsisul', '%s~%s · 시설 %d곳' % (j['period']['current'][0], j['period']['current'][1], len(fac) - 1))
+    except StopIteration:
+        pass
     except Exception as e:  # noqa: BLE001
         fail(state, 'dhsisul', e)
     try:   # 공휴일(한국천문연구원 특일정보, 올해·내년) — 「오늘 특이사항」이 공휴일 지나고 첫 근무일에 쉬는 날까지 묶어 보여 줌. 주 1회
