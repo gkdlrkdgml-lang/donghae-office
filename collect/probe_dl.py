@@ -102,3 +102,16 @@ def run10(say):
     for l in lines[:400]:
         say('[DT] ' + l[:300])
     say('[DS] raw head ' + txt[:1500].replace('\n', ' '))
+
+
+def run11(say):
+    """시설관리공단 운영현황 자료 파일"""
+    import common as _cm
+    for u in ('https://www.dhsisul.org/operation/data/operation.json', 'https://www.dhsisul.org/operation/operation-data.php'):
+        try:
+            t = _cm.http_get(u, {}, tries=1, timeout=30)
+            say('[DJ] %s len=%d' % (u, len(t)))
+            for i in range(0, min(len(t), 12000), 900):
+                say('[DJ] ' + t[i:i + 900].replace('\n', ' '))
+        except Exception as e:  # noqa: BLE001
+            say('[DJ] %s 실패 %s' % (u, str(e)[:200]))
