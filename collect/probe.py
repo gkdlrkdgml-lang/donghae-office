@@ -1203,10 +1203,18 @@ def main():
     if os.environ.get('PROBE_ONLY') == 'inc':   # 오늘의 특이사항 사건·사고 원본 기사
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
-        for x in ((D.get('life') or {}).get('dhnews') or [])[:80]:
+        L = D.get('life') or {}
+        say('[IN] keys %s' % [k for k in L.keys() if 'news' in k])
+        for key in ('dhnews',):
+            v = L.get(key); say('[IN] %s type %s len %s' % (key, type(v).__name__, len(v) if v else 0))
+        for x in (L.get('dhnews') or [])[:200]:
             t = json.dumps(x, ensure_ascii=False)
-            if any(k in t for k in ('대진', '화재', '불')):
+            if '대진' in t or '화재' in t:
                 say('[IN] ' + t[:900])
+        for x in (((D.get('dc') or {}).get('news')) or [])[:200]:
+            t = json.dumps(x, ensure_ascii=False)
+            if '대진' in t:
+                say('[IN] dc ' + t[:900])
         return
     if os.environ.get('PROBE_ONLY') == 'vit':   # 인구 월간 변동: 공식 출생·사망 달, 관리자 입력 기간
         import store, gzip
