@@ -36,7 +36,7 @@
   html, body { overscroll-behavior: none; touch-action: manipulation; }
 
   body { font-family: 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
-  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: var(--bg);
+  #stage { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: var(--bg);
            display: grid; grid-template-rows: 112px minmax(0, 1fr); }
   header { display: grid; grid-template-columns: auto 1fr; grid-template-rows: 54px 58px; align-items: center; column-gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--line); background: #FFFFFF; }
   header .brand { grid-column: 1; grid-row: 1; }

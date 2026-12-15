@@ -1,24 +1,28 @@
 /* 동해시 AI 시장실 · 로그인 잠금(2026-11-22)
  * - 시장실 화면을 열면 먼저 로그인. 승인된 계정(보기 전용·관리자·최고관리자)만 자료를 받음.
  * - 자료(data.json.gz)는 Supabase 비공개 저장소(dash)에만 있고, 공개 사이트(GitHub Pages)에는 없음.
- * - 로그인 4시간 유지: 4시간 동안 움직임이 없으면 풀림(2026-12-15). 「아이디 저장」「비밀번호 저장」으로 칸 미리 채움.
+ * - 창을 닫으면 로그인 풀림, 열어 둔 채 4시간 움직임 없어도 풀림(2026-12-15). 「아이디 저장」「비밀번호 저장」으로 칸 미리 채움.
  */
 window.DHAuth = (function () {
   var C = window.DH_ADMIN || {};
   var DOMAINS = ['dh-office.local', 'dh-office.example.com'];
   var ROLE_OK = { viewer: 1, admin: 1, super: 1 };
   var sb = null;
-  // 2026-12-15: 로그인은 4시간 유지 — 마지막으로 화면을 만진(마우스·키보드·터치) 뒤 4시간 동안 아무 움직임이 없으면 로그인이 풀림.
-  // 그 안에는 즐겨찾기·아이콘으로 다시 열어도 바로 열림. 「아이디 저장」「비밀번호 저장」을 켜면 로그인 칸이 채워져 있음.
+  // 2026-12-15: 창을 닫으면 로그인 풀림 + 열어 둔 채 4시간 동안 움직임(마우스·키보드·터치)이 없어도 풀림.
+  // 「아이디 저장」「비밀번호 저장」을 켜면 로그인 칸이 채워져 있음.
   var IDLE_MS = 4 * 3600 * 1000, LA = 'dh_auth_last';
   function lastAct() { try { return +localStorage.getItem(LA) || 0; } catch (e) { return 0; } }
   function touchAct() { try { localStorage.setItem(LA, String(Date.now())); } catch (e) {} }
-  try {
-    localStorage.removeItem('dh_auth_keep');   // 예전 자동 로그인 정보는 더 쓰지 않음
-    if (Date.now() - lastAct() > IDLE_MS) localStorage.removeItem('dh_admin_auth');   // 4시간 넘게 움직임 없음(또는 바꾸기 전 기기) → 로그인 풀림
-  } catch (e) {}
+  // 창(탭)을 닫으면 로그인이 풀림(사용자 요청): 로그인은 sessionStorage에만 둠 → 껐다 켜거나 즐겨찾기·아이콘으로 새로 열면 로그인 화면.
+  try { localStorage.removeItem('dh_auth_keep'); localStorage.removeItem('dh_admin_auth'); } catch (e) {}   // 예전 방식으로 남은 로그인 지움
+  try { if (Date.now() - lastAct() > IDLE_MS) sessionStorage.removeItem('dh_admin_auth'); } catch (e) {}
+  var STORE = {
+    getItem: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    setItem: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
+    removeItem: function (k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+  };
   if (C.url && C.anonKey && window.supabase) {
-    sb = window.supabase.createClient(C.url, C.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'dh_admin_auth' } });
+    sb = window.supabase.createClient(C.url, C.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'dh_admin_auth', storage: STORE } });
   }
   var lastTouch = 0;
   ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) {
@@ -57,8 +61,9 @@ window.DHAuth = (function () {
       box = document.createElement('div');
       box.id = 'dhLogin';
       box.innerHTML =
-        '<style>#dhLogin{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1B3A6B,#2F6DB5);font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif}' +
-        '#dhLogin .card{background:#fff;border-radius:18px;padding:34px 38px;width:min(440px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}' +
+        '<style>#dhLogin{position:fixed;inset:0;z-index:999;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:12px;box-sizing:border-box;background:linear-gradient(135deg,#1B3A6B,#2F6DB5);font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif}' +
+        '#dhLogin .card{margin:auto;background:#fff;border-radius:18px;padding:34px 38px;width:min(440px,92vw);box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.25)}' +
+        '@media (max-height:560px){#dhLogin .card{padding:16px 24px;width:min(560px,92vw)}#dhLogin h1{font-size:20px}#dhLogin p{display:none}#dhLogin h1{margin-bottom:4px}#dhLogin label{margin:6px 0 2px}#dhLogin input{padding:7px 11px;font-size:16px}#dhLogin button{margin-top:10px;padding:9px}#dhLogin .foot{display:none}#dhLogin .msg{min-height:0;margin-top:6px}}' +
         '#dhLogin h1{margin:0 0 4px;font-size:26px;color:#1B3A6B}#dhLogin p{margin:0 0 20px;color:#556274;font-size:15px}' +
         '#dhLogin label{display:block;font-size:14px;font-weight:700;color:#38475A;margin:12px 0 4px}' +
         '#dhLogin input{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:11px 13px;border:2px solid #C9D2DE;border-radius:10px}' +
@@ -70,7 +75,7 @@ window.DHAuth = (function () {
         '<label>비밀번호<input name="pw" type="password" autocomplete="current-password" required></label>' +
         '<div style="display:flex;gap:22px;margin-top:14px"><label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:0"><input type="checkbox" name="sid" style="width:20px;height:20px">아이디 저장</label><label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:0"><input type="checkbox" name="spw" style="width:20px;height:20px">비밀번호 저장</label></div>' +
         '<button type="submit">로그인</button><div class="msg"></div>' +
-        '<div class="foot">처음이시면 <a href="admin.html">관리자 화면</a>에서 가입 신청 후 승인을 받으세요. 4시간 동안 화면을 만지지 않으면 로그인이 풀립니다. 여러 사람이 쓰는 PC에서는 「비밀번호 저장」을 켜지 마세요.<br><a href="#" id="dhInstLink">⤓ 이 기기 바탕화면(홈 화면)에 앱으로 설치</a></div></form>';
+        '<div class="foot">처음이시면 <a href="admin.html">관리자 화면</a>에서 가입 신청 후 승인을 받으세요. 창을 닫거나 4시간 동안 화면을 만지지 않으면 로그인이 풀립니다. 여러 사람이 쓰는 PC에서는 「비밀번호 저장」을 켜지 마세요.<br><a href="#" id="dhInstLink">⤓ 이 기기 바탕화면(홈 화면)에 앱으로 설치</a></div></form>';
       document.body.appendChild(box);
       try {   // 저장해 둔 아이디·비밀번호 채우기
         var fm = box.querySelector('form'), sv = JSON.parse(localStorage.getItem('dh_auth_saved') || 'null');
