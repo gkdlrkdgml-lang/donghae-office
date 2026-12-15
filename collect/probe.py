@@ -1200,6 +1200,17 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'vit':   # 인구 월간 변동: 공식 출생·사망 달, 관리자 입력 기간
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        A = D.get('admin') or {}; V = A.get('vital') or {}; me = D.get('me')
+        say('[VT] V.ym %s birth cur %s prev %s death cur %s prev %s' % (V.get('ym'), (V.get('birth') or {}).get('cur', {}).get(me), (V.get('birth') or {}).get('prev', {}).get(me), (V.get('death') or {}).get('cur', {}).get(me), (V.get('death') or {}).get('prev', {}).get(me)))
+        MG = A.get('migration') or {}
+        say('[VT] MG ym %s in %s out %s prev_in %s prev_out %s' % (MG.get('ym'), MG.get('in'), MG.get('out'), MG.get('prev_in'), MG.get('prev_out')))
+        LV = (D.get('admin_live') or {}).get('vital')
+        say('[VT] LV vital %s' % json.dumps(LV and {'date': LV.get('date'), 'v': LV.get('v')}, ensure_ascii=False))
+        say('[VT] A.ym %s live %s' % (A.get('ym'), A.get('live')))
+        return
     if os.environ.get('PROBE_ONLY') == 'kepco10':   # 한전 전력: 10·11월이 원본에 있는지, 왜 못 받는지
         import power, store, gzip, time as _t
         from common import http_get, kr_get
