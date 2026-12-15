@@ -1811,8 +1811,8 @@ function startApp() {
     view.style.gridTemplateRows = '44px minmax(0, 1fr)';
     view.appendChild(el('div', { class: 'title' }, [el('h1', { text: '동해시 산불방지대책' }), el('span', { class: 'basis', text: '행정지도·감시시설 · 산림현황 · 조심기간 · 진화 인력·장비 · 통합지휘권자 · 위기경보 조치 기준 · 지도 누르면 원본 그림' })]));
     // 왼쪽: 행정지도(원본 그림) · 오른쪽: 원본 내용을 글자로 다시 짬(값·문구 원본 그대로, 줄바꿈도 원본 위치)
-    if (!document.getElementById('fpcss4')) {
-      var st = document.createElement('style'); st.id = 'fpcss4';
+    if (!document.getElementById('fpcss5')) {
+      var st = document.createElement('style'); st.id = 'fpcss5';
       st.textContent = '.fp{grid-row:2;min-height:0;word-break:keep-all;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;overflow:hidden}'
         + '.fp .map{height:100%;min-height:0;display:flex}.fp .map img{height:100%;width:auto;max-width:760px;object-fit:contain;border-radius:10px;cursor:zoom-in;background:#fff}'
         + '.fp .rt{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}'
@@ -1826,8 +1826,7 @@ function startApp() {
         + '.fp .tb th,.fp .tb td{border:1px solid #B9C3BC;padding:3px 6px}.fp .tb th{background:#245433;color:#fff;font-weight:700;text-align:center}'
         + '.fp .g{background:#C9E2A3}.fp .y{background:#FFF7B0}.fp .ly td{background:#FFFBD6}.fp th.w{background:#fff!important;color:#1F2A33!important}'
         + '.fp th.bl{background:#1E4FA3}.fp th.ye{background:#F2E600;color:#222}.fp th.or{background:#E07A3C}.fp th.rd{background:#D3302A}'
-        + '.fp .bx,.fp .map{position:relative}.fp .zm{position:absolute;top:6px;right:8px;z-index:2;border:0;background:#1F6FD1;color:#fff;border-radius:999px;padding:4px 14px;font:inherit;font-size:15px;font-weight:800;cursor:zoom-in;box-shadow:0 2px 6px rgba(0,0,0,.25)}.fp .zm:hover{background:#0F4FA8}'
-        + '.fpz{position:fixed;inset:0;z-index:9999;background:rgba(15,25,20,.82);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.fpz .in{background:#fff;border-radius:14px;padding:14px 18px;transform-origin:center;word-break:keep-all;flex:none}.fpz .in .zm,.fpz .in .fpEd{display:none}.fpz .x{position:fixed;top:14px;right:18px;background:#fff;border:0;border-radius:999px;padding:6px 16px;font-size:16px;font-weight:800;cursor:pointer}.fpz img{display:block;max-width:96vw;max-height:92vh;border-radius:10px}'
+        + ''
         + '.fp .tb td.l{text-align:left}.fp .note{font-size:.9em;color:#444}';
       document.head.appendChild(st);
     }
@@ -1864,13 +1863,20 @@ function startApp() {
     var box = el('div', { class: 'fp' }, [el('div', { class: 'map' }, [img]), rt]);
     img.onclick = function () { window.open('img/fire_plan.jpg', '_blank', 'noopener'); };
     view.appendChild(box);
-    fpStaffDraw(rt.querySelector('#fpStaff'), D.fire_staff);
+    fpStaffDraw(rt.querySelector('#fpStaff'), D.fire_staff); zoomCss();
     // 행정지도·칸마다 「⤢ 크게 보기」 → 화면 가득 확대(누르거나 Esc로 닫기)
     [box.querySelector('.map')].concat([].slice.call(rt.querySelectorAll('.bx'))).forEach(function (b) {
       var z = el('button', { type: 'button', class: 'zm', text: '⤢ 크게 보기' });
       z.onclick = function (ev) { ev.stopPropagation(); fpZoom(b); };
       b.appendChild(z);
     });
+  }
+  function zoomCss() {
+    if (document.getElementById('zmcss')) return;
+    var st = document.createElement('style'); st.id = 'zmcss';
+    st.textContent = '.fp .bx,.fp .map,.dhs{position:relative}.fp .zm,.dhs .zm{position:absolute;top:6px;right:8px;z-index:2;border:0;background:#1F6FD1;color:#fff;border-radius:999px;padding:4px 14px;font:inherit;font-size:15px;font-weight:800;cursor:zoom-in;box-shadow:0 2px 6px rgba(0,0,0,.25)}.fp .zm:hover,.dhs .zm:hover{background:#0F4FA8}'
+        + '.fpz{position:fixed;inset:0;z-index:9999;background:rgba(15,25,20,.82);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.fpz .in{background:#fff;border-radius:14px;padding:14px 18px;transform-origin:center;word-break:keep-all;flex:none}.fpz .in .zm,.fpz .in .fpEd{display:none}.fpz .x{position:fixed;top:14px;right:18px;background:#fff;border:0;border-radius:999px;padding:6px 16px;font-size:16px;font-weight:800;cursor:pointer}.fpz img{display:block;max-width:96vw;max-height:92vh;border-radius:10px}';
+    document.head.appendChild(st);
   }
   function fpZoom(b) {
     var ov = el('div', { class: 'fpz fp' }), x = el('button', { type: 'button', class: 'x', text: '✕ 닫기' });
@@ -2734,8 +2740,9 @@ function startApp() {
     if (L.demand && Object.keys(L.demand).length) tabs.push(['dem', '소비·체류 강도']);
     if (L.attr && L.attr.months) tabs.push(['attr', '입장객']);
     if (D.tourmap && (D.tourmap.spots || []).length) tabs.splice(1, 0, ['map', '전체 관광지도']);
+    if (L.dhsisul) tabs.push(['dhs', '시설관리공단']);
     if (!tabs.some(function (t) { return t[0] === tourTab; })) tourTab = 'now';
-    ({ now: screenTour, map: screenTourMapFrame, spots: screenSpots, t3d: screenTour3D, past: screenTourPast, fest: screenFest, dem: screenTourDemand, attr: screenAttr })[tourTab]();
+    ({ now: screenTour, map: screenTourMapFrame, spots: screenSpots, t3d: screenTour3D, past: screenTourPast, fest: screenFest, dem: screenTourDemand, attr: screenAttr, dhs: screenDhsisul })[tourTab]();
     var title = view.querySelector('.title');
     if (title && tabs.length > 1) title.insertBefore(tabsBar(tabs, tourTab, function (k) { tourTab = k; }), title.children[1] || null);
   }
@@ -4204,6 +4211,100 @@ function startApp() {
     panel('날짜별 위판 금액 · ' + short(C.name), ymL + ' · 백만원', dk.length ? lineChart(dk.map(function (d) { return +d.slice(8) + '일'; }), [{ name: '', color: '#1F6FD1', area: true, width: 3, values: dk.map(function (d) { return C.days[d][0] / 1e6; }) }], { fit: true, step: 3 }) : el('div', { class: 'empty', text: isMe ? '자료 없음' : '날짜별은 동해시수협만 봅니다' }));
   }
 
+  // 동해시시설관리공단 운영현황 — 공단 홈페이지 operation/data/operation.json(공단이 엑셀로 올린 값 그대로)
+  function screenDhsisul() {
+    var J = (D.life || {}).dhsisul;
+    view.style.gridTemplateColumns = 'minmax(0, 1.12fr) minmax(0, 1fr)';
+    view.style.gridTemplateRows = '44px minmax(0, 1.05fr) minmax(0, 1fr)';
+    function dt(s) { var p = String(s || '').split('-'); return p.length === 3 ? (+p[1]) + '.' + (+p[2]) : s; }
+    var P = (J && J.period) || {}, cy = P.current ? P.current[0].slice(0, 4) : '', py = P.previous ? P.previous[0].slice(0, 4) : '';
+    var per = P.current ? cy + '.' + dt(P.current[0]) + '~' + dt(P.current[1]) : '';
+    view.appendChild(el('div', { class: 'title' }, [el('h1', { text: '시설관리공단 운영 현황' }),
+      el('span', { class: 'basis', text: J ? '동해시시설관리공단 홈페이지 · ' + per + ' 누계, 전년 같은 기간 대비 · 공단이 올리면 자동 반영' : '자료를 아직 받지 못했습니다' })]));
+    if (!J) return;
+    if (!document.getElementById('dhscss5')) {
+      var st = document.createElement('style'); st.id = 'dhscss5';
+      st.textContent = '.dhs{background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(18,48,94,.08);min-height:0;overflow:hidden;display:flex;flex-direction:column}'
+        + '.dhs .zm{top:8px;right:12px}.dhs .hd{background:#12305E;color:#fff;font-size:20px;font-weight:800;padding:10px 150px 10px 18px;display:flex;align-items:center;gap:10px}.dhs .hd small{font-size:14px;font-weight:500;opacity:.8;margin-left:auto}'
+        + '.dhs table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}'
+        + '.dhs .ft{flex:1;font-size:19px}.dhs .ft th{font-size:17px;background:#EEF3FA;color:#12305E;font-weight:800;padding:6px 8px;border-bottom:1px solid #D5DEEA;text-align:center}.dhs .ft th.g{font-size:20px;background:#DDE7F5}'
+        + '.dhs .ft td{padding:4px 10px;border-bottom:1px solid #E6ECF3;text-align:right;white-space:nowrap}.dhs .ft td.n{text-align:left;font-weight:800;color:#12305E}.dhs .ft td.n span{display:inline-block;width:34px;font-size:22px;text-align:center}'
+        + '.dhs .ft td.b{border-left:2px solid #C9D6E8}.dhs .ft tr.tot td{background:#EEF3FA;font-weight:800;font-size:21px;border-top:2px solid #12305E}'
+        + '.dhs .up{color:#D23B2E;font-weight:700}.dhs .dn{color:#1F5FBF;font-weight:700}.dhs .cur{font-weight:800;color:#1F2A33}'
+        + '.dhs .lg{display:flex;gap:18px;justify-content:center;font-size:15px;color:#3A4A5C;padding:8px 0 0}.dhs .lg i{display:inline-block;width:16px;height:10px;margin-right:6px;vertical-align:middle;border-radius:2px}'
+        + '.dhs .st{font-size:26px;height:100%}.dhs .st th{font-size:20px;background:#EEF3FA;color:#12305E;padding:8px;border-bottom:1px solid #D5DEEA}.dhs .st td{padding:6px 14px;text-align:center;border-bottom:1px solid #E6ECF3}.dhs .st td:first-child{font-weight:800;color:#12305E}.dhs .st tr.tot td{background:#EEF3FA;font-weight:800}'
+        + '.dhs .nw{padding:6px 16px;overflow:hidden;flex:1;display:flex;flex-direction:column;justify-content:space-around}.dhs .nw .it{display:flex;gap:14px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed #D5DEEA}.dhs .nw .it:last-child{border-bottom:0}'
+        + '.dhs .nw .no{flex:none;width:34px;height:34px;border-radius:9px;background:#1F6FD1;color:#fff;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center}'
+        + '.dhs .nw .it>div:last-child{min-width:0;flex:1}.dhs .nw .d,.dhs .nw .t,.dhs .nw .dx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dhs .nw .d{color:#1F6FD1;font-weight:700;font-size:15px}.dhs .nw .t{font-weight:800;font-size:19px;color:#1F2A33;line-height:1.35}.dhs .nw .dx{font-size:15px;color:#5F6B75}';
+      document.head.appendChild(st);
+    }
+    var ICO = { '체육시설': '🏃', '무릉파크골프장': '⛳', '무릉계곡': '🏞️', '추암캠핑장': '⛺', '천곡동굴': '🦇', '망상리조트': '🏖️', '복지회관': '🏢', '해오름': '🏊', '버스터미널': '🚌' };
+    function mw(v) { return v == null ? '–' : fmt(Math.round(v / 1e6), 0); }
+    function pc(v) { return v == null || !isFinite(v) ? '<span>–</span>' : '<span class="' + (v > 0 ? 'up' : v < 0 ? 'dn' : '') + '">' + (v > 0 ? '▲' : v < 0 ? '▼' : '') + fmt(Math.abs(v), 1) + '%</span>'; }
+    var F = J.facilities.filter(function (f) { return f.name !== '합계'; }), T = J.facilities.filter(function (f) { return f.name === '합계'; })[0];
+    // 1) 시설별 수입·방문객 표
+    var h = '<table class="ft"><tr><th rowspan="2">시설명</th><th colspan="3" class="g">수입 <small>(백만원)</small></th><th colspan="3" class="g">방문객 <small>(명)</small></th></tr>'
+      + '<tr><th>' + py + '</th><th>' + cy + '</th><th>증감</th><th>' + py + '</th><th>' + cy + '</th><th>증감</th></tr>';
+    F.concat(T ? [T] : []).forEach(function (f) {
+      h += '<tr' + (f === T ? ' class="tot"' : '') + '><td class="n">' + (f === T ? '<span></span>합 계' : '<span>' + (ICO[f.name] || '🏛️') + '</span>' + f.name) + '</td>'
+        + '<td>' + mw(f.previousRevenue) + '</td><td class="cur">' + mw(f.revenue) + '</td><td>' + pc(f.revenueChange) + '</td>'
+        + '<td class="b">' + fmt(f.previousVisitors, 0) + '</td><td class="cur">' + fmt(f.visitors, 0) + '</td><td>' + pc(f.visitorsChange) + '</td></tr>';
+    });
+    h += '</table>';
+    var t1 = el('section', { class: 'dhs', style: 'grid-row:2/4' }, [el('div', { class: 'hd', html: '📊 시설별 수입 및 방문객 현황<small>' + per + ' 누계</small>' })]);
+    var tw = el('div', { style: 'flex:1;display:flex;min-height:0;padding:4px 8px 8px' }); tw.innerHTML = h; t1.appendChild(tw); view.appendChild(t1);
+    // 2) 전년 대비 그래프: 막대 = 수입(백만원), 선 = 방문객(명)
+    var g = el('section', { class: 'dhs' }, [el('div', { class: 'hd', html: '📈 전년 대비 비교 분석<small>막대 수입 · 선 방문객</small>' })]);
+    var W = 860, H = 330, L0 = 70, R0 = 70, T0 = 22, B0 = 56, cw = (W - L0 - R0) / F.length;
+    var rmax = Math.max.apply(null, F.map(function (f) { return Math.max(f.revenue || 0, f.previousRevenue || 0); })) / 1e6;
+    var vmax = Math.max.apply(null, F.map(function (f) { return Math.max(f.visitors || 0, f.previousVisitors || 0); }));
+    function nice(m) { var p = Math.pow(10, Math.floor(Math.log10(m))), k = [1, 2, 2.5, 5, 10].filter(function (x) { return x * p >= m; })[0]; return k * p; }
+    rmax = nice(rmax); vmax = nice(vmax);
+    var yr = function (v) { return T0 + (H - T0 - B0) * (1 - v / rmax); }, yv = function (v) { return T0 + (H - T0 - B0) * (1 - v / vmax); };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:100%;display:block" font-family="inherit">';
+    for (var i = 0; i <= 5; i++) {
+      var y = T0 + (H - T0 - B0) * i / 5;
+      s += '<line x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + y + '" y2="' + y + '" stroke="#E6ECF3"/>'
+        + '<text x="' + (L0 - 8) + '" y="' + (y + 5) + '" text-anchor="end" font-size="14" fill="#5F6B75">' + fmt(rmax * (1 - i / 5), 0) + '</text>'
+        + '<text x="' + (W - R0 + 8) + '" y="' + (y + 5) + '" font-size="14" fill="#5F6B75">' + fmt(vmax * (1 - i / 5), 0) + '</text>';
+    }
+    s += '<text x="' + (L0 - 8) + '" y="12" text-anchor="end" font-size="13" fill="#12305E" font-weight="700">백만원</text><text x="' + (W - R0 + 8) + '" y="12" font-size="13" fill="#12305E" font-weight="700">명</text>';
+    var lp = [], lc = [];
+    F.forEach(function (f, k) {
+      var cx = L0 + cw * (k + .5), bw = Math.min(26, cw * .3), a = (f.previousRevenue || 0) / 1e6, b = (f.revenue || 0) / 1e6;
+      s += '<rect x="' + (cx - bw - 1) + '" y="' + yr(a) + '" width="' + bw + '" height="' + (yr(0) - yr(a)) + '" fill="#9CC3EE" rx="2"/>'
+        + '<rect x="' + (cx + 1) + '" y="' + yr(b) + '" width="' + bw + '" height="' + (yr(0) - yr(b)) + '" fill="#1F5FBF" rx="2"/>'
+        + '<text x="' + (cx + bw / 2 + 2) + '" y="' + (yr(b) - 4) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#12305E">' + fmt(Math.round(b), 0) + '</text>'
+        + '<text x="' + cx + '" y="' + (H - B0 + 22) + '" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2A33">' + (f.name.length > 5 ? f.name.slice(0, 4) + '</text><text x="' + cx + '" y="' + (H - B0 + 40) + '" text-anchor="middle" font-size="15" font-weight="700" fill="#1F2A33">' + f.name.slice(4) : f.name) + '</text>';
+      lp.push([cx, yv(f.previousVisitors || 0)]); lc.push([cx, yv(f.visitors || 0)]);
+    });
+    function pl(pts, col, dash) { return '<polyline points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="3"' + (dash ? ' stroke-dasharray="7 5"' : '') + '/>' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#fff" stroke="' + col + '" stroke-width="3"/>'; }).join(''); }
+    s += pl(lp, '#7FB3E6', true) + pl(lc, '#12305E') + '</svg>';
+    var gw = el('div', { style: 'flex:1;min-height:0;padding:4px 10px 0' }); gw.innerHTML = s; g.appendChild(gw);
+    g.appendChild(el('div', { class: 'lg', html: '<span><i style="background:#9CC3EE"></i>수입 ' + py + '</span><span><i style="background:#1F5FBF"></i>수입 ' + cy + '</span><span><i style="background:none;border-top:3px dashed #7FB3E6;height:0"></i>방문객 ' + py + '</span><span><i style="background:#12305E;height:3px"></i>방문객 ' + cy + '</span>' }));
+    g.lastChild.style.paddingBottom = '8px';
+    view.appendChild(g);
+    // 3) 직원 현황 + 공단 소식
+    var bt = el('div', { style: 'display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:14px;min-height:0' });
+    var sh = '<table class="st"><tr><th>구분</th><th>정원</th><th>현원</th></tr>';
+    (J.staff || []).forEach(function (r) { sh += '<tr' + (r.name === '합계' ? ' class="tot"' : '') + '><td>' + (r.name === '합계' ? '합 계' : r.name) + '</td><td>' + fmt(r.capacity, 0) + '</td><td>' + fmt(r.actual, 0) + '</td></tr>'; });
+    sh += '</table>';
+    var s1 = el('section', { class: 'dhs' }, [el('div', { class: 'hd', text: '👥 직원 현황' })]); var sw = el('div', { style: 'flex:1;min-height:0;padding:8px 12px 12px;display:flex' }); sw.innerHTML = sh; s1.appendChild(sw); bt.appendChild(s1);
+    var nw = el('div', { class: 'nw' });
+    (J.news || []).slice(0, 3).forEach(function (n, k) {
+      var it = el('div', { class: 'it' }, [el('div', { class: 'no', text: String(k + 1) }), el('div', {}, [el('div', { class: 'd', text: '📅 ' + n.date }), el('div', { class: 't', text: n.title, title: n.title }), n.detail ? el('div', { class: 'dx', text: n.detail }) : null].filter(Boolean))]);
+      nw.appendChild(it);
+    });
+    if (!(J.news || []).length) nw.appendChild(el('div', { class: 'dx', text: '올라온 소식 없음' }));
+    bt.appendChild(el('section', { class: 'dhs' }, [el('div', { class: 'hd', text: '📢 공단 주요 소식' }), nw]));
+    view.appendChild(bt);
+    zoomCss();
+    [].slice.call(view.querySelectorAll('section.dhs')).forEach(function (b) {
+      var z = el('button', { type: 'button', class: 'zm', text: '⤢ 크게 보기' });
+      z.onclick = function (ev) { ev.stopPropagation(); fpZoom(b); };
+      b.appendChild(z);
+    });
+  }
   var SCREENS = { agri: screenAgriTabs, flow: screenFlow, main: screenMainTabs, admin: screenAdminTabs, welfare: screenWelfareTabs, social: screenSocial, traffic: screenTrafficTabs, rail: screenRail, fire: screenFireTabs, port: screenPort, env: screenEnvTabs, water: screenWaterTabs, power: screenPower, land: function () { window.DHLand.screen({ el: el, panel: panel, view: view, render: render, D: D, baseLayer: baseLayer, rankList: rankList }); }, tour: screenTourTabs, economy: screenEconomyTabs, finance: screenFinance, frame: screenFrame };
   function render() {
     view.textContent = '';
@@ -4310,12 +4411,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-12a', day: '2026-12-12', at: '2026년 12월 12일(토) 21:55', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-15a', day: '2026-12-15', at: '2026년 12월 15일(화) 10:20', by: '동해시 관리자', items: [
+    ['새 내용', '관광 › 「시설관리공단」', '시설별 수입·방문객 전년 대비 · 직원 현황 · 공단 주요 소식(공단 홈페이지 자동 반영)', 'tour:dhs'],
     ['새 내용', '재난 및 산불 › 「산불방지대책」', '행정지도·감시시설 · 산림현황 · 조심기간 · 진화 인력·장비 · 통합지휘권자 · 위기경보 조치 기준', 'fire:plan'],
     ['새 내용', '한눈에 보기 › 「오늘의 특이사항」 사건·사고', '동해 화재·사고 기사를 자동으로 · 장소·발생 시각·피해 현황', 'main:brief'],
     ['새 내용', '관광 › 「전체 관광지도」 새 지도', '3D·위성·리플릿·일러스트 보기 · 추천 코스 · 스탬프 투어 · 리플릿 인쇄', 'tour:map'],
     ['새 내용', '재난 및 산불 › 「도로 돌발·통제」', '사고·공사·침수 통제 · 누르면 가까운 CCTV', 'fire:road'],
-    ['새 내용', '맨 위 「▦ QR」·「📋 주소 복사」', '휴대폰 카메라로 찍으면 시장실이 바로 열림 · 옆 「📋 주소 복사」', 'main'],
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }
