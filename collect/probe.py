@@ -1200,6 +1200,16 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'dgk':   # 공공데이터포털(apis.data.go.kr) 응답 확인
+        import common as _cm, time as _t
+        u = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst'
+        for how, f in (('direct', lambda: _cm.http_get(u, {'serviceKey': os.environ.get('DATA_GO_KR_KEY', ''), 'numOfRows': 1, 'pageNo': 1, 'dataType': 'JSON', 'base_date': _t.strftime('%Y%m%d'), 'base_time': '0500', 'nx': 97, 'ny': 127}, tries=1, timeout=20)),):
+            t0 = _t.time()
+            try:
+                r = f(); say('[DG] %s ok %.1fs %s' % (how, _t.time() - t0, r[:120]))
+            except Exception as e:  # noqa: BLE001
+                say('[DG] %s 실패 %.1fs %s' % (how, _t.time() - t0, str(e)[:160]))
+        return
     if os.environ.get('PROBE_ONLY') == 'incx':   # 오늘의 특이사항 사건·사고 원본 기사
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
