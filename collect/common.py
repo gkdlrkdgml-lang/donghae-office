@@ -69,8 +69,14 @@ def log(msg):
         f.write(line + '\n')
 
 
+_DEAD = {}   # 이번 갱신에서 응답 없는(시간 초과) 사이트 → 몇 번 넘으면 나머지 호출은 바로 건너뜀(갱신이 110분 제한에 걸려 통째로 취소되지 않게)
+
+
 def http_get(url, params, tries=3, timeout=30):
     """GET 호출. 실패하면 5초, 15초 쉬고 다시 시도합니다. 응답 본문(문자열)을 돌려줍니다."""
+    host = urllib.parse.urlsplit(url).netloc
+    if _DEAD.get(host, 0) >= 4:
+        raise RuntimeError('호출 실패: %s (이번 갱신에서 %s 응답 없음 — 건너뜀)' % (url, host))
     # serviceKey는 포털에서 받은 '디코딩' 키를 넣고 여기서 한 번만 인코딩합니다.
     q = urllib.parse.urlencode(params, safe='')
     full = url + ('&' if '?' in url else '?') + q
@@ -80,6 +86,7 @@ def http_get(url, params, tries=3, timeout=30):
             req = urllib.request.Request(full, headers={'User-Agent': 'donghae-office/1.0'})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 body = r.read()
+            _DEAD.pop(host, None)
             for enc in ('utf-8', 'euc-kr'):
                 try:
                     return body.decode(enc)
@@ -96,6 +103,10 @@ def http_get(url, params, tries=3, timeout=30):
                 break  # 권한·주소 문제는 다시 해도 같음
         except Exception as e:  # noqa: BLE001 - 어떤 오류든 다시 시도
             last = e
+            if 'timed out' in str(e):
+                _DEAD[host] = _DEAD.get(host, 0) + 1
+                if _DEAD[host] >= 4:
+                    break
             time.sleep([5, 15, 30][min(i, 2)])
     raise RuntimeError('호출 실패: %s (%s)' % (url, last))
 
