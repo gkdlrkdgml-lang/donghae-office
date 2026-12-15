@@ -1,16 +1,34 @@
 /* 동해시 AI 시장실 · 로그인 잠금(2026-11-22)
  * - 시장실 화면을 열면 먼저 로그인. 승인된 계정(보기 전용·관리자·최고관리자)만 자료를 받음.
  * - 자료(data.json.gz)는 Supabase 비공개 저장소(dash)에만 있고, 공개 사이트(GitHub Pages)에는 없음.
- * - 한 번 로그인하면 이 브라우저에 유지(TV는 처음 한 번만). 관리자 화면과 같은 로그인(dh_admin_auth).
+ * - 로그인 4시간 유지: 4시간 동안 움직임이 없으면 풀림(2026-12-15). 「아이디 저장」「비밀번호 저장」으로 칸 미리 채움.
  */
 window.DHAuth = (function () {
   var C = window.DH_ADMIN || {};
   var DOMAINS = ['dh-office.local', 'dh-office.example.com'];
   var ROLE_OK = { viewer: 1, admin: 1, super: 1 };
   var sb = null;
+  // 2026-12-15: 로그인은 4시간 유지 — 마지막으로 화면을 만진(마우스·키보드·터치) 뒤 4시간 동안 아무 움직임이 없으면 로그인이 풀림.
+  // 그 안에는 즐겨찾기·아이콘으로 다시 열어도 바로 열림. 「아이디 저장」「비밀번호 저장」을 켜면 로그인 칸이 채워져 있음.
+  var IDLE_MS = 4 * 3600 * 1000, LA = 'dh_auth_last';
+  function lastAct() { try { return +localStorage.getItem(LA) || 0; } catch (e) { return 0; } }
+  function touchAct() { try { localStorage.setItem(LA, String(Date.now())); } catch (e) {} }
+  try {
+    localStorage.removeItem('dh_auth_keep');   // 예전 자동 로그인 정보는 더 쓰지 않음
+    if (Date.now() - lastAct() > IDLE_MS) localStorage.removeItem('dh_admin_auth');   // 4시간 넘게 움직임 없음(또는 바꾸기 전 기기) → 로그인 풀림
+  } catch (e) {}
   if (C.url && C.anonKey && window.supabase) {
     sb = window.supabase.createClient(C.url, C.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'dh_admin_auth' } });
   }
+  var lastTouch = 0;
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, function () { var n = Date.now(); if (n - lastTouch > 30000) { lastTouch = n; if (sb && !document.getElementById('dhLogin')) touchAct(); } }, { passive: true, capture: true });
+  });
+  setInterval(function () {   // 열어 둔 채 4시간 움직임이 없으면 로그아웃하고 로그인 화면으로
+    if (sb && !document.getElementById('dhLogin') && lastAct() && Date.now() - lastAct() > IDLE_MS) {
+      logout().then(function () { location.reload(); }, function () { location.reload(); });
+    }
+  }, 60000);
   window.DH_SB = sb;
 
   function signIn(id, pw, i) {
@@ -50,10 +68,17 @@ window.DHAuth = (function () {
         '<form class="card" autocomplete="on"><h1>동해시 AI 시장실</h1><p>승인된 계정으로 로그인해 주세요.</p>' +
         '<label>아이디<input name="id" autocomplete="username" required></label>' +
         '<label>비밀번호<input name="pw" type="password" autocomplete="current-password" required></label>' +
-        '<label style="display:flex;align-items:center;gap:8px;font-weight:700;margin-top:14px"><input type="checkbox" name="keep" checked style="width:20px;height:20px">이 기기에서 계속 로그인(로그인이 풀려도 자동으로 다시 로그인)</label>' +
+        '<div style="display:flex;gap:22px;margin-top:14px"><label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:0"><input type="checkbox" name="sid" style="width:20px;height:20px">아이디 저장</label><label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:0"><input type="checkbox" name="spw" style="width:20px;height:20px">비밀번호 저장</label></div>' +
         '<button type="submit">로그인</button><div class="msg"></div>' +
-        '<div class="foot">처음이시면 <a href="admin.html">관리자 화면</a>에서 가입 신청 후 승인을 받으세요. 시장실 TV처럼 늘 켜 두는 기기는 「계속 로그인」을 켜 두세요. 여러 사람이 쓰는 PC에서는 끄세요.<br><a href="#" id="dhInstLink">⤓ 이 기기 바탕화면(홈 화면)에 앱으로 설치</a></div></form>';
+        '<div class="foot">처음이시면 <a href="admin.html">관리자 화면</a>에서 가입 신청 후 승인을 받으세요. 4시간 동안 화면을 만지지 않으면 로그인이 풀립니다. 여러 사람이 쓰는 PC에서는 「비밀번호 저장」을 켜지 마세요.<br><a href="#" id="dhInstLink">⤓ 이 기기 바탕화면(홈 화면)에 앱으로 설치</a></div></form>';
       document.body.appendChild(box);
+      try {   // 저장해 둔 아이디·비밀번호 채우기
+        var fm = box.querySelector('form'), sv = JSON.parse(localStorage.getItem('dh_auth_saved') || 'null');
+        if (sv && sv.id) { fm.id.value = sv.id; fm.sid.checked = true; }
+        if (sv && sv.pw) { fm.pw.value = dec(sv.pw); fm.spw.checked = true; }
+        fm.spw.onchange = function () { if (fm.spw.checked) fm.sid.checked = true; };
+        fm.sid.onchange = function () { if (!fm.sid.checked) fm.spw.checked = false; };
+      } catch (e) {}
       var il = box.querySelector('#dhInstLink');
       if (il) { if (window.DHInstall && !DHInstall.installed()) { il.style.display = DHInstall.ready() ? '' : 'none'; window.addEventListener('beforeinstallprompt', function () { setTimeout(function () { il.style.display = ''; }, 0); }); } if (window.DHInstall && !DHInstall.installed()) il.onclick = function (e) { e.preventDefault(); DHInstall.open(); }; else il.remove(); }
     }
@@ -81,14 +106,14 @@ window.DHAuth = (function () {
     });
   }
   function silentLogin() {
-    var k = lsGet(AK);
+    var k = null;   // 자동 로그인 없음(열 때마다 로그인)
     if (!k || !k.id || !k.pw) return Promise.resolve(null);
     return signIn(k.id, dec(k.pw)).then(function () { return profileRetry(2); }).catch(function (e) {
       if (/Invalid login/i.test((e && e.message) || '')) lsSet(AK, null);   // 비밀번호가 바뀐 경우만 지움
       return null;
     });
   }
-  function ok(p) { if (p && ROLE_OK[p.profile.role]) { lsSet(RK, { role: p.profile.role, uid: p.session.user.id, at: Date.now() }); return true; } return false; }
+  function ok(p) { if (p && ROLE_OK[p.profile.role]) { lsSet(RK, { role: p.profile.role, uid: p.session.user.id, at: Date.now() }); touchAct(); return true; } return false; }
 
   // 승인된 계정이 로그인할 때까지 기다림
   function gate() {
@@ -99,7 +124,7 @@ window.DHAuth = (function () {
       return silentLogin().then(function (q) { return ok(q) ? q : (q || null); });
     }, function () {
       // 계속 연결이 안 됨: 이 기기에서 승인된 적이 있으면 마지막 자료로 일단 화면을 엶
-      var c = lsGet(RK);
+      var c = null;   // 연결이 안 되면 로그인 화면(예전: 이 기기 승인 기록으로 마지막 자료 열기)
       if (c && ROLE_OK[c.role]) return { session: null, profile: { role: c.role }, offline: true };
       return null;
     }).then(function (p) {
@@ -109,10 +134,10 @@ window.DHAuth = (function () {
         var f = b.querySelector('form');
         f.onsubmit = function (e) {
           e.preventDefault();
-          var id = f.id.value.trim(), pw = f.pw.value, keep = f.keep ? f.keep.checked : true;
+          var id = f.id.value.trim(), pw = f.pw.value, sid = f.sid && f.sid.checked, spw = f.spw && f.spw.checked;
           overlay('로그인 중…', 'info');
           signIn(id, pw).then(function () { return profileRetry(2); }).then(function (q) {
-            if (ok(q)) { lsSet(AK, keep ? { id: id, pw: enc(pw) } : null); hide(); resolve(q); }
+            if (ok(q)) { lsSet('dh_auth_saved', sid || spw ? { id: id, pw: spw ? enc(pw) : '' } : null); hide(); resolve(q); }
             else overlay(q && q.profile.role === 'off' ? '사용이 중지된 계정입니다.' : '아직 승인되지 않은 계정입니다. 최고관리자의 승인을 기다려 주세요.', 'err');
           }).catch(function (err) {
             var t = (err && err.message) || String(err);
