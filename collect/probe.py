@@ -1200,7 +1200,7 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
-    if os.environ.get('PROBE_ONLY') == 'inc':   # 오늘의 특이사항 사건·사고 원본 기사
+    if os.environ.get('PROBE_ONLY') == 'incx':   # 오늘의 특이사항 사건·사고 원본 기사
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         L = D.get('life') or {}
