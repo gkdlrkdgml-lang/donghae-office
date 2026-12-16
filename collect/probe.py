@@ -1200,6 +1200,19 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'vd':   # 데이터랩 일별 방문자 마지막 날
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        VD = (D.get('life') or {}).get('visit_days') or {}
+        ks = sorted(k for k in VD.keys() if k[:2] == '20') if isinstance(VD, dict) else []
+        say('[VD] gen %s keys %s last %s' % (D.get('generated_at'), list(VD.keys())[:6] if isinstance(VD, dict) else type(VD).__name__, ks[-3:]))
+        for k, v in (VD.items() if isinstance(VD, dict) else []):
+            if not k.startswith('20'):
+                say('[VD] %s %s' % (k, json.dumps(v, ensure_ascii=False)[:300]))
+        st = (D.get('status') or {})
+        for k in ('visit_days', 'tour_daily', 'datalab', 'visitors'):
+            if k in st: say('[VD] status %s %s' % (k, json.dumps(st[k], ensure_ascii=False)[:300]))
+        return
     if os.environ.get('PROBE_ONLY') == 'ver':   # 공개 화면 판 번호
         import common as _cm, re as _re, time as _t
         v = _cm.http_get('https://gkdlrkdgml-lang.github.io/donghae-office/version.json', {'t': str(_t.time())}, tries=1)
