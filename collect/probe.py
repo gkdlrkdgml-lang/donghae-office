@@ -1200,6 +1200,21 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'clr':   # 폐업률 계산 재료(국세청 연간 가동·폐업)
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        E = (D.get('life') or {}).get('economy') or {}
+        say('[CL] years %s year %s' % (E.get('years'), E.get('year')))
+        for y in E.get('years') or []:
+            A = (E.get('active') or {}).get(y) or {}; X = (E.get('closed') or {}).get(y) or {}
+            rs = []
+            for n in A:
+                a = (A.get(n) or {}).get('total'); x = (X.get(n) or {}).get('total')
+                if a and x: rs.append((round(x / (a + x) * 100, 2), n, a, x))
+            rs.sort(reverse=True)
+            say('[CL] %s %s' % (y, json.dumps(rs, ensure_ascii=False)))
+        say('[CL] kinds %s' % json.dumps(((E.get('closed') or {}).get(E.get('year')) or {}).get('동해'), ensure_ascii=False))
+        return
     if os.environ.get('PROBE_ONLY') == 'vd':   # 데이터랩 일별 방문자 마지막 날
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
