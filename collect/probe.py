@@ -1200,6 +1200,12 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'ver':   # 공개 화면 판 번호
+        import common as _cm, re as _re, time as _t
+        v = _cm.http_get('https://gkdlrkdgml-lang.github.io/donghae-office/version.json', {'t': str(_t.time())}, tries=1)
+        h = _cm.http_get('https://gkdlrkdgml-lang.github.io/donghae-office/index.html', {'t': str(_t.time())}, tries=1)
+        say('[VR] version.json %s · index APP_V %s' % (v.strip(), _re.findall(r"var APP_V = '([^']*)'", h)))
+        return
     if os.environ.get('PROBE_ONLY') == 'wk':   # 복지 종사자 카드 자료
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
