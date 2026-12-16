@@ -1200,6 +1200,13 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'wk':   # 복지 종사자 카드 자료
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        say('[WK] gen %s me %s wm %s' % (D.get('generated_at'), D.get('me'), json.dumps(D.get('welfare_manual'), ensure_ascii=False)))
+        BJ = (D.get('life') or {}).get('bokjiro') or {}
+        say('[WK] bokjiro ym %s regions %s' % (BJ.get('ym'), list((BJ.get('regions') or {}).keys())[:20]))
+        return
     if os.environ.get('PROBE_ONLY') == 'kkpend':   # 2026-12-16 아침 카톡(카카오 시간 초과로 못 보냄) 다시 보내기
         sys.path.insert(0, os.path.dirname(__file__)); import health
         msgs = ['📬 12/16 대시보드 갱신\n· dcnews → 기사 283건\n· 전력 수요 → 2026년 11월\n· 전력 사용 → 2026년 9월\n· 관광 방문자 → 2026년 11월 16일',
