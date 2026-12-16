@@ -4474,6 +4474,27 @@ function startApp() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
+  // 새 판 확인(2026-12-16): 열어 둔 화면이 오래된 판이면 새 판을 끝까지 받은 뒤에만 다시 엶. 연결이 안 되면 아무것도 안 바꿈.
+  (function () {
+    var APP_V = '__APP_V__', busy = false;
+    if (APP_V.indexOf('__') === 0 || !window.fetch) return;   // 미리보기(내 컴퓨터)에서는 안 함
+    function check() {
+      if (busy || document.hidden || navigator.onLine === false) return;
+      var a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;   // 입력 중엔 건드리지 않음
+      busy = true;
+      var ctl = window.AbortController ? new AbortController() : null; if (ctl) setTimeout(function () { ctl.abort(); }, 15000);
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store', signal: ctl && ctl.signal }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.v || j.v === APP_V) return;
+        return fetch('index.html?t=' + Date.now(), { cache: 'no-store', signal: ctl && ctl.signal }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+          if (t.indexOf("'" + j.v + "'") < 0) return;   // 새 판을 다 받았을 때만
+          var k = 'dh_reload_' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) {}
+          location.reload();
+        });
+      }).catch(function () {}).then(function () { busy = false; });
+    }
+    setTimeout(check, 8000); setInterval(check, 15 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(check, 1500); });
+  })();
   // 바탕화면·홈 화면에 앱(PWA)으로 설치: 왼쪽 아래 작은 단추(이미 앱으로 열었으면 안 보임)
   DHInstall.button(document.getElementById('stage'), 'position:absolute;left:28px;bottom:6px;z-index:5;border:1.5px solid #C9D8EE;background:#fff;color:#1B3A6B;font:inherit;font-size:13px;font-weight:800;padding:3px 12px;border-radius:999px;cursor:pointer');
   DHAuth.gate().then(function () { return DHAuth.loadData(); }).then(function (d) {

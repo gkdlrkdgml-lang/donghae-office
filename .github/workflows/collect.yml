@@ -104,6 +104,11 @@ jobs:
           for i in 1 2 3; do git push && break; git pull --rebase -X theirs || true; sleep 5; done
       - name: 공개 사이트에서 자료 파일 빼기(자료는 로그인 후 Supabase에서 받음)
         run: rm -rf web/data web/landtest.html
+      - name: 화면 판 번호 새기기(열어 둔 화면이 새 판을 알아채고 바꾸도록)
+        run: |
+          V=$(git log -1 --format=%h -- web ':!web/img/tiles')
+          echo "{\"v\": \"$V\"}" > web/version.json
+          sed -i "s/__APP_V__/$V/" web/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
