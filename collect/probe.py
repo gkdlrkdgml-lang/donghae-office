@@ -1206,6 +1206,11 @@ def main():
         say('[WK] gen %s me %s wm %s' % (D.get('generated_at'), D.get('me'), json.dumps(D.get('welfare_manual'), ensure_ascii=False)))
         BJ = (D.get('life') or {}).get('bokjiro') or {}
         say('[WK] bokjiro ym %s regions %s' % (BJ.get('ym'), list((BJ.get('regions') or {}).keys())[:20]))
+        import common as _cm
+        h = _cm.http_get('https://gkdlrkdgml-lang.github.io/donghae-office/index.html', {'v': str(__import__('time').time())}, tries=1)
+        say('[WK] pages index len %d has_wk %s has_dhs %s' % (len(h), '복지시설 종사자' in h, 'screenDhsisul' in h))
+        SO = (D.get('life') or {}).get('social') or {}
+        say('[WK] social keys %s fac_dh %s' % (list(SO.keys())[:12], json.dumps((SO.get('facilities') or {}).get('동해'), ensure_ascii=False)[:200]))
         return
     if os.environ.get('PROBE_ONLY') == 'kkpend':   # 2026-12-16 아침 카톡(카카오 시간 초과로 못 보냄) 다시 보내기
         sys.path.insert(0, os.path.dirname(__file__)); import health
