@@ -1200,6 +1200,12 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'kkpend':   # 2026-12-16 아침 카톡(카카오 시간 초과로 못 보냄) 다시 보내기
+        sys.path.insert(0, os.path.dirname(__file__)); import health
+        msgs = ['📬 12/16 대시보드 갱신\n· dcnews → 기사 283건\n· 전력 수요 → 2026년 11월\n· 전력 사용 → 2026년 9월\n· 관광 방문자 → 2026년 11월 16일',
+                '(이어서)\n· 매일 갱신: 대기, 올해 대기, 혼잡, 인허가, 철도(동해 35편), 날씨, 올해 기상']
+        say('[KK] %s' % health.kakao_send_all(['(늦게 보냄) ' + m for m in msgs]))
+        return
     if os.environ.get('PROBE_ONLY') == 'dgk':   # 공공데이터포털(apis.data.go.kr) 응답 확인
         import common as _cm, time as _t
         u = 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst'

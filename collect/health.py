@@ -105,6 +105,47 @@ def short(v, k=None):
     return '%s년 %d월' % (m.group(1), int(m.group(2))) + (' %d일' % int(m.group(3)) if m.group(3) and len(m.group(0)) > 6 else '')
 
 
+KPEND = 'cache/kakao_pending.json'   # 카톡을 못 보냈으면 여기 두고 다음 갱신 때 다시 보냄
+
+
+def kakao_send_all(msgs):
+    """카톡 보내기: 3번까지 다시 시도(10초·30초 쉬고). 끝내 실패하면 저장해 두고 다음 갱신 때 다시 보냄."""
+    import time
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import kakao, store
+    last = None
+    for i in range(3):
+        try:
+            tok = kakao.access()
+            for m in msgs:
+                kakao.send(m, tok)
+            print('카카오 보냄 %d통' % len(msgs))
+            try:
+                store.put(KPEND, b'[]', 'application/json')
+            except Exception:  # noqa: BLE001
+                pass
+            return True
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep([10, 30, 0][i])
+    store.put(KPEND, json.dumps(msgs, ensure_ascii=False).encode('utf-8'), 'application/json')
+    print('카카오 실패(다음 갱신 때 다시 보냄): %s' % last)
+    return False
+
+
+def kakao_retry():
+    """지난번에 못 보낸 카톡이 있으면 다시 보냄(매 갱신)."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import store
+        raw = store.get(KPEND)
+        msgs = json.loads(raw) if raw else []
+        if msgs:
+            kakao_send_all([m if m.startswith('(늦게') else '(늦게 보냄) ' + m for m in msgs])
+    except Exception as e:  # noqa: BLE001
+        print('카카오 다시 보내기 실패: %s' % e)
+
+
 def digest():
     p = '/tmp/digest.json'
     if not os.path.exists(p):
@@ -138,11 +179,7 @@ def digest():
                 msgs.append(cur); cur = '(이어서)'
             cur += '\n' + ln
         msgs.append(cur)
-        tok = None
-        for m in msgs:
-            tok = tok or kakao.access()
-            kakao.send(m, tok)
-        print('카카오 보냄 %d통' % len(msgs))
+        kakao_send_all(msgs)
     except Exception as e:  # noqa: BLE001
         print('카카오 실패: %s' % e)
     if not os.environ.get('GH_TOKEN'):
@@ -155,6 +192,8 @@ def digest():
 
 
 if __name__ == '__main__':
+    if not os.path.exists('/tmp/digest.json'):
+        kakao_retry()
     digest()
     if '--stale' in sys.argv:   # 감시: 수집이 오래 안 돌았을 때
         report(['정상 수집이 %s시간째 없습니다. GitHub 예약 실행이 밀린 것으로 보여 감시가 수집을 다시 시작했습니다.' % sys.argv[-1]])
