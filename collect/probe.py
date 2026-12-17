@@ -1200,6 +1200,21 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'lg1':   # 조폐공사 지역사랑상품권 API 주소 찾기
+        import common as _cm, re as _re
+        for pk in ('15108292', '15108296'):
+            try:
+                h = _cm.http_get('https://www.data.go.kr/data/%s/openapi.do' % pk, {}, tries=1, timeout=30)
+                say('[LG] %s len %d' % (pk, len(h)))
+                for m in sorted(set(_re.findall(r'https?://apis\.data\.go\.kr/[A-Za-z0-9_/]+', h)))[:20]:
+                    say('[LG] url ' + m)
+                i = h.find('swaggerJson')
+                if i > 0: say('[LG] swg ' + h[i:i + 2500].replace('\n', ' '))
+                for m in _re.findall(r'"(?:paths|operationId|summary)"[^,]{0,160}', h)[:40]:
+                    say('[LG] op ' + m)
+            except Exception as e:  # noqa: BLE001
+                say('[LG] %s 실패 %s' % (pk, str(e)[:200]))
+        return
     if os.environ.get('PROBE_ONLY') == 'clr':   # 폐업률 계산 재료(국세청 연간 가동·폐업)
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
