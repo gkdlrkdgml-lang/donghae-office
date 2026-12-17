@@ -1220,6 +1220,7 @@ def main():
         say('[S3] pairs %s' % pairs[:8])
         if not cand: return
         u6, n6 = cand[0]
+        jc = go('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': '15083033', 'publicDataDetailPk': 'uddi:86f46f63-829a-46c1-abdd-d8e66846b6da', 'fileDetailSn': '1'}).decode('utf-8', 'ignore'); JC = json.loads(jc); say('[S3] cur atch %s sn %s' % (JC.get('atchFileId'), JC.get('fileDetailSn')))
         j = ''
         for url, prm in (('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': '15083033', 'publicDataDetailPk': u6, 'fileDetailSn': n6}),
                          ('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?' + _up.urlencode({'publicDataPk': '15083033', 'publicDataDetailPk': u6, 'fileDetailSn': n6}), None)):
@@ -1233,6 +1234,7 @@ def main():
             JJ = json.loads(j); fi = JJ.get('dataSetFileDetailInfo') or {}
             say('[S3] keys %s' % {k: v for k, v in fi.items() if v not in (None, '', [], 0) and any(w in k.lower() for w in ('atch', 'file', 'sn', 'url', 'nm', 'name'))})
             say('[S3] top %s' % {k: (str(v)[:80]) for k, v in JJ.items() if k != 'dataSetFileDetailInfo'})
+            fr = JJ.get('fileDataRegistVO') or {}; say('[S3] reg %s' % {k: v for k, v in fr.items() if v not in (None, '', [], 0)})
         except Exception as e:  # noqa: BLE001
             say('[S3] json fail %s' % e); fi = {}
         a = _re.search(r'"atchFileId"\s*:\s*"([^"]+)"', j); sn = _re.search(r'"fileDetailSn"\s*:\s*"?(\d+)', j)
