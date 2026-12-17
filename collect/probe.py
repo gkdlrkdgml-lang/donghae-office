@@ -1341,6 +1341,10 @@ def main():
         for c in (S.get('changes') or [])[-3:]:
             say('[CZ] change %s->%s %s' % (c.get('from'), c.get('to'), json.dumps({r: [x.get('open'), x.get('close')] for r, x in (c.get('regions') or {}).items()}, ensure_ascii=False)))
         say('[CZ] totals %s' % json.dumps({r: x.get('total') for r, x in (S.get('regions') or {}).items()}, ensure_ascii=False))
+        LP = L.get('lpay') or {}; mm = LP.get('months') or []
+        say('[CZ] lpay at %s latest %s n %d last %s sample %s' % (LP.get('at'), LP.get('latest'), len(mm), json.dumps(mm[-1:], ensure_ascii=False), LP.get('sample')))
+        ind = [i for i in (D.get('indicators') or []) if i.get('id') == 'biz_close_rate']
+        say('[CZ] biz_close_rate %s' % (json.dumps({k: ind[0].get(k) for k in ('basis', 'me')}, ensure_ascii=False)[:300] if ind else '없음'))
         return
     if os.environ.get('PROBE_ONLY') == 'lg5':   # 동해페이 수집기 시험(저장 안 함) + 연령대 코드 설명
         import sources as _sr, common as _cm, re as _r
