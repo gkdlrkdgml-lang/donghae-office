@@ -1262,7 +1262,8 @@ def main():
         say('[S3] file %d bytes %r' % (len(z), z[:4]))
         zf = _z.ZipFile(_io.BytesIO(z)); names = zf.namelist(); say('[S3] names %s' % names)
         gw = [n for n in names if '강원' in n] or names
-        b = _st.get('cache/stores_snap.json')
+        b = _st.get('cache/stores_snap.json') or _st.get('cache/stores_snap.json.gz') or b''
+        say('[S3] snap bytes %d %r' % (len(b), b[:6]))
         try: b = _g.decompress(b)
         except Exception: pass
         P = json.loads(b).get('ids') or {}
