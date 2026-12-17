@@ -1200,6 +1200,28 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'lg2':   # 지역사랑상품권: 요청 변수 + 동해 자료 받아 보기
+        import common as _cm, re as _re
+        K = os.environ.get('DATA_GO_KR_KEY', '')
+        for pk, base, op in (('15108292', 'https://apis.data.go.kr/B190001/localGiftsPaymentV3', '/paymentsV3'), ('15108296', 'https://apis.data.go.kr/B190001/localGiftsOperateV2', '/operationsV2')):
+            h = _cm.http_get('https://www.data.go.kr/data/%s/openapi.do' % pk, {}, tries=1, timeout=30)
+            i = h.find('swaggerJson = `'); j = h.find('`', i + 16)
+            try:
+                sw = json.loads(h[i + 15:j].replace('\\\\', '\\'))
+                prm = sw['paths'][op]['get'].get('parameters', [])
+                say('[LG] %s params %s' % (op, json.dumps([(q.get('name'), q.get('required'), (q.get('description') or '')[:40]) for q in prm], ensure_ascii=False)))
+            except Exception as e:  # noqa: BLE001
+                say('[LG] %s 명세 읽기 실패 %s · %s' % (op, e, h[i:i + 200]))
+            for rg in ('51170', '42170'):
+                for extra in ({'cond[usage_rgn_cd::EQ]': rg}, {'usage_rgn_cd': rg}):
+                    q = {'serviceKey': K, 'page': 1, 'perPage': 5, 'returnType': 'JSON', 'type': 'json', 'pageNo': 1, 'numOfRows': 5}
+                    q.update(extra)
+                    try:
+                        r = _cm.http_get(base + op, q, tries=1, timeout=30)
+                        say('[LG] %s %s %s → %s' % (op, rg, list(extra)[0], r[:600].replace(K, 'KEY') if K else r[:600]))
+                    except Exception as e:  # noqa: BLE001
+                        say('[LG] %s %s %s 실패 %s' % (op, rg, list(extra)[0], str(e)[:200].replace(K, 'KEY') if K else str(e)[:200]))
+        return
     if os.environ.get('PROBE_ONLY') == 'lg1':   # 조폐공사 지역사랑상품권 API 주소 찾기
         import common as _cm, re as _re
         for pk in ('15108292', '15108296'):
