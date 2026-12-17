@@ -1200,6 +1200,24 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'sfile4':   # 다운로드 함수 내용 찾기(읽기만)
+        import re as _re, urllib.request as _u
+        def gt(u):
+            for k in range(4):
+                try: return _u.urlopen(_u.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=90).read().decode('utf-8', 'ignore')
+                except Exception: import time; time.sleep(15)
+            return ''
+        h = gt('https://www.data.go.kr/data/15083033/fileData.do')
+        srcs = [x for x in _re.findall(r'<script[^>]+src="([^"]+)"', h) if 'tcs' in x or 'dss' in x or 'file' in x.lower() or 'detail' in x.lower()]
+        say('[S4] srcs %s' % srcs)
+        for sc in srcs:
+            js = gt('https://www.data.go.kr' + sc if sc.startswith('/') else sc)
+            for kw in ('fn_fileDataDown', 'openFileDetailPopup', 'fileDownload.do', 'selectFileDataDownload', 'histSn', 'HistSn'):
+                for m in list(_re.finditer(kw, js))[:3]:
+                    say('[S4] %s %s … %s' % (sc[-30:], kw, _re.sub(r'\s+', ' ', js[m.start():m.start() + 700])))
+        for m in list(_re.finditer('openFileDetailPopup', h))[:3]:
+            say('[S4] page … %s' % _re.sub(r'\s+', ' ', h[m.start():m.start() + 700]))
+        return
     if os.environ.get('PROBE_ONLY') == 'sfile3':   # 주기성 과거 데이터 목록 → 2026-06-30 파일 받아 9월 목록과 비교(읽기만)
         import re as _re, urllib.request as _u, urllib.parse as _up, http.cookiejar as _cj, store as _st, gzip as _g, zipfile as _z, io as _io, csv as _csv
         op = _u.build_opener(_u.HTTPCookieProcessor(_cj.CookieJar())); H = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.data.go.kr/data/15083033/fileData.do', 'X-Requested-With': 'XMLHttpRequest'}
