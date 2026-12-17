@@ -1200,6 +1200,18 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'fdump':   # 화면 확인용: 경제 화면에 필요한 실제 값만 로그로(공개 통계·집계값만)
+        import urllib.request as _u, gzip as _g
+        sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
+        b = _u.urlopen(_u.Request('https://zkdsystvrakicrkckcrd.supabase.co/storage/v1/object/dash/data/data.json.gz', headers={'apikey': sk, 'Authorization': 'Bearer ' + sk}), timeout=60).read()
+        try: b = _g.decompress(b)
+        except Exception: pass
+        D = json.loads(b); L = D.get('life') or {}
+        out = {'me': D.get('me'), 'life': {k: L.get(k) for k in ('licenses', 'stores', 'lpay', 'economy', 'tasis', 'employ')}, 'indicators': [i for i in (D.get('indicators') or []) if i.get('id') in ('biz_close_rate', 'biz_active', 'emp_rate', 'biz_new', 'biz_net', 'biz_yoy')]}
+        if out['life'].get('stores'): out['life']['stores'] = {k: v for k, v in out['life']['stores'].items() if k != 'regions'} | {'regions': {n: {'total': r.get('total')} for n, r in (L['stores'].get('regions') or {}).items()}}
+        t = json.dumps(out, ensure_ascii=False)
+        for i in range(0, len(t), 3000): say('[FD]%05d %s' % (i // 3000, t[i:i + 3000]))
+        return
     if os.environ.get('PROBE_ONLY') == 'sfile4':   # 다운로드 함수 내용 찾기(읽기만)
         import re as _re, urllib.request as _u
         def gt(u):
