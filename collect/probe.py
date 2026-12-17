@@ -1344,12 +1344,14 @@ def main():
         return
     if os.environ.get('PROBE_ONLY') == 'lg2':   # 지역사랑상품권: 요청 변수 + 동해 자료 받아 보기
         import common as _cm, re as _re
-        K = os.environ.get('DATA_GO_KR_KEY', '')
+        import urllib.parse as _up
+        K = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())   # 다른 수집기와 같이 풀어서 넘김(두 번 인코딩 방지)
         for pk, base, op in (('15108292', 'https://apis.data.go.kr/B190001/localGiftsPaymentV3', '/paymentsV3'), ('15108296', 'https://apis.data.go.kr/B190001/localGiftsOperateV2', '/operationsV2')):
             h = _cm.http_get('https://www.data.go.kr/data/%s/openapi.do' % pk, {}, tries=1, timeout=30)
             i = h.find('swaggerJson = `'); j = h.find('`', i + 16)
             try:
                 sw = json.loads(h[i + 15:j].replace('\\\\', '\\'))
+                say('[LG] %s host %s base %s paths %s' % (pk, sw.get('host'), sw.get('basePath'), list((sw.get('paths') or {}).keys())))
                 prm = sw['paths'][op]['get'].get('parameters', [])
                 say('[LG] %s params %s' % (op, json.dumps([(q.get('name'), q.get('required'), (q.get('description') or '')[:40]) for q in prm], ensure_ascii=False)))
             except Exception as e:  # noqa: BLE001
