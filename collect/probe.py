@@ -1342,6 +1342,16 @@ def main():
             say('[CZ] change %s->%s %s' % (c.get('from'), c.get('to'), json.dumps({r: [x.get('open'), x.get('close')] for r, x in (c.get('regions') or {}).items()}, ensure_ascii=False)))
         say('[CZ] totals %s' % json.dumps({r: x.get('total') for r, x in (S.get('regions') or {}).items()}, ensure_ascii=False))
         return
+    if os.environ.get('PROBE_ONLY') == 'lg5':   # 동해페이 수집기 시험(저장 안 함) + 연령대 코드 설명
+        import sources as _sr, common as _cm, re as _r
+        R = _sr.lpay({}, pop=None)
+        say('[L5] JSON ' + json.dumps(R, ensure_ascii=False))
+        for pk in ('15108292', '15108296'):
+            h = _cm.http_get('https://www.data.go.kr/data/%s/openapi.do' % pk, {}, tries=2, timeout=40)
+            for kw in ('par_ag', '연령', 'mbl_joiner', '가입자', 'card_pblcn', 'mbl_user_cnt'):
+                for m in list(_r.finditer(kw, h))[:2]:
+                    say('[L5] %s %s … %s' % (pk, kw, _r.sub(r'\s+', ' ', _r.sub(r'<[^>]+>', ' ', h[max(0, m.start() - 100):m.start() + 250]))))
+        return
     if os.environ.get('PROBE_ONLY') == 'lg4':   # 동해페이: 최신 달 찾기
         import common as _cm, urllib.parse as _up
         K = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
