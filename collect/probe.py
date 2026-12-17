@@ -1357,12 +1357,12 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[LG] %s 명세 읽기 실패 %s · %s' % (op, e, h[i:i + 200]))
             for rg in ('51170', '42170'):
-                for extra in ({'cond[usage_rgn_cd::EQ]': rg}, {'usage_rgn_cd': rg}):
+                for extra in ({'cond[usage_rgn_cd::EQ]': rg}, {'usage_rgn_cd': rg}, {}):
                     q = {'serviceKey': K, 'page': 1, 'perPage': 5, 'returnType': 'JSON', 'type': 'json', 'pageNo': 1, 'numOfRows': 5}
                     q.update(extra)
                     try:
                         r = _cm.http_get(base + op, q, tries=1, timeout=30)
-                        say('[LG] %s %s %s → %s' % (op, rg, list(extra)[0], r[:600].replace(K, 'KEY') if K else r[:600]))
+                        import re as _r2; say('[LG] %s %s %s → %d자 %s' % (op, rg, list(extra)[0], len(r), _r2.sub(r'\s+', ' ', _r2.sub(r'<[^>]+>', ' ', r))[:500].replace(K, 'KEY') if r.lstrip().startswith('<!') else r[:600].replace(K, 'KEY')))
                     except Exception as e:  # noqa: BLE001
                         say('[LG] %s %s %s 실패 %s' % (op, rg, list(extra)[0], str(e)[:200].replace(K, 'KEY') if K else str(e)[:200]))
         return
