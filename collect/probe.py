@@ -1233,6 +1233,10 @@ def main():
         dp = 'uddi:86f46f63-829a-46c1-abdd-d8e66846b6da'
         hh = go('https://www.data.go.kr/tcs/dss/selectHistAndCsvData.do', {'publicDataPk': '15083033', 'publicDataDetailPk': dp}).decode('utf-8', 'ignore')
         say('[S3] hist len %d' % len(hh))
+        for kw in ('url', 'ajax', 'openFileDetailPopup', 'fn_'):
+            for m in list(_re.finditer(kw, hh))[:6]:
+                if kw == 'openFileDetailPopup' and 'class=' in hh[m.start() - 30:m.start()]: continue
+                say('[S3] js %s … %s' % (kw, _re.sub(r'\s+', ' ', hh[max(0, m.start() - 80):m.start() + 400])))
         pairs = []
         for m in _re.finditer(r'data-public-pk="(uddi:[0-9a-f-]+)"\s+data-public-detail-sn="(\d+)"', hh):
             d = _re.search(r'_(\d{8})', hh[m.end():m.end() + 400])
