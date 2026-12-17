@@ -1203,8 +1203,14 @@ def main():
     if os.environ.get('PROBE_ONLY') == 'sfile3':   # 주기성 과거 데이터 목록 → 2026-06-30 파일 받아 9월 목록과 비교(읽기만)
         import re as _re, urllib.request as _u, urllib.parse as _up, http.cookiejar as _cj, store as _st, gzip as _g, zipfile as _z, io as _io, csv as _csv
         op = _u.build_opener(_u.HTTPCookieProcessor(_cj.CookieJar())); H = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.data.go.kr/data/15083033/fileData.do', 'X-Requested-With': 'XMLHttpRequest'}
-        def go(u, data=None, t=60):
-            return op.open(_u.Request(u, data=_up.urlencode(data).encode() if data else None, headers=H), timeout=t).read()
+        def go(u, data=None, t=90):
+            import time as _tm
+            for k in range(5):
+                try:
+                    return op.open(_u.Request(u, data=_up.urlencode(data).encode() if data else None, headers=H), timeout=t).read()
+                except Exception as e:  # noqa: BLE001
+                    say('[S3] retry %d %s' % (k, str(e)[:60])); _tm.sleep(20)
+            raise RuntimeError('data.go.kr 응답 없음')
         go('https://www.data.go.kr/data/15083033/fileData.do')
         dp = 'uddi:86f46f63-829a-46c1-abdd-d8e66846b6da'
         hh = go('https://www.data.go.kr/tcs/dss/selectHistAndCsvData.do', {'publicDataPk': '15083033', 'publicDataDetailPk': dp}).decode('utf-8', 'ignore')
