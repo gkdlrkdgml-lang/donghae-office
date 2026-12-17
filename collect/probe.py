@@ -1200,6 +1200,16 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'sfile2':   # 공공데이터포털 상가정보 페이지에서 지난 분기 파일 단서 찾기(읽기만)
+        import re as _re, urllib.request as _u
+        def gt(u):
+            return _u.urlopen(_u.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read().decode('utf-8', 'ignore')
+        h = gt('https://www.data.go.kr/data/15083033/fileData.do')
+        say('[S2] len %d' % len(h))
+        for kw in ('uddi:', '주기성', 'fileDownload', 'fn_fileData', 'Hist', 'hist', 'atchFile', 'download'):
+            for m in list(_re.finditer(_re.escape(kw), h))[:4]:
+                say('[S2] %s … %s' % (kw, h[max(0, m.start() - 120):m.start() + 160].replace('\n', ' ')))
+        return
     if os.environ.get('PROBE_ONLY') == 'sfile':   # 상가정보 파일(공공데이터포털, 지난 분기) ↔ 저장된 9월 목록 비교(읽기만)
         import store as _st, gzip as _g, re as _re, zipfile as _z, io as _io, csv as _csv, urllib.request as _u
         b = _st.get('cache/stores_snap.json') or _st.get('cache/stores_snap.json.gz')
