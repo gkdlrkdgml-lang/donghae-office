@@ -1200,6 +1200,22 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'fin27':   # 2027 당초예산: 지방재정365 원본에 강원 몇 곳 올라왔나(읽기만)
+        import sources as _s
+        S, C = settings(), codes()
+        for key in ('finance', 'budget_accounts'):
+            src = S['sources'][key]
+            for y in ('2027', '2026'):
+                try:
+                    rr = [r for r in _s._call(src, {'fyr': y}, '%s_%s' % (key, y)) if r.get('fyr')]
+                    gw = [r for r in rr if '강원' in str(r.get('wa_laf_hg_nm', '') or r.get('sido_nm', '') or json.dumps(r, ensure_ascii=False))]
+                    nm = sorted(set(str(r.get('laf_hg_nm') or r.get('sgg_nm') or '') for r in gw))
+                    say('[F7] %s %s 전체 %d · 강원 %d줄 · 시군 %d %s' % (key, y, len(rr), len(gw), len(nm), nm[:20]))
+                    dh = [r for r in gw if '동해' in json.dumps(r, ensure_ascii=False)]
+                    if dh: say('[F7]   동해 %s' % json.dumps(dh[0], ensure_ascii=False)[:400])
+                except Exception as e:  # noqa: BLE001
+                    say('[F7] %s %s 실패 %s' % (key, y, str(e)[:200]))
+        return
     if os.environ.get('PROBE_ONLY') == 'wpchk':   # 위판: 저장된 달 + 원본 swagger에 올라온 달(읽기만)
         import urllib.request as _u, gzip as _g, common as _cm, re as _r
         sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
