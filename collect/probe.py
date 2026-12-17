@@ -1200,6 +1200,20 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'finfinal':   # 지방재정365 최종(JFIED)·세입예산(ARBGT) 2026 내용 확인(읽기만)
+        import sources as _s
+        S, C = settings(), codes()
+        for key in ('finance_final', 'budget_accounts', 'finance'):
+            src = S['sources'][key]
+            for y in ('2026', '2025'):
+                try:
+                    rr = [r for r in _s._call(src, {'fyr': y}, '%s_%s' % (key, y)) if r.get('fyr')]
+                    dh = [r for r in rr if '동해' in str(r.get('laf_hg_nm'))]
+                    say('[FF] %s %s 전체 %d · 항목 %s' % (key, y, len(rr), sorted(rr[0].keys()) if rr else []))
+                    if dh: say('[FF]   동해 %s' % json.dumps(dh[0], ensure_ascii=False)[:400])
+                except Exception as e:  # noqa: BLE001
+                    say('[FF] %s %s 실패 %s' % (key, y, str(e)[:200]))
+        return
     if os.environ.get('PROBE_ONLY') == 'fin27':   # 2027 당초예산: 지방재정365 원본에 강원 몇 곳 올라왔나(읽기만)
         import sources as _s
         S, C = settings(), codes()
