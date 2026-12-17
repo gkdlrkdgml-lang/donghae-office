@@ -1229,6 +1229,12 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[S3] try fail %s' % str(e)[:120])
         say('[S3] dl json %s' % j[:300])
+        try:
+            JJ = json.loads(j); fi = JJ.get('dataSetFileDetailInfo') or {}
+            say('[S3] keys %s' % {k: v for k, v in fi.items() if v not in (None, '', [], 0) and any(w in k.lower() for w in ('atch', 'file', 'sn', 'url', 'nm', 'name'))})
+            say('[S3] top %s' % {k: (str(v)[:80]) for k, v in JJ.items() if k != 'dataSetFileDetailInfo'})
+        except Exception as e:  # noqa: BLE001
+            say('[S3] json fail %s' % e); fi = {}
         a = _re.search(r'"atchFileId"\s*:\s*"([^"]+)"', j); sn = _re.search(r'"fileDetailSn"\s*:\s*"?(\d+)', j)
         if not a: return
         z = go('https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=%s&fileDetailSn=%s' % (a.group(1), sn.group(1) if sn else '1'), t=900)
