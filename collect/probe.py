@@ -1248,25 +1248,16 @@ def main():
         say('[S3] pairs %s' % pairs[:8])
         if not cand: return
         u6, n6 = cand[0]
-        jc = go('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': '15083033', 'publicDataDetailPk': 'uddi:86f46f63-829a-46c1-abdd-d8e66846b6da', 'fileDetailSn': '1'}).decode('utf-8', 'ignore'); JC = json.loads(jc); say('[S3] cur atch %s sn %s' % (JC.get('atchFileId'), JC.get('fileDetailSn')))
-        j = ''
-        for url, prm in (('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': '15083033', 'publicDataDetailPk': u6, 'fileDetailSn': n6}),
-                         ('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?' + _up.urlencode({'publicDataPk': '15083033', 'publicDataDetailPk': u6, 'fileDetailSn': n6}), None)):
-            try:
-                j = go(url, prm).decode('utf-8', 'ignore'); say('[S3] try %s → %s' % (url[:60], j[:250]))
-                if 'atchFileId' in j: break
-            except Exception as e:  # noqa: BLE001
-                say('[S3] try fail %s' % str(e)[:120])
-        say('[S3] dl json %s' % j[:300])
-        try:
-            JJ = json.loads(j); fi = JJ.get('dataSetFileDetailInfo') or {}
-            say('[S3] keys %s' % {k: v for k, v in fi.items() if v not in (None, '', [], 0) and any(w in k.lower() for w in ('atch', 'file', 'sn', 'url', 'nm', 'name'))})
-            say('[S3] top %s' % {k: (str(v)[:80]) for k, v in JJ.items() if k != 'dataSetFileDetailInfo'})
-            fr = JJ.get('fileDataRegistVO') or {}; say('[S3] reg %s' % {k: v for k, v in fr.items() if v not in (None, '', [], 0)})
-        except Exception as e:  # noqa: BLE001
-            say('[S3] json fail %s' % e); fi = {}
-        a = _re.search(r'"atchFileId"\s*:\s*"([^"]+)"', j); sn = _re.search(r'"fileDetailSn"\s*:\s*"?(\d+)', j)
-        if not a: return
+        ph = go('https://www.data.go.kr/tcs/dss/selectDpkDetailInfo.do', {'publicDataDetailPk': u6, 'publicDataHistSn': n6}).decode('utf-8', 'ignore')
+        fd = _re.findall(r"fn_fileDataDown\(([^)]*)\)", ph); say('[S3] popup calls %s' % fd[:3])
+        args = [x.strip().strip("'\"") for x in (fd[0].split(',') if fd else [])]
+        if len(args) < 4 or not args[2]: return
+        j = go('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': args[0], 'publicDataDetailPk': args[1], 'atchFileId': args[2], 'fileDetailSn': args[3], 'publicDataTyCode': 'PR0051'}).decode('utf-8', 'ignore')
+        JJ = json.loads(j); say('[S3] dl status %s atch %s sn %s' % (JJ.get('status'), JJ.get('atchFileId'), JJ.get('fileDetailSn')))
+        class _A: pass
+        a = _A(); a.group = lambda k=1: JJ.get('atchFileId') or args[2]
+        class _S: pass
+        sn = _S(); sn.group = lambda k=1: str(JJ.get('fileDetailSn') or args[3])
         z = go('https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=%s&fileDetailSn=%s' % (a.group(1), sn.group(1) if sn else '1'), t=900)
         say('[S3] file %d bytes %r' % (len(z), z[:4]))
         zf = _z.ZipFile(_io.BytesIO(z)); names = zf.namelist(); say('[S3] names %s' % names)
