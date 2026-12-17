@@ -1200,6 +1200,49 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'sfile3':   # 주기성 과거 데이터 목록 → 2026-06-30 파일 받아 9월 목록과 비교(읽기만)
+        import re as _re, urllib.request as _u, urllib.parse as _up, http.cookiejar as _cj, store as _st, gzip as _g, zipfile as _z, io as _io, csv as _csv
+        op = _u.build_opener(_u.HTTPCookieProcessor(_cj.CookieJar())); H = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.data.go.kr/data/15083033/fileData.do', 'X-Requested-With': 'XMLHttpRequest'}
+        def go(u, data=None, t=60):
+            return op.open(_u.Request(u, data=_up.urlencode(data).encode() if data else None, headers=H), timeout=t).read()
+        go('https://www.data.go.kr/data/15083033/fileData.do')
+        dp = 'uddi:86f46f63-829a-46c1-abdd-d8e66846b6da'
+        hh = go('https://www.data.go.kr/tcs/dss/selectHistAndCsvData.do', {'publicDataPk': '15083033', 'publicDataDetailPk': dp}).decode('utf-8', 'ignore')
+        say('[S3] hist len %d' % len(hh))
+        pairs = _re.findall(r"(\d{8})[^']{0,400}?'(uddi:[0-9a-f-]+)'", hh) or []
+        for m in _re.finditer(r'uddi:[0-9a-f-]+', hh):
+            say('[S3] ctx … %s' % _re.sub(r'\s+', ' ', hh[max(0, m.start() - 220):m.end() + 40])[:300])
+            if m.start() > 6000: break
+        cand = [u for d, u in pairs if d.startswith('202606')] or [u for d, u in pairs if d >= '20260601' and d < '20260701']
+        say('[S3] pairs %s' % pairs[:8])
+        if not cand: return
+        u6 = cand[0]
+        j = go('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': '15083033', 'publicDataDetailPk': u6, 'fileDetailSn': '1'}).decode('utf-8', 'ignore')
+        say('[S3] dl json %s' % j[:300])
+        a = _re.search(r'"atchFileId"\s*:\s*"([^"]+)"', j); sn = _re.search(r'"fileDetailSn"\s*:\s*"?(\d+)', j)
+        if not a: return
+        z = go('https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=%s&fileDetailSn=%s' % (a.group(1), sn.group(1) if sn else '1'), t=900)
+        say('[S3] file %d bytes %r' % (len(z), z[:4]))
+        zf = _z.ZipFile(_io.BytesIO(z)); names = zf.namelist(); say('[S3] names %s' % names)
+        gw = [n for n in names if '강원' in n] or names
+        b = _st.get('cache/stores_snap.json')
+        try: b = _g.decompress(b)
+        except Exception: pass
+        P = json.loads(b).get('ids') or {}
+        old = {}
+        for n in gw:
+            raw = zf.read(n)
+            try: txt = raw.decode('utf-8-sig')
+            except Exception: txt = raw.decode('cp949', 'ignore')
+            rd = _csv.reader(_io.StringIO(txt)); hd = next(rd); say('[S3] cols %s' % hd[:14])
+            ci, si, gi = hd.index('상가업소번호'), hd.index('시도명'), hd.index('시군구명')
+            for row in rd:
+                if len(row) > gi and '강원' in row[si]:
+                    g = _re.sub(r'(시|군)$', '', row[gi].split()[0]); old.setdefault(g, set()).add(row[ci])
+        for g in sorted(P):
+            o, c = old.get(g) or set(), set(P[g])
+            say('[S3] %s 6월 %d · 9월 %d · 폐업 %d · 신규 %d · 폐업률 %.2f%%' % (g, len(o), len(c), len(o - c), len(c - o), (len(o - c) / len(o) * 100) if o else -1))
+        return
     if os.environ.get('PROBE_ONLY') == 'sfile2':   # 공공데이터포털 상가정보 페이지에서 지난 분기 파일 단서 찾기(읽기만)
         import re as _re, urllib.request as _u
         def gt(u):
