@@ -1346,7 +1346,7 @@ def main():
         import common as _cm, urllib.parse as _up
         K = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
         for base in ('https://apis.data.go.kr/B190001/localGiftsPaymentV3/paymentsV3', 'https://apis.data.go.kr/B190001/localGiftsOperateV2/operationsV2'):
-            for extra in ({'cond[usage_rgn_cd::EQ]': '51170', 'cond[crtr_ym::GTE]': '202501'}, {'cond[crtr_ym::GTE]': '202609'}):
+            for extra in ({'cond[usage_rgn_cd::EQ]': '51170', 'cond[crtr_ym::GTE]': '202608'}, {'cond[usage_rgn_cd::EQ]': '51170', 'cond[crtr_ym::GTE]': '202610'}):
                 q = {'serviceKey': K, 'page': 1, 'perPage': 1000, 'returnType': 'JSON'}; q.update(extra)
                 try:
                     j = json.loads(_cm.kr_get(base, q)); d = j.get('data') or []
