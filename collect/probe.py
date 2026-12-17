@@ -1342,6 +1342,19 @@ def main():
             say('[CZ] change %s->%s %s' % (c.get('from'), c.get('to'), json.dumps({r: [x.get('open'), x.get('close')] for r, x in (c.get('regions') or {}).items()}, ensure_ascii=False)))
         say('[CZ] totals %s' % json.dumps({r: x.get('total') for r, x in (S.get('regions') or {}).items()}, ensure_ascii=False))
         return
+    if os.environ.get('PROBE_ONLY') == 'lg3':   # 동해페이: 서울 중계로 불러 보기
+        import common as _cm, urllib.parse as _up, re as _r
+        K = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+        for base in ('https://apis.data.go.kr/B190001/localGiftsPaymentV3/paymentsV3', 'https://apis.data.go.kr/B190001/localGiftsOperateV2/operationsV2'):
+            for extra in ({}, {'cond[usage_rgn_cd::EQ]': '51170'}, {'cond[usage_rgn_cd::EQ]': '42170'}):
+                q = {'serviceKey': K, 'page': 1, 'perPage': 3, 'returnType': 'JSON'}; q.update(extra)
+                try:
+                    r = _cm.kr_get(base, q)
+                    t = _r.sub(r'\s+', ' ', _r.sub(r'<[^>]+>', ' ', _r.sub(r'(?s)<style.*?</style>', '', r))) if r.lstrip().startswith('<') else r
+                    say('[L3] %s %s → %s' % (base[-12:], extra, t[:700].replace(K, 'KEY')))
+                except Exception as e:  # noqa: BLE001
+                    say('[L3] %s %s 실패 %s' % (base[-12:], extra, str(e)[:200].replace(K, 'KEY')))
+        return
     if os.environ.get('PROBE_ONLY') == 'lg2':   # 지역사랑상품권: 요청 변수 + 동해 자료 받아 보기
         import common as _cm, re as _re
         import urllib.parse as _up
