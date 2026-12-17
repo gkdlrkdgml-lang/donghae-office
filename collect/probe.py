@@ -1200,6 +1200,20 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'wpchk':   # 위판: 저장된 달 + 원본 swagger에 올라온 달(읽기만)
+        import urllib.request as _u, gzip as _g, common as _cm, re as _r
+        sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
+        b = _u.urlopen(_u.Request('https://zkdsystvrakicrkckcrd.supabase.co/storage/v1/object/dash/data/data.json.gz', headers={'apikey': sk, 'Authorization': 'Bearer ' + sk}), timeout=60).read()
+        try: b = _g.decompress(b)
+        except Exception: pass
+        W = ((json.loads(b).get('life') or {}).get('wipan')) or {}
+        say('[WC] saved at %s errors %s months %s' % (W.get('at'), W.get('errors'), sorted(W.get('months') or {})[-4:]))
+        dd = sorted(((W.get('daily') or {}) if isinstance(W.get('daily'), dict) else {}).keys())[-3:]
+        say('[WC] daily last %s keys %s' % (dd, list(W.keys())))
+        sw = json.loads(_cm.http_get('https://infuser.odcloud.kr/oas/docs', {'namespace': '15102792/v1'}, tries=3, timeout=60))
+        tl = sorted(set(_r.findall(r'(\d{8})', ' '.join((v.get('get') or {}).get('summary', '') for v in (sw.get('paths') or {}).values()))))
+        say('[WC] swagger 날짜 %s · paths %d' % (tl[-5:], len(sw.get('paths') or {})))
+        return
     if os.environ.get('PROBE_ONLY') == 'portchk':   # 항만: 저장된 달 + 원본 API 최신 달 확인(읽기만)
         import urllib.request as _u, gzip as _g, port as _pt, common as _cm
         sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
