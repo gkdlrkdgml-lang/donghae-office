@@ -1209,7 +1209,10 @@ def main():
         dp = 'uddi:86f46f63-829a-46c1-abdd-d8e66846b6da'
         hh = go('https://www.data.go.kr/tcs/dss/selectHistAndCsvData.do', {'publicDataPk': '15083033', 'publicDataDetailPk': dp}).decode('utf-8', 'ignore')
         say('[S3] hist len %d' % len(hh))
-        pairs = [(d, u, n) for u, n, d in _re.findall(r'data-public-pk="(uddi:[0-9a-f-]+)" data-public-detail-sn="(\d+)">\s*[^<]*?_(\d{8})', hh)]
+        pairs = []
+        for m in _re.finditer(r'data-public-pk="(uddi:[0-9a-f-]+)"\s+data-public-detail-sn="(\d+)"', hh):
+            d = _re.search(r'_(\d{8})', hh[m.end():m.end() + 400])
+            if d: pairs.append((d.group(1), m.group(1), m.group(2)))
         for m in _re.finditer(r'uddi:[0-9a-f-]+', hh):
             say('[S3] ctx … %s' % _re.sub(r'\s+', ' ', hh[max(0, m.start() - 220):m.end() + 40])[:300])
             if m.start() > 6000: break
