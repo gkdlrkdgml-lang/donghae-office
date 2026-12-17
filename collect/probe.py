@@ -1200,6 +1200,26 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'portchk':   # 항만: 저장된 달 + 원본 API 최신 달 확인(읽기만)
+        import urllib.request as _u, gzip as _g, port as _pt, common as _cm
+        sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
+        b = _u.urlopen(_u.Request('https://zkdsystvrakicrkckcrd.supabase.co/storage/v1/object/dash/data/data.json.gz', headers={'apikey': sk, 'Authorization': 'Bearer ' + sk}), timeout=60).read()
+        try: b = _g.decompress(b)
+        except Exception: pass
+        P = ((json.loads(b).get('life') or {}).get('port')) or {}
+        say('[PC] saved at %s keys %s' % (P.get('at'), list(P.keys())))
+        for k in ('vessel', 'cargo', 'items'):
+            v = P.get(k)
+            if isinstance(v, dict): say('[PC] %s 달 %s' % (k, sorted(v)[-4:]))
+            elif isinstance(v, list): say('[PC] %s list %d last %s' % (k, len(v), json.dumps(v[-1:], ensure_ascii=False)[:200]))
+        for path, prm in (('SsopVsslEtryndHarbor2/YM', 'ym'), ('SsopCargFrghtCoastal2/Ym', 'ym')):
+            for ym in ('202610', '202611', '202612'):
+                try:
+                    t = _cm.http_get(_pt.B + path, {'serviceKey': _pt._key(), 'pageNo': '1', 'numOfRows': '3', 'sym': ym, 'eym': ym}, tries=2, timeout=60)
+                    import re as _r; say('[PC] %s %s → total %s · ym %s' % (path, ym, _pt._tag(t, 'totalCount'), sorted(set(_r.findall(r'<useYm>(\d+)</useYm>', t)))))
+                except Exception as e:  # noqa: BLE001
+                    say('[PC] %s %s 실패 %s' % (path, ym, str(e)[:150]))
+        return
     if os.environ.get('PROBE_ONLY') == 'fdump':   # 화면 확인용: 경제 화면에 필요한 실제 값만 로그로(공개 통계·집계값만)
         import urllib.request as _u, gzip as _g
         sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
