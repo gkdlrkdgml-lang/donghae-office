@@ -1209,15 +1209,22 @@ def main():
         dp = 'uddi:86f46f63-829a-46c1-abdd-d8e66846b6da'
         hh = go('https://www.data.go.kr/tcs/dss/selectHistAndCsvData.do', {'publicDataPk': '15083033', 'publicDataDetailPk': dp}).decode('utf-8', 'ignore')
         say('[S3] hist len %d' % len(hh))
-        pairs = _re.findall(r"(\d{8})[^']{0,400}?'(uddi:[0-9a-f-]+)'", hh) or []
+        pairs = [(d, u, n) for u, n, d in _re.findall(r'data-public-pk="(uddi:[0-9a-f-]+)" data-public-detail-sn="(\d+)">\s*[^<]*?_(\d{8})', hh)]
         for m in _re.finditer(r'uddi:[0-9a-f-]+', hh):
             say('[S3] ctx … %s' % _re.sub(r'\s+', ' ', hh[max(0, m.start() - 220):m.end() + 40])[:300])
             if m.start() > 6000: break
-        cand = [u for d, u in pairs if d.startswith('202606')] or [u for d, u in pairs if d >= '20260601' and d < '20260701']
+        cand = [(u, n) for d, u, n in pairs if d == '20260630']
         say('[S3] pairs %s' % pairs[:8])
         if not cand: return
-        u6 = cand[0]
-        j = go('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': '15083033', 'publicDataDetailPk': u6, 'fileDetailSn': '1'}).decode('utf-8', 'ignore')
+        u6, n6 = cand[0]
+        j = ''
+        for url, prm in (('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': '15083033', 'publicDataDetailPk': u6, 'fileDetailSn': n6}),
+                         ('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do?' + _up.urlencode({'publicDataPk': '15083033', 'publicDataDetailPk': u6, 'fileDetailSn': n6}), None)):
+            try:
+                j = go(url, prm).decode('utf-8', 'ignore'); say('[S3] try %s → %s' % (url[:60], j[:250]))
+                if 'atchFileId' in j: break
+            except Exception as e:  # noqa: BLE001
+                say('[S3] try fail %s' % str(e)[:120])
         say('[S3] dl json %s' % j[:300])
         a = _re.search(r'"atchFileId"\s*:\s*"([^"]+)"', j); sn = _re.search(r'"fileDetailSn"\s*:\s*"?(\d+)', j)
         if not a: return
