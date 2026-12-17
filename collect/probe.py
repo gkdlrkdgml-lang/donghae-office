@@ -1342,6 +1342,27 @@ def main():
             say('[CZ] change %s->%s %s' % (c.get('from'), c.get('to'), json.dumps({r: [x.get('open'), x.get('close')] for r, x in (c.get('regions') or {}).items()}, ensure_ascii=False)))
         say('[CZ] totals %s' % json.dumps({r: x.get('total') for r, x in (S.get('regions') or {}).items()}, ensure_ascii=False))
         return
+    if os.environ.get('PROBE_ONLY') == 'lg4':   # 동해페이: 최신 달 찾기
+        import common as _cm, urllib.parse as _up
+        K = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+        for base in ('https://apis.data.go.kr/B190001/localGiftsPaymentV3/paymentsV3', 'https://apis.data.go.kr/B190001/localGiftsOperateV2/operationsV2'):
+            for extra in ({'cond[usage_rgn_cd::EQ]': '51170', 'cond[crtr_ym::GTE]': '202501'}, {'cond[crtr_ym::GTE]': '202609'}):
+                q = {'serviceKey': K, 'page': 1, 'perPage': 1000, 'returnType': 'JSON'}; q.update(extra)
+                try:
+                    j = json.loads(_cm.kr_get(base, q)); d = j.get('data') or []
+                    yms = sorted(set(x.get('crtr_ym') for x in d))
+                    say('[L4] %s %s → 일치 %s · 달 %s' % (base[-12:], extra, j.get('matchCount'), yms))
+                    if 'cond[usage_rgn_cd::EQ]' in extra and yms:
+                        last = yms[-1]; z = [x for x in d if x.get('crtr_ym') == last]
+                        say('[L4]   %s 합계 결제 %s원 %s건 · 줄 %d' % (last, sum(x.get('stlm_amt') or 0 for x in z), sum(x.get('stlm_nocs') or 0 for x in z), len(z)))
+                        for ym in yms: say('[L4]   %s %s' % (ym, sum(x.get('stlm_amt') or x.get('mbl_chg_amt') or 0 for x in d if x.get('crtr_ym') == ym)))
+                    else:
+                        rg = {}
+                        for x in d: rg.setdefault(x.get('crtr_ym'), set()).add(x.get('usage_rgn_cd'))
+                        say('[L4]   전국 달별 지역 수 %s' % {k: len(v) for k, v in sorted(rg.items())})
+                except Exception as e:  # noqa: BLE001
+                    say('[L4] %s %s 실패 %s' % (base[-12:], extra, str(e)[:200].replace(K, 'KEY')))
+        return
     if os.environ.get('PROBE_ONLY') == 'lg3':   # 동해페이: 서울 중계로 불러 보기
         import common as _cm, urllib.parse as _up, re as _r
         K = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
