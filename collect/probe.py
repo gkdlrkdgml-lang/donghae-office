@@ -1200,6 +1200,23 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'clz':   # 음식점·상가 폐업률 계산용 실제 값
+        import urllib.request as _u, gzip as _g
+        sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
+        b = _u.urlopen(_u.Request('https://zkdsystvrakicrkckcrd.supabase.co/storage/v1/object/dash/data/data.json.gz', headers={'apikey': sk, 'Authorization': 'Bearer ' + sk}), timeout=60).read()
+        try: b = _g.decompress(b)
+        except Exception: pass
+        D = json.loads(b); L = D.get('life') or {}
+        LI = L.get('licenses') or {}
+        say('[CZ] lic at %s stale %s' % (LI.get('at'), LI.get('stale')))
+        for k, v in (LI.get('kinds') or {}).items():
+            say('[CZ] %s active %s total %s open %s close %s' % (k, v.get('active'), v.get('total'), json.dumps(v.get('open'), sort_keys=True), json.dumps(v.get('close'), sort_keys=True)))
+        S = L.get('stores') or {}
+        say('[CZ] stores stdrYm %s keys %s' % (S.get('stdrYm'), list(S.keys())))
+        for c in (S.get('changes') or [])[-3:]:
+            say('[CZ] change %s->%s %s' % (c.get('from'), c.get('to'), json.dumps({r: [x.get('open'), x.get('close')] for r, x in (c.get('regions') or {}).items()}, ensure_ascii=False)))
+        say('[CZ] totals %s' % json.dumps({r: x.get('total') for r, x in (S.get('regions') or {}).items()}, ensure_ascii=False))
+        return
     if os.environ.get('PROBE_ONLY') == 'lg2':   # 지역사랑상품권: 요청 변수 + 동해 자료 받아 보기
         import common as _cm, re as _re
         K = os.environ.get('DATA_GO_KR_KEY', '')
