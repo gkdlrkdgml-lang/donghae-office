@@ -1200,6 +1200,40 @@ def main():
             except Exception as e:  # noqa: BLE001
                 say('[ES] %s 실패 %s' % (path, str(e)[:120]))
         return
+    if os.environ.get('PROBE_ONLY') == 'sfile':   # 상가정보 파일(공공데이터포털, 지난 분기) ↔ 저장된 9월 목록 비교(읽기만)
+        import store as _st, gzip as _g, re as _re, zipfile as _z, io as _io, csv as _csv, urllib.request as _u
+        b = _st.get('cache/stores_snap.json') or _st.get('cache/stores_snap.json.gz')
+        try: b = _g.decompress(b)
+        except Exception: pass
+        snap = json.loads(b); say('[SF] snap %s regions %d' % (snap.get('stdrYm'), len(snap.get('ids') or {})))
+        h = _u.urlopen(_u.Request('https://www.data.go.kr/data/15083033/fileData.do', headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read().decode('utf-8', 'ignore')
+        for m in sorted(set(_re.findall(r"fileDownload[^\n]{0,200}", h)))[:8]: say('[SF] link %s' % m[:200])
+        ids = _re.findall(r"atchFileId[\"']?\s*[:=]\s*[\"']([A-Z0-9_]+)", h); sn = _re.findall(r"fileDetailSn[\"']?\s*[:=]\s*[\"']?(\d+)", h)
+        say('[SF] atch %s sn %s' % (sorted(set(ids))[:5], sorted(set(sn))[:5]))
+        say('[SF] title %s' % _re.findall(r'상가\(상권\)정보_(\d{8})', h)[:5])
+        if not ids: return
+        url = 'https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=%s&fileDetailSn=%s' % (ids[0], (sn or ['1'])[0])
+        z = _u.urlopen(_u.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.data.go.kr/data/15083033/fileData.do'}), timeout=600).read()
+        say('[SF] download %d bytes head %r' % (len(z), z[:4]))
+        zf = _z.ZipFile(_io.BytesIO(z)); names = zf.namelist(); say('[SF] files %s' % names[:20])
+        gw = [n for n in names if '강원' in n or 'gangwon' in n.lower()] or names
+        cnt = {}
+        for n in gw:
+            raw = zf.read(n)
+            for enc in ('utf-8-sig', 'cp949'):
+                try: txt = raw.decode(enc); break
+                except Exception: continue
+            rd = _csv.reader(_io.StringIO(txt)); hd = next(rd); say('[SF] %s cols %s' % (n, hd[:16]))
+            ci = hd.index('상가업소번호'); gi = hd.index('시군구명'); si = hd.index('시도명')
+            for row in rd:
+                if len(row) <= gi or '강원' not in row[si]: continue
+                g = _re.sub(r'(시|군)$', '', row[gi].split()[0]); cnt.setdefault(g, set()).add(row[ci])
+        P = snap.get('ids') or {}
+        for g in sorted(P):
+            old = cnt.get(g) or set(); cur = set(P[g])
+            if not old: say('[SF] %s 파일에 없음' % g); continue
+            say('[SF] %s 6월 %d · 9월 %d · 폐업(6월에 있고 9월에 없음) %d · 신규 %d' % (g, len(old), len(cur), len(old - cur), len(cur - old)))
+        return
     if os.environ.get('PROBE_ONLY') == 'clz':   # 음식점·상가 폐업률 계산용 실제 값
         import urllib.request as _u, gzip as _g
         sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
