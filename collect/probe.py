@@ -1343,7 +1343,7 @@ def main():
         say('[CZ] totals %s' % json.dumps({r: x.get('total') for r, x in (S.get('regions') or {}).items()}, ensure_ascii=False))
         return
     if os.environ.get('PROBE_ONLY') == 'lg5':   # 동해페이 수집기 시험(저장 안 함) + 연령대 코드 설명
-        import sources as _sr, common as _cm, re as _r
+        import probe_lpay as _sr, common as _cm, re as _r
         R = _sr.lpay({}, pop=None)
         say('[L5] JSON ' + json.dumps(R, ensure_ascii=False))
         for pk in ('15108292', '15108296'):
