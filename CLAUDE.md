@@ -190,3 +190,9 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 
 ## 화면 새 판 자동 반영(2026-12-16)
 - 태블릿이 12/4 이전 화면을 열어 둔 채라 종사자 카드가 안 보였음. collect.yml이 올릴 때 web/version.json({"v": web 마지막 커밋, 지도 타일 제외})을 만들고 index.html의 '__APP_V__'를 그 번호로 바꿈. 화면은 열릴 때 8초 뒤·15분마다·다시 볼 때 version.json 확인 → 다르면 새 index.html을 끝까지 받은 뒤에만 다시 엶(연결 안 되면·입력 중이면 그대로). 같은 판으로 두 번 다시 열지 않음.
+
+## 폐업률 카드 · 동해페이(2026-12-17)
+- 경제 › 사업자·고용 카드 순서: 가동 사업자 → 새로 연 사업자 → 고용률 → 고용률(시 집계) → 폐업률 → 동해페이 → 올해 순증(사용자 지정). 경제 화면은 cardsRow(list, true)로 촘촘한 배치(날짜 아래 줄), 순위표 tightRk(18줄 안 잘리게).
+- 폐업률 카드 하나에 3줄(c.rows): 음식점(일반+휴게, 인허가 올해 폐업 ÷ (영업 중+올해 폐업)) · 상가(분기 폐업 ÷ 지난 분기 영업 중, 강원 순위) · 전체 사업자(국세청 KOSIS 최신 연도만, biz_close_rate). 「자세히 보기」 큰 파란 버튼(칩과 떨어짐) → 음식점 월별 폐업(작년·올해) + 국세청 폐업 구성 + 18개 시·군 순위. 사용자: 월별 공식 폐업률은 없음, 국세청 연간이 최신.
+- 상가 폐업: 상가정보 API는 영업 중 목록만 → 분기 목록 비교. 첫 비교는 공공데이터포털 「주기성 과거 데이터」(15083033, selectHistAndCsvData → selectDpkDetailInfo → selectFileDataDownload → /cmm/cmm/fileDownload.do, 약 340MB zip 강원 csv)로 sources._stores_file_change가 한 번 채움. 6→9월 동해 폐업 503곳(8.4%, 강원 2위).
+- 동해페이: 조폐공사 지역사랑상품권 결제(B190001/localGiftsPaymentV3/paymentsV3)·운영(localGiftsOperateV2/operationsV2), 동해 usage_rgn_cd=51170, 코나아이 I0000001. **해외(GitHub) 접속 막힘 → 서울 중계 kr(허용 주소 2개 추가)**. 키는 unquote해서 넘길 것(두 번 인코딩하면 SERVICE_KEY_IS_NOT_REGISTERED). odcloud식 page/perPage/cond[..::EQ|GTE]. sources.lpay 매일 → life.lpay(months: amt·cnt·card_amt·mbl_amt·users·mbl 누적가입·chg·card발행, age 01~06(06=60세 이상)·gend·dong은 최근 완성 달). 이번 달(진행 중)은 뺌. 2024-07~08·2025-01은 자료상 거의 0 → 전년 같은 달 10억 미만이면 증감률 「비교 안 함」. 가입자는 외지인 포함 가능 → 인구 대비 % 쓰지 않음. 충전은 2026-08 이전 0.

@@ -219,6 +219,9 @@
   .pr1 .pc .more { top: auto; bottom: 8px; right: 12px; }
   .pr1.fin { grid-column: 1 / -1; }
   .pr1.fin .pc .pv { font-size: 34px; } .pr1.fin .pc.hero .pv { font-size: 46px; }
+  .pr1.many { grid-template-columns: minmax(0, 1fr); gap: 10px; } .pr1.many .pc { padding: 8px 8px; gap: 4px; } .pr1.many .pc .ico { width: 46px; height: 46px; } .pr1 .pc .more.btn { position: static; align-self: center; margin-top: 6px; font-size: 15px; font-weight: 800; color: #fff; background: #1F6FD1; border-radius: 999px; padding: 5px 18px; box-shadow: 0 2px 6px rgba(31,111,209,.3); } .pc .rws { width: 100%; display: flex; flex-direction: column; gap: 5px; } .pc .rws .rw { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 6px; font-size: 14px; line-height: 1.2; color: #4A5868; text-align: left; padding: 3px 8px; background: #F6F8FB; border-radius: 8px; } .pc .rws .rw b { font-size: 20px; text-align: right; } .pc .rws .rw small { grid-column: 1 / -1; font-size: 11px; color: #7A8796; }
+  .pr1.many .pc .pl { white-space: normal; text-overflow: clip; font-size: 17px; line-height: 1.25; } .pr1.many .pc .pl small { display: block; font-size: 12.5px; margin-top: 2px; }
+  .pr1.many .pc.hero .pl { font-size: 26px; } .pr1.many .pc.hero .pl small { font-size: 16px; margin-top: 4px; } .pr1.many .pc.hero .pv { font-size: 46px; } .pr1.many .pc .chip { font-size: 12px; padding: 2px 7px; }
   .pc.hero .chip { background: rgba(255,255,255,.92); } .pc.hero .more { color: #BFD3F2; }
   .band { position: relative; }
   .more.inband { position: absolute; right: 16px; top: 50%; margin-top: -10px; font-size: 14px; font-weight: 700; color: #BFD3F2; }
@@ -344,6 +347,7 @@
   .wx div { flex: 1; min-width: 0; text-align: center; background: #F5F8FC; border-radius: 10px; padding: 6px 2px; font-size: 13px; color: var(--sub); }
   .wx div em { display: block; font-style: normal; font-size: 22px; line-height: 1.2; }
   .wx div b { display: block; font-size: 18px; color: var(--ink); }
+  .tightRk .row { padding: 0 6px; font-size: 15px; line-height: 1.15; } .tightRk .chips { margin-bottom: 2px !important; }
   .rows.wide { justify-content: flex-start; gap: 4px; }
   .rows.wide .row { grid-template-columns: 30px minmax(0, 190px) minmax(0, 1fr) 48px; white-space: nowrap; font-size: 18px; padding: 7px 8px; }
   .rows.wide .row > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
@@ -504,7 +508,7 @@ function startApp() {
     document.getElementById('moreWrap').appendChild(box);
   };
   document.addEventListener('click', function () { var b = document.getElementById('moreMenu'); if (b) b.remove(); });
-  function go(id) { current = id; zoomIdx = null; finDetail = null; admDetail = null; regSel = null; if (location.hash !== '#' + id) location.hash = id; render(); }
+  function go(id) { current = id; zoomIdx = null; finDetail = null; admDetail = null; ecoDetail = null; regSel = null; if (location.hash !== '#' + id) location.hash = id; render(); }
   window.addEventListener('hashchange', function () {
     var h = location.hash.slice(1);
     if (h !== current && order.indexOf(h) >= 0) { current = h; render(); }
@@ -956,7 +960,7 @@ function startApp() {
     if (admTab === 'now' && admDetail) admPopup(admDetail);
   }
   function popup(titleText, subText, body) {
-    function close() { admDetail = null; finDetail = null; envDetail = null; dcDetail = null; render(); }
+    function close() { admDetail = null; finDetail = null; envDetail = null; dcDetail = null; ecoDetail = null; render(); }
     view.appendChild(el('div', { id: 'detailBack', onclick: close }));
     view.appendChild(el('section', { class: 'detail' }, [
       el('div', { class: 'sh' }, [el('h2', { text: titleText }), el('small', { text: subText || '' }), el('button', { class: 'zbtn', type: 'button', text: '✕ 닫기', onclick: close })]),
@@ -1343,14 +1347,14 @@ function startApp() {
     view.style.gridTemplateRows = '44px auto minmax(0, 1fr)';
     view.appendChild(el('div', { class: 'title' }, [el('h1', { text: t }), el('span', { class: 'basis', text: basis })]));
   }
-  function cardsRow(list) {
+  function cardsRow(list, many) {
     list = list.filter(Boolean);
-    var k = el('div', { class: 'pr1 fin' });
+    var k = el('div', { class: 'pr1 fin' + (many || list.length >= 8 ? ' many' : '') });   // many: 경제 화면처럼 제목 길 때 날짜를 아래 줄로   // 8개 이상이면 첫 칸도 같은 폭, 날짜는 제목 아래 줄
     list.forEach(function (c, i) {
       k.appendChild(el('div', { class: 'pc' + (i === 0 ? ' hero' : ''), style: i === 0 && c.heroBg ? 'background:' + c.heroBg : '' }, [
         el('div', { class: 'pl' }, [c.l, c.sub ? el('small', { text: ' ' + c.sub, style: i === 0 ? 'color:#C9D6EA' : '' }) : null].filter(Boolean)),
-        icon(c.ic, i === 0 ? '#fff' : c.col, i === 0 ? 'rgba(255,255,255,.18)' : c.bg),
-        el('div', { class: 'pv', style: 'color:' + (i === 0 ? '#fff' : c.col), html: c.v + '<small>' + c.u + '</small>' }),
+        c.rows ? null : icon(c.ic, i === 0 ? '#fff' : c.col, i === 0 ? 'rgba(255,255,255,.18)' : c.bg),
+        c.rows ? el('div', { class: 'rws' }, c.rows.map(function (r) { return el('div', { class: 'rw' }, [el('span', { text: r[0] }), el('b', { style: 'color:' + (r[3] || c.col), html: r[1] }), r[2] ? el('small', { text: r[2] }) : null].filter(Boolean)); })) : el('div', { class: 'pv', style: 'color:' + (i === 0 ? '#fff' : c.col), html: c.v + '<small>' + c.u + '</small>' }),
         el('div', { class: 'chips', style: 'justify-content:center' }, (c.chips || []).filter(Boolean).map(function (x) { return el('span', { class: 'chip ' + (x[1] || ''), text: x[0] }); }))]));
     });
     view.appendChild(k);
@@ -3135,7 +3139,7 @@ function startApp() {
   // ---------- 그리기 ----------
 
   // ---------- 경제: 국세통계포털 우리동네가게(월별) + 국세청 연간 + 지역별고용조사 + 기업생멸 ----------
-  var ecoMet = 'biz_active';
+  var ecoMet = 'biz_active', ecoTrend = 'biz', ecoDetail = null;
   function screenEconomy() {
     var L = D.life || {}, TS = L.tasis || {}, E = L.economy || {}, y = E.year;
     var N = (E.new || {})[y] || {}, X = (E.closed || {})[y] || {}, A = (E.active || {})[y] || {};
@@ -3144,8 +3148,9 @@ function startApp() {
     var ymL = TS.ym ? TS.ym.slice(0, 4) + '년 ' + Number(TS.ym.slice(4)) + '월' : '';
     function sg(v, d) { return (v > 0 ? '+' : '') + fmt(v, d || 0); }
     function g(o, n, k) { return ((o[n] || {})[k || 'total']); }
-    lifeTitle(fullName(SN) + ' 경제 현황', '사업자: 국세통계포털 우리동네가게(' + ymL + ', 매월) · 신규·폐업: 국세청 ' + y + '년 · 고용: 지역별고용조사 · 자동 갱신' + selHint());
+    lifeTitle(fullName(SN) + ' 경제 현황', '사업자: 국세통계포털 우리동네가게(' + ymL + ', 매월) · 신규·폐업·폐업률: 국세청 ' + y + '년 · 고용: 지역별고용조사 · 자동 갱신' + selHint());
     view.style.gridTemplateRows = '44px auto minmax(0, 1fr) minmax(0, 1fr)';
+    if ((L.lpay || {}).sample) view.appendChild(el('div', { style: 'position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:9;background:#D9534F;color:#fff;font-weight:900;font-size:18px;padding:4px 18px;border-radius:999px', text: '예시 화면 · 동해페이 숫자는 모양 보기용 가짜 값' }));
     var dm = c['00'] != null && pm['00'] != null ? c['00'] - pm['00'] : null, dy = c['00'] != null && py['00'] != null ? c['00'] - py['00'] : null;
     var EM = L.employ || {}, pd = EM.period, e = ((EM.data || {})[pd] || {})[SN] || {};
     var n = g(N, SN), x = g(X, SN), a = g(A, SN);
@@ -3158,29 +3163,52 @@ function startApp() {
       (function () { var E = ((D.admin_live || {}).employ || {}); if (!E.v || !isMe) return null; var x = E.v;
         return { l: x.rate != null ? '고용률(시 집계)' : x.job_people != null ? '일자리 사업 참여' : '일자리 창출', sub: E.date + (x.note ? ' · ' + x.note : ''), ic: 'people', col: '#0F8A8A', bg: '#DDF3F2', v: x.rate != null ? fmt(x.rate, 1) : x.job_people != null ? fmt(x.job_people, 0) : fmt(x.jobs, 0), u: x.rate != null ? '%' : x.job_people != null ? '명' : '개',
           chips: [x.employed != null ? ['취업자 ' + fmt(x.employed, 0) + '명', ''] : null, x.jobs != null && (x.rate != null || x.job_people != null) ? ['일자리 ' + fmt(x.jobs, 0) + '개', 'good'] : null, x.rate != null && x.job_people != null ? ['사업 참여 ' + fmt(x.job_people, 0) + '명', ''] : null] }; })(),
+      (function () {   // 폐업률 한 카드: 음식점(인허가, 올해) · 상가(분기) · 전체 사업자(국세청 최신 연도만) — 2026-12-17 사용자 요청
+        function cr(yy, n) { var a = (((E.active || {})[yy] || {})[n] || {}).total, x = (((E.closed || {})[yy] || {})[n] || {}).total; return a && x != null ? x / (a + x) * 100 : null; }
+        var rows = [], Y = String(new Date().getFullYear()), K = ((L.licenses || {}).kinds) || {}, fa = 0, fx = 0, lm = '';
+        ['일반음식점', '휴게음식점'].forEach(function (k) { var q = K[k]; if (!q) return; fa += q.active || 0; Object.keys(q.close || {}).forEach(function (m) { if (m.slice(0, 4) === Y) { fx += q.close[m]; if (m > lm) lm = m; } }); });
+        if (isMe && fa) rows.push(['음식점', fmt(fx / (fa + fx) * 100, 1) + '%', Y + '년 1~' + Number(lm.slice(4) || 12) + '월 · 폐업 ' + fmt(fx, 0) + '곳']);
+        var S = L.stores || {}, CH = (S.changes || []).slice(-1)[0], sc = CH ? (CH.regions || {})[SN] : null, st = ((S.regions || {})[SN] || {}).total;
+        function sr(x, t) { var b = x.prev_total || (t + x.close); return b ? x.close / b * 100 : null; }
+        if (sc && st) { var srs = Object.keys(CH.regions || {}).map(function (n) { return [n, sr(CH.regions[n], ((S.regions || {})[n] || {}).total || 0)]; }).filter(function (q) { return q[1] != null; }).sort(function (p, q) { return q[1] - p[1]; });
+          rows.push(['상가', fmt(sr(sc, st), 1) + '%', Number(CH.from.slice(4)) + '~' + Number(CH.to.slice(4)) + '월 3개월 · 폐업 ' + fmt(sc.close, 0) + '곳 · 강원 ' + (srs.map(function (q) { return q[0]; }).indexOf(SN) + 1) + '번째로 높음']); }
+        else if (S.regions) rows.push(['상가', '<span style="font-size:15px;color:#7A8796">다음 분기부터</span>', '분기 갱신 때 계산']);
+        var r = cr(y, SN);
+        if (r != null) { var all = Object.keys((E.active || {})[y] || {}).map(function (n) { return [n, cr(y, n)]; }).filter(function (q) { return q[1] != null; }).sort(function (p, q) { return q[1] - p[1]; });
+          rows.push(['전체 사업자', fmt(r, 1) + '%', y + '년 국세청 · 강원 ' + (all.map(function (q) { return q[0]; }).indexOf(SN) + 1) + '번째로 높음']); }
+        if (!rows.length) return null;
+        return { l: '폐업률', sub: '폐업 ÷ (영업 중 + 폐업)', ic: 'doorOut', col: '#D9534F', bg: '#FDE7E4', rows: rows }; })(),
+      (function () {   // 지역화폐(동해페이) 이번 달 결제 — 조폐공사 지역사랑상품권 결제정보
+        var P = L.lpay || {}, MM = P.months || [], cu = MM[MM.length - 1]; if (!cu || !isMe) return null;
+        var pyv = MM.filter(function (m) { return m.ym === String(+cu.ym.slice(0, 4) - 1) + cu.ym.slice(4); })[0];
+        return { l: '동해페이 결제', sub: cu.ym.slice(0, 4) + '년 ' + Number(cu.ym.slice(4)) + '월', ic: 'bank', col: '#0F8A8A', bg: '#DDF3F2', v: fmt(cu.amt / 1e8, 1), u: '억 원',
+          chips: [pyv ? ['전년 같은 달 ' + sg((cu.amt - pyv.amt) / pyv.amt * 100, 1) + '%', cu.amt >= pyv.amt ? 'good' : 'bad'] : null, cu.mbl ? ['가입 ' + fmt(cu.mbl / 1e4, 1) + '만 명', 'navy'] : null] }; })(),
       (function () { var ye0 = ((TS.prev_ye || {})[SN] || {})['00']; if (c['00'] == null || ye0 == null) return null; var v = c['00'] - ye0;
         return { l: '올해 순증 사업자', sub: TS.ym.slice(0, 4) + '년 1~' + Number(TS.ym.slice(4)) + '월', ic: 'trend', col: '#1F6FD1', bg: '#E4EEFB', v: sg(v), u: '개',
-          chips: [rankChip(indFor(ind('biz_net'), SN)), meChip(((TS.cur || {})[D.me] || {})['00'] - (((TS.prev_ye || {})[D.me] || {})['00']), '개')] }; })(),
-      (function () { var K = ((L.licenses || {}).kinds) || {}, now = new Date(), Y = String(now.getFullYear()), PY = String(now.getFullYear() - 1), M = now.getMonth() + 1, o = 0, x = 0, px = 0;
-        if (!Object.keys(K).length) return null;
-        Object.keys(K).forEach(function (k) { Object.keys(K[k].open || {}).forEach(function (m) { if (m.slice(0, 4) === Y) o += K[k].open[m]; });
-          Object.keys(K[k].close || {}).forEach(function (m) { if (m.slice(0, 4) === Y) x += K[k].close[m]; if (m.slice(0, 4) === PY && Number(m.slice(4)) <= M) px += K[k].close[m]; }); });
-        return { l: '음식점·숙박 폐업', sub: (isMe ? '' : D.me + '시 · ') + Y + '년 1월~오늘', ic: 'doorOut', col: '#D9534F', bg: '#FDE7E4', v: fmt(x, 0), u: '곳',
-          chips: [['작년 같은 기간 ' + fmt(px, 0) + ' (' + sg(x - px) + ')', x <= px ? 'good' : 'bad'], ['개업 ' + fmt(o, 0) + ' · 순증 ' + sg(o - x), o - x >= 0 ? 'good' : 'bad']] }; })()
-    ]);
+          chips: [rankChip(indFor(ind('biz_net'), SN)), meChip(((TS.cur || {})[D.me] || {})['00'] - (((TS.prev_ye || {})[D.me] || {})['00']), '개')] }; })()
+    ], true);
+    [].slice.call(view.querySelectorAll('.pr1 .pc')).forEach(function (pc) {   // 폐업률·동해페이 카드 → 세부
+      var t = (pc.querySelector('.pl') || {}).textContent || '', k = /^폐업률/.test(t) ? 'close' : /^동해페이 결제/.test(t) ? 'pay' : null;
+      if (!k) return; pc.classList.add('click'); pc.appendChild(el('span', { class: 'more btn', text: '자세히 보기 ›' })); pc.addEventListener('click', function () { ecoDetail = k; render(); });
+    });
     // 순위(지표 바꿔 보기)
-    var MET = [['biz_active', '가동 사업자'], ['biz_yoy', '전년 대비 증감률'], ['emp_rate', '고용률'], ['biz_new', '새로 연 사업자'], ['biz_net', '올해 순증']].filter(function (m) { return ind(m[0]); });
+    var MET = [['biz_active', '가동 사업자'], ['biz_close_rate', '폐업률'], ['lpay_pc', '지역화폐 1인당'], ['biz_yoy', '전년 대비 증감률'], ['emp_rate', '고용률'], ['biz_new', '새로 연 사업자'], ['biz_net', '올해 순증']].filter(function (m) { return ind(m[0]); });
     if (!MET.some(function (m) { return m[0] === ecoMet; })) ecoMet = MET[0] && MET[0][0];
     var I0 = ind(ecoMet), I = indFor(I0, SN);
     var sw = el('div', { class: 'chips', style: 'flex-wrap:nowrap;gap:6px;margin-bottom:6px' }, MET.map(function (m) {
       return el('button', { type: 'button', class: 'chip', style: 'cursor:pointer;border:0;font-weight:800' + (m[0] === ecoMet ? ';background:#1B3A6B;color:#fff' : ''), text: m[1], onclick: function () { ecoMet = m[0]; render(); } }); }));
     var p1 = panel((I0 ? I0.name : '') + ' · 강원 18개 시·군', (I0 ? I0.basis + ' · ' + I0.unit : '') + ' · 누르면 그 지역', [sw, I ? rankList(I, regPick, regSel) : el('div', { class: 'empty', text: '자료 없음' })]);
-    p1.style.gridRow = '3 / span 2';
+    p1.style.gridRow = '3 / span 2'; p1.classList.add('tightRk');   // 순위 18줄이 잘리지 않게 줄 간격 줄임
     // 13개월 추이
     var T = TS.trend || [];
     var who = isMe ? [SN] : [SN, D.me];
-    panel('가동 사업자 추이 · 최근 13개월', who.map(fullName).join(' · ') + ' · 개 · 국세통계포털', lineChart(T.map(function (t) { return Number(t[0].slice(4)) + '월'; }),
-      who.map(function (w, k) { return { name: fullName(w), color: k ? '#F0A04B' : '#1F6FD1', values: T.map(function (t) { return t[1][w]; }), width: k ? 2.5 : 3.5, labels: 'last', area: !k }; }), { fit: true, unit: '개' }));
+    var LM = ((L.lpay || {}).months || []).slice(-13), payOn = ecoTrend === 'pay' && LM.length && isMe;
+    var tsw = LM.length && isMe ? el('div', { class: 'chips', style: 'flex-wrap:nowrap;gap:6px;margin-bottom:4px' }, [['biz', '가동 사업자'], ['pay', '동해페이 결제']].map(function (m) {
+      return el('button', { type: 'button', class: 'chip', style: 'cursor:pointer;border:0;font-weight:800' + ((payOn ? 'pay' : 'biz') === m[0] ? ';background:#1B3A6B;color:#fff' : ''), text: m[1], onclick: function () { ecoTrend = m[0]; render(); } }); })) : null;
+    panel((payOn ? '동해페이 월별 결제' : '가동 사업자 추이') + ' · 최근 13개월', payOn ? '억 원 · 한국조폐공사 지역사랑상품권 결제정보' : who.map(fullName).join(' · ') + ' · 개 · 국세통계포털', [tsw, payOn
+      ? lineChart(LM.map(function (m) { return Number(m.ym.slice(4)) + '월'; }), [{ name: '결제금액', color: '#0F8A8A', values: LM.map(function (m) { return Math.round(m.amt / 1e7) / 10; }), width: 3.5, labels: true, area: true }], { fit: true, unit: '억' })
+      : lineChart(T.map(function (t) { return Number(t[0].slice(4)) + '월'; }),
+      who.map(function (w, k) { return { name: fullName(w), color: k ? '#F0A04B' : '#1F6FD1', values: T.map(function (t) { return t[1][w]; }), width: k ? 2.5 : 3.5, labels: 'last', area: !k }; }), { fit: true, unit: '개' })]);
     // 업태별 전년 같은 달 대비 증감(월별)
     var bcs = Object.keys(NM).filter(function (k) { return k !== '00' && c[k] != null; });
     var rows = bcs.map(function (k) { return [k, c[k], py[k] != null ? c[k] - py[k] : null, pm[k] != null ? c[k] - pm[k] : null]; }).sort(function (p, q) { return (q[1] || 0) - (p[1] || 0); });
@@ -3304,7 +3332,55 @@ function startApp() {
     if (!tabs.some(function (t) { return t[0] === ecoTab; })) ecoTab = 'biz';
     if (ecoTab === 'dc') screenDC(); else if (ecoTab === 'shop') screenShop(); else if (ecoTab === 'store') screenStores(); else if (ecoTab === 'apt') screenApt(); else screenEconomy();
     var title = view.querySelector('.title');
-    if (title && tabs.length > 1) title.insertBefore(tabsBar(tabs, ecoTab, function (k) { ecoTab = k; }), title.children[1] || null);
+    if (title && tabs.length > 1) title.insertBefore(tabsBar(tabs, ecoTab, function (k) { ecoTab = k; ecoDetail = null; }), title.children[1] || null);
+    if (ecoTab === 'biz' && ecoDetail) ecoPopup(ecoDetail);
+  }
+  // 경제 카드 누르면 세부(동해페이 · 폐업률)
+  function ecoPopup(key) {
+    var L = D.life || {}, E = L.economy || {}, y = E.year;
+    function eok(v) { return v == null ? '–' : fmt(v / 1e8, 1); }
+    function sg(v, d) { return (v > 0 ? '+' : '') + fmt(v, d || 0); }
+    function cr(yy, n) { var a = (((E.active || {})[yy] || {})[n] || {}).total, x = (((E.closed || {})[yy] || {})[n] || {}).total; return a && x != null ? x / (a + x) * 100 : null; }
+    function r2(v) { return v == null ? null : Math.round(v * 100) / 100; }
+    if (key === 'close') {
+      var ys = E.years || [], body = el('div', { class: 'detailBody', style: 'grid-template-columns:1.1fr 1fr' });
+      var K = ((L.licenses || {}).kinds) || {}, Y1 = String(new Date().getFullYear()), Y0 = String(+Y1 - 1), mon = [], c1 = [], c0 = [], last = 0;
+      for (var mi = 1; mi <= 12; mi++) { var a1 = 0, a0 = 0, mm = ('0' + mi).slice(-2), h1 = false;
+        ['일반음식점', '휴게음식점'].forEach(function (k) { var c = (K[k] || {}).close || {}; if (c[Y1 + mm] != null) { a1 += c[Y1 + mm]; h1 = true; } a0 += c[Y0 + mm] || 0; });
+        mon.push(mi + '월'); c0.push(a0); c1.push(h1 || mi <= new Date().getMonth() + 1 ? a1 : null); }
+      body.appendChild(el('div', { style: 'min-height:0;display:flex;flex-direction:column;gap:8px' }, [el('div', { class: 'odh', text: '음식점 월별 폐업 · ' + Y0 + '년과 ' + Y1 + '년 (곳, 일반·휴게음식점 인허가)' }),
+        el('div', { style: 'height:520px;display:flex;flex-direction:column' }, [lineChart(mon, [
+          { name: Y1 + '년', color: '#D9534F', values: c1, width: 3.5, labels: true },
+          { name: Y0 + '년', color: '#8C99AA', values: c0, width: 2.5, dash: '5 4' }], { unit: '곳' })])]));
+      var X = (((E.closed || {})[y] || {})[D.me]) || {}, KN = [['corp', '법인'], ['general', '개인 · 일반'], ['simple', '개인 · 간이'], ['exempt', '개인 · 면세']];
+      var tb = el('table', { class: 'dt big' }, [el('thead', {}, [el('tr', {}, ['구분', y + '년 폐업', '비중'].map(function (h) { return el('th', { text: h }); }))]),
+        el('tbody', {}, KN.filter(function (k) { return X[k[0]] != null; }).map(function (k) { return el('tr', {}, [el('td', { text: k[1] }), el('td', { text: fmt(X[k[0]], 0) + '곳' }), el('td', { text: X.total ? fmt(X[k[0]] / X.total * 100, 1) + '%' : '–' })]); })
+          .concat([el('tr', {}, [el('td', { html: '<b>합계</b>' }), el('td', { html: '<b>' + fmt(X.total, 0) + '곳</b>' }), el('td', { text: '100%' })])]))]);
+      var I = ind('biz_close_rate');
+      body.appendChild(el('div', { style: 'min-height:0;display:flex;flex-direction:column;gap:8px' }, [el('div', { class: 'odh', text: y + '년 동해시 폐업 사업자 구성' }), tb,
+        el('div', { class: 'odh', text: '폐업률 · 강원 18개 시·군 (' + y + '년, 낮을수록 위)' }), I ? el('div', { style: 'flex:1;min-height:0;overflow:auto' }, [rankList(I)]) : el('div', { class: 'empty', text: '자료 없음' })]));
+      popup('폐업률 세부', '음식점: 행정안전부 인허가(매월) · 전체 사업자: 국세청 국세통계(' + y + '년) · 폐업 ÷ (영업 중 + 폐업) × 100', body);
+    } else if (key === 'pay') {
+      var P = L.lpay || {}, M = P.months || [], cu = M[M.length - 1] || {}, body2 = el('div', { class: 'detailBody', style: 'grid-template-columns:1.1fr 1fr' });
+      var rows = M.slice(-13).reverse().map(function (m) { var p = M.filter(function (q) { return q.ym === String(+m.ym.slice(0, 4) - 1) + m.ym.slice(4); })[0];
+        return el('tr', {}, [el('td', { text: m.ym.slice(0, 4) + '.' + m.ym.slice(4) }), el('td', { text: eok(m.amt) + '억' }), el('td', { text: m.cnt != null ? fmt(m.cnt, 0) + '건' : '–' }), el('td', { text: m.cnt ? fmt(m.amt / m.cnt, 0) + '원' : '–' }),
+          (p && p.amt >= 1e9) ? el('td', { style: 'color:' + (m.amt >= p.amt ? '#2E9C6A' : '#D9534F'), text: sg((m.amt - p.amt) / p.amt * 100, 1) + '%' }) : el('td', { style: 'color:#8C99AA', text: p ? '전년 ' + eok(p.amt) + '억(비교 안 함)' : '–' })]); });
+      body2.appendChild(el('div', { style: 'min-height:0;display:flex;flex-direction:column;gap:6px' }, [el('div', { class: 'odh', text: '월별 결제 (최근 13개월)' }),
+        el('div', { style: 'flex:1;min-height:0;overflow:auto' }, [el('table', { class: 'dt big' }, [el('thead', {}, [el('tr', {}, ['월', '결제금액', '결제 건수', '건당', '전년 같은 달'].map(function (h) { return el('th', { text: h }); }))]), el('tbody', {}, rows)])])]));
+      var AG = P.age || {}, AN = { '01': '~19세', '02': '20대', '03': '30대', '04': '40대', '05': '50대', '06': '60세 이상' }, ak = Object.keys(AN).filter(function (k) { return AG[k] != null; }), amx = Math.max.apply(null, ak.map(function (k) { return AG[k]; }).concat([1]));
+      var right = el('div', { style: 'min-height:0;display:flex;flex-direction:column;gap:8px' }, [el('div', { class: 'odh', text: '가입 · 결제 수단 (' + (cu.ym ? cu.ym.slice(0, 4) + '년 ' + Number(cu.ym.slice(4)) + '월' : '') + ')' }),
+        el('div', { class: 'chips' }, [cu.mbl ? el('span', { class: 'chip navy', text: '휴대 가입 ' + fmt(cu.mbl, 0) + '명(누적)' }) : null, cu.card_amt != null && cu.amt ? el('span', { class: 'chip', text: '카드 결제 ' + fmt(cu.card_amt / cu.amt * 100, 0) + '% · 휴대 ' + fmt(cu.mbl_amt / cu.amt * 100, 0) + '%' }) : null,
+          cu.chg ? el('span', { class: 'chip', text: '휴대 충전 ' + eok(cu.chg) + '억' }) : null].filter(Boolean)),
+        el('div', { class: 'odh', text: '연령대별 결제금액' + (P.gend ? ' · 남 ' + eok(P.gend.M) + '억 · 여 ' + eok(P.gend.F) + '억' : '') })]
+        .concat(ak.map(function (k) { return el('div', { style: 'display:grid;grid-template-columns:80px 1fr 64px;gap:8px;align-items:center;font-size:15px' }, [el('b', { text: AN[k] }),
+          el('div', { style: 'height:14px;background:#EEF3FA;border-radius:6px;overflow:hidden' }, [el('div', { style: 'height:100%;background:#0F8A8A;width:' + (AG[k] / amx * 100).toFixed(1) + '%' })]), el('span', { style: 'text-align:right;font-weight:700', text: eok(AG[k]) + '억' })]); })));
+      var DG = P.dong || {}, dk = Object.keys(DG).sort(function (p, q) { return DG[q] - DG[p]; }).slice(0, 8), dmx = dk.length ? DG[dk[0]] : 1;
+      if (dk.length) { right.appendChild(el('div', { class: 'odh', text: '동별 결제금액 (상위 ' + dk.length + '곳)' }));
+        dk.forEach(function (k) { right.appendChild(el('div', { style: 'display:grid;grid-template-columns:80px 1fr 64px;gap:8px;align-items:center;font-size:15px' }, [el('b', { text: k }),
+          el('div', { style: 'height:12px;background:#EEF3FA;border-radius:6px;overflow:hidden' }, [el('div', { style: 'height:100%;background:#1F6FD1;width:' + (DG[k] / dmx * 100).toFixed(1) + '%' })]), el('span', { style: 'text-align:right;font-weight:700', text: eok(DG[k]) + '억' })])); }); }
+      body2.appendChild(right);
+      popup('동해페이 세부', '한국조폐공사 지역사랑상품권 결제·운영정보(공공데이터포털, 매월)' + (P.sample ? ' · 예시(가짜 값)' : ''), body2);
+    }
   }
   var stoMet = 'shop_new';
   // ---------- 항만(해양수산부 PORT-MIS 월 통계) ----------
@@ -4375,7 +4451,7 @@ function startApp() {
   // ---------- 리모컨(무선 키보드) ----------
   document.addEventListener('keydown', function (e) {
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // 글자 입력 중에는 화면 넘김 안 함
-    if (e.key === 'Escape' && (zoomIdx != null || finDetail || admDetail || envDetail)) { zoomIdx = null; finDetail = null; admDetail = null; envDetail = null; render(); return; }
+    if (e.key === 'Escape' && (zoomIdx != null || finDetail || admDetail || envDetail || ecoDetail)) { zoomIdx = null; finDetail = null; admDetail = null; envDetail = null; ecoDetail = null; render(); return; }
     var i = order.indexOf(current);
     if (e.key === 'ArrowRight') go(order[(i + 1) % order.length]);
     else if (e.key === 'ArrowLeft') go(order[(i - 1 + order.length) % order.length]);
@@ -4414,12 +4490,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-15a', day: '2026-12-15', at: '2026년 12월 15일(화) 10:20', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-17a', day: '2026-12-17', at: '2026년 12월 17일(목) 10:10', by: '동해시 관리자', items: [
+    ['새 내용', '경제 › 「폐업률」 카드', '음식점(올해) · 상가(6~9월) · 전체 사업자(국세청 2025년) 폐업률 한눈에 · 강원 순위 · 자세히 보기', 'economy:biz'],
+    ['새 내용', '경제 › 「동해페이 결제」', '한국조폐공사 자료로 매달 결제금액 · 전년 대비 · 연령대·동별 결제 · 13개월 추이', 'economy:biz'],
     ['새 내용', '관광 › 「시설관리공단」', '시설별 수입·방문객 전년 대비 · 직원 현황 · 공단 주요 소식(공단 홈페이지 자동 반영)', 'tour:dhs'],
     ['새 내용', '재난 및 산불 › 「산불방지대책」', '행정지도·감시시설 · 산림현황 · 조심기간 · 진화 인력·장비 · 통합지휘권자 · 위기경보 조치 기준', 'fire:plan'],
-    ['새 내용', '한눈에 보기 › 「오늘의 특이사항」 사건·사고', '동해 화재·사고 기사를 자동으로 · 장소·발생 시각·피해 현황', 'main:brief'],
-    ['새 내용', '관광 › 「전체 관광지도」 새 지도', '3D·위성·리플릿·일러스트 보기 · 추천 코스 · 스탬프 투어 · 리플릿 인쇄', 'tour:map'],
-    ['새 내용', '재난 및 산불 › 「도로 돌발·통제」', '사고·공사·침수 통제 · 누르면 가까운 CCTV', 'fire:road'],
+    ['새 내용', '한눈에 보기 › 「오늘의 특이사항」 사건·사고', '동해 화재·사고 기사를 자동으로 · 장소·발생 시각·피해 현황', 'main:brief']
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }

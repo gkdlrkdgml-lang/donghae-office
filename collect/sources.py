@@ -1237,9 +1237,86 @@ def stores(C, snap_path):
             ch['regions'][name] = {'open': len(opened), 'close': len(closed), 'open_cat': oc, 'close_cat': cc, 'prev_total': len(p)}
         out['changes'] = [c for c in out['changes'] if c.get('to') != stdr] + [ch]
         out['changes'] = out['changes'][-8:]
+    if not any(c.get('to') == stdr for c in out['changes']):   # 직전 분기와 비교한 적 없음 → 공공데이터포털 '주기성 과거 데이터' 파일로 한 번 채움(2026-12-17)
+        try:
+            ch = _stores_file_change(stdr, cur_ids)
+            if ch:
+                out['changes'] = (out['changes'] + [ch])[-8:]
+                log('  상가: 지난 분기 파일(%s)로 신규·폐업 계산' % ch['from'])
+                save_json(snap_path, {'stdrYm': stdr, 'ids': cur_ids, 'changes': out['changes']})
+        except Exception as e:  # noqa: BLE001
+            log('  상가 지난 분기 파일 실패: %s' % str(e)[:120])
     if not prev or prev.get('stdrYm') != stdr:
         save_json(snap_path, {'stdrYm': stdr, 'ids': cur_ids, 'changes': out['changes']})
     return out
+
+
+def _stores_file_change(stdr, cur_ids):
+    """공공데이터포털 상가(상권)정보 '주기성 과거 데이터'에서 직전 분기 강원 파일을 받아 지금 목록과 비교.
+    지난 분기에 있었는데 지금 없는 상가업소번호 = 폐업, 반대 = 신규."""
+    import re as _r, urllib.request as _u, http.cookiejar as _cj, zipfile as _z, io as _io, csv as _csv, time as _t
+    y, m = int(stdr[:4]), int(stdr[4:6]) - 3
+    if m <= 0:
+        y, m = y - 1, m + 12
+    want = '%d%02d%02d' % (y, m, 30 if m in (6, 9) else 31)
+    op = _u.build_opener(_u.HTTPCookieProcessor(_cj.CookieJar()))
+    H = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.data.go.kr/data/15083033/fileData.do', 'X-Requested-With': 'XMLHttpRequest'}
+    def go(u, data=None, t=90):
+        for k in range(5):
+            try:
+                return op.open(_u.Request(u, data=urllib.parse.urlencode(data).encode() if data else None, headers=H), timeout=t).read()
+            except Exception:  # noqa: BLE001
+                if k == 4:
+                    raise
+                _t.sleep(20)
+    h = go('https://www.data.go.kr/data/15083033/fileData.do').decode('utf-8', 'ignore')
+    dp = _r.search(r'id="publicDataDetailPk"[^>]*value="(uddi:[0-9a-f-]+)"', h)
+    hh = go('https://www.data.go.kr/tcs/dss/selectHistAndCsvData.do', {'publicDataPk': '15083033', 'publicDataDetailPk': dp.group(1) if dp else ''}).decode('utf-8', 'ignore')
+    hit = None
+    for mm in _r.finditer(r'data-public-pk="(uddi:[0-9a-f-]+)"\s+data-public-detail-sn="(\d+)"', hh):
+        d = _r.search(r'_(\d{8})', hh[mm.end():mm.end() + 400])
+        if d and d.group(1) == want:
+            hit = (mm.group(1), mm.group(2))
+            break
+    if not hit:
+        log('  상가: %s 파일 없음' % want)
+        return None
+    ph = go('https://www.data.go.kr/tcs/dss/selectDpkDetailInfo.do', {'publicDataDetailPk': hit[0], 'publicDataHistSn': hit[1]}).decode('utf-8', 'ignore')
+    fd = _r.search(r"fn_fileDataDown\(([^)]*)\)", ph)
+    a = [x.strip().strip("'\"") for x in fd.group(1).split(',')] if fd else []
+    if len(a) < 4 or not a[2]:
+        return None
+    J = json.loads(go('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': a[0], 'publicDataDetailPk': a[1], 'atchFileId': a[2], 'fileDetailSn': a[3], 'publicDataTyCode': 'PR0051'}))
+    z = go('https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=%s&fileDetailSn=%s' % (J.get('atchFileId') or a[2], J.get('fileDetailSn') or a[3]), t=900)
+    zf = _z.ZipFile(_io.BytesIO(z))
+    old = {}
+    for n in [x for x in zf.namelist() if '강원' in x and x.endswith('.csv')]:
+        raw = zf.read(n)
+        try:
+            txt = raw.decode('utf-8-sig')
+        except UnicodeDecodeError:
+            txt = raw.decode('cp949', 'ignore')
+        rd = _csv.reader(_io.StringIO(txt))
+        hd = next(rd)
+        ci, si, gi, li = hd.index('상가업소번호'), hd.index('시도명'), hd.index('시군구명'), hd.index('상권업종대분류명')
+        for row in rd:
+            if len(row) > gi and '강원' in row[si]:
+                g = _r.sub(r'(시|군)$', '', row[gi].split()[0])
+                old.setdefault(g, {})[row[ci]] = row[li].strip()
+    ch = {'from': want[:6], 'to': stdr, 'src': 'file', 'regions': {}}
+    for name, ids in cur_ids.items():
+        p = old.get(name) or {}
+        if not p:
+            continue
+        oc, cc = {}, {}
+        for i in ids:
+            if i not in p:
+                oc[ids[i]] = oc.get(ids[i], 0) + 1
+        for i in p:
+            if i not in ids:
+                cc[p[i]] = cc.get(p[i], 0) + 1
+        ch['regions'][name] = {'open': sum(oc.values()), 'close': sum(cc.values()), 'open_cat': oc, 'close_cat': cc, 'prev_total': len(p)}
+    return ch if ch['regions'] else None
 
 
 ATTR_URL = 'https://apis.data.go.kr/B551940/TourismResourceStatsService/getPchrgTrrsrtVisitorList'
@@ -1439,3 +1516,71 @@ def water_quality(cache=None):
             ym = '%s%s' % (x.get('WMYR'), str(x.get('WMOD')).zfill(2))
             rows.setdefault(x['PT_NO'], {})[ym] = {k: to_num(str(x.get('ITEM_' + k) or '').strip()) for k in ('BOD', 'COD', 'TOC', 'SS', 'DOC', 'TN', 'TP', 'TEMP', 'PH', 'TCOLI')}
     return {'at': now().strftime('%Y-%m-%d'), 'points': pts, 'data': rows}
+
+
+LPAY_PAY = 'https://apis.data.go.kr/B190001/localGiftsPaymentV3/paymentsV3'
+LPAY_OPS = 'https://apis.data.go.kr/B190001/localGiftsOperateV2/operationsV2'
+
+
+def lpay(C, rgn='51170', prev=None, pop=None):
+    """한국조폐공사 지역사랑상품권(동해페이) 결제·운영정보(공공데이터포털). 해외 접속이 막혀 서울 중계(kr_get)로 받음.
+    결제: 달·동·연령대·성별로 나뉜 줄 → 달별 합계 + 최근 완성된 달의 연령대·성별·동별.
+    운영: 달별 휴대 가입자(누적)·충전금액·카드 발급. 이번 달(진행 중)은 빼고 지난달까지만."""
+    key = urllib.parse.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+    y0 = str(int(now().strftime('%Y')) - 2) + '01'
+    cur = now().strftime('%Y%m')
+    def rows(url):
+        out, page = [], 1
+        while True:
+            t = kr_get(url, {'serviceKey': key, 'page': page, 'perPage': 1000, 'returnType': 'JSON', 'cond[usage_rgn_cd::EQ]': rgn, 'cond[crtr_ym::GTE]': y0}, timeout=120)
+            j = json.loads(t)
+            d = j.get('data') or []
+            out += d
+            if not d or len(out) >= int(j.get('matchCount') or 0) or page > 60:
+                break
+            page += 1
+        return out
+    P = rows(LPAY_PAY)
+    M = {}
+    for x in P:
+        ym = str(x.get('crtr_ym') or '')
+        if not ym or ym >= cur:
+            continue
+        m = M.setdefault(ym, {'ym': ym, 'amt': 0, 'cnt': 0, 'mbl_amt': 0, 'card_amt': 0, 'users': 0})
+        m['amt'] += x.get('stlm_amt') or 0
+        m['cnt'] += x.get('stlm_nocs') or 0
+        m['mbl_amt'] += x.get('mbl_use_amt') or 0
+        m['card_amt'] += x.get('card_use_amt') or 0
+        m['users'] += x.get('mbl_user_cnt') or 0
+    if not M:
+        raise RuntimeError('동해페이 결제 자료 없음')
+    last = max(M)
+    age, gend, dong = {}, {}, {}
+    for x in P:
+        if str(x.get('crtr_ym')) != last:
+            continue
+        a, g, d = x.get('par_ag'), x.get('par_gend'), x.get('emd_nm')
+        v = x.get('stlm_amt') or 0
+        if a:
+            age[a] = age.get(a, 0) + v
+        if g:
+            gend[g] = gend.get(g, 0) + v
+        if d:
+            dong[d] = dong.get(d, 0) + v
+    try:
+        O = rows(LPAY_OPS)
+    except Exception as e:  # noqa: BLE001
+        log('  동해페이 운영정보 실패: %s' % str(e)[:100])
+        O = []
+    for x in O:
+        ym = str(x.get('crtr_ym') or '')
+        if ym not in M:
+            continue
+        m = M[ym]
+        m['chg'] = m.get('chg', 0) + (x.get('mbl_chg_amt') or 0)
+        m['mbl'] = max(m.get('mbl', 0), x.get('mbl_joiner_cnt') or 0)
+        m['card'] = m.get('card', 0) + (x.get('card_pblcn_qty') or 0)
+    months = [M[k] for k in sorted(M)]
+    return {'at': now().strftime('%Y-%m-%d'), 'rgn': rgn, 'latest': last, 'months': months, 'age': age, 'gend': gend,
+            'dong': dict(sorted(dong.items(), key=lambda q: -q[1])), 'pop': pop}
+

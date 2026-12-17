@@ -313,12 +313,19 @@ def collect(state, S, C):
             ok(state, 'attr', '최신 %s · %d개월' % (L['attr']['latest'], len(L['attr']['months'])))
         except Exception as e:  # noqa: BLE001
             fail(state, 'attr', e)
-    if stale('stores', 3) or '--force-stores' in sys.argv:
+    if stale('stores', 3) or '--force-stores' in sys.argv or not (L.get('stores') or {}).get('changes'):   # 비교 기록이 없으면 바로 받아 지난 분기 파일로 채움
         try:
             L['stores'] = sources.stores(C, os.path.join(WEB_DATA, 'stores_snap.json'))
             ok(state, 'stores', '%s 기준 %d개 시·군' % (L['stores']['stdrYm'], len(L['stores']['regions'])))
         except Exception as e:  # noqa: BLE001
             fail(state, 'stores', e)
+    if stale('lpay', 1) or '--force-lpay' in sys.argv:   # 동해페이(조폐공사, 서울 중계) — 2026-12-17
+        try:
+            pp = (((pop or {}).get('cur') or {}).get(C.get('me', '동해')) or {}).get('total') if pop else None
+            L['lpay'] = sources.lpay(C, prev=L.get('lpay'), pop=pp or (L.get('lpay') or {}).get('pop'))
+            ok(state, 'lpay', '%s까지 %d개월' % (L['lpay']['latest'], len(L['lpay']['months'])))
+        except Exception as e:  # noqa: BLE001
+            fail(state, 'lpay', e)
     if stale('water', 7) or '--force-life' in sys.argv or '--force-water' in sys.argv:
         try:
             L['water'] = sources.water(C)
@@ -494,6 +501,14 @@ def collect(state, S, C):
         set_ind(state, 'biz_active', {k: v.get('total') for k, v in EC['active'][y].items() if v.get('total')}, '%s년 말 가동사업자(국세청)' % y)
         set_ind(state, 'biz_new', {k: v.get('total') for k, v in EC['new'][y].items() if v.get('total')}, '%s년 신규 사업자(국세청)' % y)
         set_ind(state, 'biz_net', {k: v.get('total', 0) - (EC['closed'][y].get(k) or {}).get('total', 0) for k, v in EC['new'][y].items() if k in EC['closed'][y]}, '%s년 신규−폐업(국세청)' % y)
+        # 폐업률 = 폐업자 ÷ (가동사업자 + 폐업자) × 100 (국세청 방식, 2026-12-17 사용자 요청: 지역화폐 강조)
+        cr = {}
+        for k, v in EC['active'][y].items():
+            a, x = v.get('total'), (EC['closed'][y].get(k) or {}).get('total')
+            if a and x is not None:
+                cr[k] = round(x / (a + x) * 100, 2)
+        if cr:
+            set_ind(state, 'biz_close_rate', cr, '%s년 폐업자÷(가동+폐업)(국세청)' % y)
     WY = L.get('wx_year') or {}
     if WY.get('regions'):
         y = str(WY['year']); e = WY['end']

@@ -392,6 +392,18 @@
       "main": false
     },
     {
+      "id": "biz_close_rate",
+      "no": 57,
+      "field": "경제",
+      "name": "사업자 폐업률",
+      "unit": "%",
+      "dir": -1,
+      "digits": 2,
+      "source": "국세청 국세통계(KOSIS)",
+      "show": true,
+      "main": false
+    },
+    {
       "id": "soc_fac",
       "no": 23,
       "field": "복지",
