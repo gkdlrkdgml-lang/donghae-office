@@ -1401,6 +1401,16 @@ def main():
             if not old: say('[SF] %s 파일에 없음' % g); continue
             say('[SF] %s 6월 %d · 9월 %d · 폐업(6월에 있고 9월에 없음) %d · 신규 %d' % (g, len(old), len(cur), len(old - cur), len(cur - old)))
         return
+    if os.environ.get('PROBE_ONLY') == 'mstat':   # 자료마다 마지막 성공·메시지(최신 달) 보기(읽기만)
+        import store as _st, gzip as _g
+        b = _st.get('cache/state.json') or _st.get('cache/state.json.gz') or b''
+        try: b = _g.decompress(b)
+        except Exception: pass
+        S = json.loads(b).get('status') or {}
+        for k in sorted(S):
+            v = S[k] or {}
+            say('[MS] %-14s %-5s ok=%s · %s' % (k, v.get('state') or v.get('ok'), v.get('last_ok') or v.get('at'), str(v.get('msg') or v.get('error') or '')[:150]))
+        return
     if os.environ.get('PROBE_ONLY') == 'clz':   # 음식점·상가 폐업률 계산용 실제 값
         import urllib.request as _u, gzip as _g
         sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
