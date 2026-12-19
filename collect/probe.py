@@ -1404,18 +1404,18 @@ def main():
     if os.environ.get('PROBE_ONLY') == 'attrchk2':   # 전국 자료의 시·도 이름(강원 표기 확인)
         import sources as _s, common as _cm, urllib.parse as _up
         k = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
-        for ym in ('202603', '202606', '202609'):
+        for ym in ('202606',):
             rows, page = [], 1
-            while page < 5:
+            while page < 9:
                 try:
-                    t = _cm.http_get(_s.ATTR_URL, {'serviceKey': k, 'YM': ym, 'numOfRows': '1000', 'pageNo': str(page), '_type': 'json'}, tries=3, timeout=60)
+                    t = _cm.http_get(_s.ATTR_URL, {'serviceKey': k, 'YM': ym, 'numOfRows': '100', 'pageNo': str(page), '_type': 'json'}, tries=3, timeout=60)
                 except Exception as e:  # noqa: BLE001
                     say('[A2] %s 실패 %s' % (ym, str(e)[:100])); break
                 bd = (json.loads(t).get('response') or {}).get('body') or {}
                 it = ((bd.get('items') or {}).get('item') or []) if isinstance(bd.get('items'), dict) else []
                 it = it if isinstance(it, list) else [it]
                 rows += it
-                if page * 1000 >= int(bd.get('totalCount') or 0) or not it: break
+                if page * 100 >= int(bd.get('totalCount') or 0) or not it: break
                 page += 1
             sd = {}
             for x in rows: sd[str(x.get('sido'))] = sd.get(str(x.get('sido')), 0) + 1
