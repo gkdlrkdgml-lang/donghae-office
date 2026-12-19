@@ -1401,6 +1401,21 @@ def main():
             if not old: say('[SF] %s 파일에 없음' % g); continue
             say('[SF] %s 6월 %d · 9월 %d · 폐업(6월에 있고 9월에 없음) %d · 신규 %d' % (g, len(old), len(cur), len(old - cur), len(cur - old)))
         return
+    if os.environ.get('PROBE_ONLY') == 'attrchk':   # 유료관광지 입장객: 원본에 몇 월까지 있나(읽기만)
+        import sources as _s, common as _cm, urllib.parse as _up
+        k = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
+        for ym in ('202602', '202603', '202604', '202605', '202606', '202607', '202608', '202609', '202610', '202611'):
+            for sido in ('강원특별자치도', ''):
+                try:
+                    q = {'serviceKey': k, 'YM': ym, 'numOfRows': '5', 'pageNo': '1', '_type': 'json'}
+                    if sido: q['SIDO'] = sido
+                    t = _cm.http_get(_s.ATTR_URL, q, tries=2, timeout=40)
+                    bd = (json.loads(t).get('response') or {}).get('body') or {}
+                    hd = (json.loads(t).get('response') or {}).get('header') or {}
+                    say('[AC] %s %s → total %s · %s' % (ym, sido or '전국', bd.get('totalCount'), hd.get('resultMsg')))
+                except Exception as e:  # noqa: BLE001
+                    say('[AC] %s %s 실패 %s' % (ym, sido or '전국', str(e)[:120]))
+        return
     if os.environ.get('PROBE_ONLY') == 'mstat':   # 자료마다 마지막 성공·메시지(최신 달) 보기(읽기만)
         import store as _st, gzip as _g
         b = _st.get('cache/state.json') or _st.get('cache/state.json.gz') or b''
