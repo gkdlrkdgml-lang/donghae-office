@@ -1403,7 +1403,7 @@ def main():
         return
     if os.environ.get('PROBE_ONLY') == 'osmport':   # 동해항 3D 미리보기용: OSM 부두·건물·해안선 + 저장된 항만 월별 값(읽기만)
         import urllib.request as _u, urllib.parse as _up, gzip as _g, base64 as _b
-        bb = '37.468,129.105,37.512,129.160'
+        bb = '37.470,129.100,37.535,129.175'
         q = '[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](%s);way["building"](%s);way["landuse"~"industrial|port|harbour"](%s);way["natural"="coastline"](%s);relation["natural"="water"](%s);way["natural"="water"](%s);way["harbour"](%s);way["seamark:type"~"harbour|berth"](%s);node["seamark:type"~"berth"](%s);way["highway"~"primary|secondary|trunk"](%s);way["railway"="rail"](%s););out geom tags;' % ((bb,) * 11)
         d = None
         import time as _tm
@@ -1429,7 +1429,12 @@ def main():
         try: b = _g.decompress(b)
         except Exception: pass
         P = ((json.loads(b).get('life') or {}).get('port')) or {}
-        say('[OQ] ' + json.dumps(P, ensure_ascii=False)[:6000])
+        me = P.get('me') or '동해.묵호'
+        sub = {}
+        for k, v in P.items():
+            if isinstance(v, dict) and v and all(len(str(x)) == 6 for x in list(v)[:3]):
+                sub[k] = {ym: (v[ym] or {}).get(me) for ym in sorted(v)[-14:]}
+        say('[OQ] ' + json.dumps({'me': me, 'keys': list(P.keys()), 'sub': sub}, ensure_ascii=False))
         return
     if os.environ.get('PROBE_ONLY') == 'attrchk2':   # 전국 자료의 시·도 이름(강원 표기 확인)
         import sources as _s, common as _cm, urllib.parse as _up
