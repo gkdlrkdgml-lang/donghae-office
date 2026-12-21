@@ -1403,7 +1403,7 @@ def main():
         return
     if os.environ.get('PROBE_ONLY') == 'osmport':   # 동해항 3D 미리보기용: OSM 부두·건물·해안선 + 저장된 항만 월별 값(읽기만)
         import urllib.request as _u, urllib.parse as _up, gzip as _g, base64 as _b
-        bb = '37.470,129.100,37.535,129.175'
+        bb = os.environ.get('PROBE_BB') or '37.505,129.100,37.535,129.175'
         q = '[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](%s);way["building"](%s);way["landuse"~"industrial|port|harbour"](%s);way["natural"="coastline"](%s);relation["natural"="water"](%s);way["natural"="water"](%s);way["harbour"](%s);way["seamark:type"~"harbour|berth"](%s);node["seamark:type"~"berth"](%s);way["highway"~"primary|secondary|trunk"](%s);way["railway"="rail"](%s););out geom tags;' % ((bb,) * 11)
         d = None
         import time as _tm
