@@ -1406,11 +1406,13 @@ def main():
         bb = '37.468,129.105,37.512,129.160'
         q = '[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](%s);way["building"](%s);way["landuse"~"industrial|port|harbour"](%s);way["natural"="coastline"](%s);relation["natural"="water"](%s);way["natural"="water"](%s);way["harbour"](%s);way["seamark:type"~"harbour|berth"](%s);node["seamark:type"~"berth"](%s);way["highway"~"primary|secondary|trunk"](%s);way["railway"="rail"](%s););out geom tags;' % ((bb,) * 11)
         d = None
-        for host in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'):
+        import time as _tm
+        for host in ('https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter'):
             try:
-                d = _u.urlopen(_u.Request(host, data=_up.urlencode({'data': q}).encode(), headers={'User-Agent': 'donghae-office/1.0'}), timeout=120).read(); break
+                d = _u.urlopen(_u.Request(host, data=_up.urlencode({'data': q}).encode(), headers={'User-Agent': 'donghae-office/1.0'}), timeout=150).read()
+                json.loads(d); break
             except Exception as e:  # noqa: BLE001
-                say('[OP] %s 실패 %s' % (host, str(e)[:100]))
+                say('[OP] %s 실패 %s %r' % (host, str(e)[:100], (d or b'')[:120])); d = None; _tm.sleep(10)
         if d:
             J = json.loads(d); el = J.get('elements') or []
             out = []
