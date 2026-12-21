@@ -1401,6 +1401,34 @@ def main():
             if not old: say('[SF] %s 파일에 없음' % g); continue
             say('[SF] %s 6월 %d · 9월 %d · 폐업(6월에 있고 9월에 없음) %d · 신규 %d' % (g, len(old), len(cur), len(old - cur), len(cur - old)))
         return
+    if os.environ.get('PROBE_ONLY') == 'osmport':   # 동해항 3D 미리보기용: OSM 부두·건물·해안선 + 저장된 항만 월별 값(읽기만)
+        import urllib.request as _u, urllib.parse as _up, gzip as _g, base64 as _b
+        bb = '37.468,129.105,37.512,129.160'
+        q = '[out:json][timeout:90];(way["man_made"~"pier|breakwater|groyne|quay"](%s);way["building"](%s);way["landuse"~"industrial|port|harbour"](%s);way["natural"="coastline"](%s);relation["natural"="water"](%s);way["natural"="water"](%s);way["harbour"](%s);way["seamark:type"~"harbour|berth"](%s);node["seamark:type"~"berth"](%s);way["highway"~"primary|secondary|trunk"](%s);way["railway"="rail"](%s););out geom tags;' % ((bb,) * 11)
+        d = None
+        for host in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'):
+            try:
+                d = _u.urlopen(_u.Request(host, data=_up.urlencode({'data': q}).encode(), headers={'User-Agent': 'donghae-office/1.0'}), timeout=120).read(); break
+            except Exception as e:  # noqa: BLE001
+                say('[OP] %s 실패 %s' % (host, str(e)[:100]))
+        if d:
+            J = json.loads(d); el = J.get('elements') or []
+            out = []
+            for e in el:
+                g = e.get('geometry') or []
+                if e.get('type') == 'relation':
+                    g = [pt for m in (e.get('members') or []) for pt in (m.get('geometry') or [])]
+                out.append({'t': e.get('type'), 'tags': {k: v for k, v in (e.get('tags') or {}).items() if k in ('man_made', 'building', 'landuse', 'natural', 'name', 'name:ko', 'harbour', 'seamark:type', 'seamark:name', 'highway', 'railway', 'building:levels', 'height')}, 'g': [[round(p['lat'], 6), round(p['lon'], 6)] for p in g] if g else ([[e['lat'], e['lon']]] if 'lat' in e else [])})
+            say('[OP] elements %d' % len(out))
+            z = _b.b64encode(_g.compress(json.dumps(out, ensure_ascii=False).encode())).decode()
+            for i in range(0, len(z), 4000): say('[OZ]%05d %s' % (i // 4000, z[i:i + 4000]))
+        sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
+        b = _u.urlopen(_u.Request('https://zkdsystvrakicrkckcrd.supabase.co/storage/v1/object/dash/data/data.json.gz', headers={'apikey': sk, 'Authorization': 'Bearer ' + sk}), timeout=60).read()
+        try: b = _g.decompress(b)
+        except Exception: pass
+        P = ((json.loads(b).get('life') or {}).get('port')) or {}
+        say('[OQ] ' + json.dumps(P, ensure_ascii=False)[:6000])
+        return
     if os.environ.get('PROBE_ONLY') == 'attrchk2':   # 전국 자료의 시·도 이름(강원 표기 확인)
         import sources as _s, common as _cm, urllib.parse as _up
         k = _up.unquote(os.environ.get('DATA_GO_KR_KEY', '').strip())
