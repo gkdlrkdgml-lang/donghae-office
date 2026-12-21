@@ -1401,6 +1401,20 @@ def main():
             if not old: say('[SF] %s 파일에 없음' % g); continue
             say('[SF] %s 6월 %d · 9월 %d · 폐업(6월에 있고 9월에 없음) %d · 신규 %d' % (g, len(old), len(cur), len(old - cur), len(cur - old)))
         return
+    if os.environ.get('PROBE_ONLY') == 'sat':   # 동해항 위성사진 타일(위치 짚기용, 화면엔 안 씀) — Esri World Imagery z16
+        import urllib.request as _u, base64 as _b, math as _m
+        z = int(os.environ.get('PROBE_Z') or 16)
+        def tx(lon): return int((lon + 180) / 360 * 2 ** z)
+        def ty(lat): r = _m.radians(lat); return int((1 - _m.log(_m.tan(r) + 1 / _m.cos(r)) / _m.pi) / 2 * 2 ** z)
+        for y in range(ty(37.512), ty(37.478) + 1):
+            for x in range(tx(129.108), tx(129.150) + 1):
+                try:
+                    b = _u.urlopen(_u.Request('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/%d/%d/%d' % (z, y, x), headers={'User-Agent': 'donghae-office/1.0'}), timeout=30).read()
+                    t = _b.b64encode(b).decode()
+                    for i in range(0, len(t), 6000): say('[ST]%d_%d_%d_%03d %s' % (z, x, y, i // 6000, t[i:i + 6000]))
+                except Exception as e:  # noqa: BLE001
+                    say('[SE] %d %d %s' % (x, y, str(e)[:80]))
+        return
     if os.environ.get('PROBE_ONLY') == 'osmport':   # 동해항 3D 미리보기용: OSM 부두·건물·해안선 + 저장된 항만 월별 값(읽기만)
         import urllib.request as _u, urllib.parse as _up, gzip as _g, base64 as _b
         bb = os.environ.get('PROBE_BB') or '37.505,129.100,37.535,129.175'
