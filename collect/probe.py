@@ -1802,7 +1802,10 @@ def main():
                 try:
                     import fire as _f
                     b = _f._body(_f._decode(a['url']))
-                    say('[IB] ' + _re.sub(r'\s+', ' ', b)[:700])
+                    b = _re.sub(r'\s+', ' ', b)
+                    for mm in list(_re.finditer(r'화재|불이|불로', b))[:6]:
+                        say('[IB] ' + b[max(0, mm.start() - 150):mm.start() + 150])
+                    say('[IB] fire.inc_parse=%s' % _f.inc_parse(a['t'] + ' . ' + b, a.get('at') or ''))
                 except Exception as e:  # noqa: BLE001
                     say('[IB] 본문 실패 %s' % str(e)[:100])
         return
