@@ -293,8 +293,8 @@ def inc_detail(items, limit=4):
         n += 1
         try:
             a['inc'] = inc_parse(a['t'] + ' . ' + _body(_decode(a['url'])), a.get('at') or '')
-        except Exception:  # noqa: BLE001 — 본문을 못 받으면 제목만
-            a['inc'] = inc_parse(a['t'], a.get('at') or '')
+        except Exception:  # noqa: BLE001 — 본문을 못 받으면 제목만(다음 갱신 때 본문 다시 시도)
+            a['inc'] = inc_parse(a['t'], a.get('at') or ''); a['inc'].pop('v', None)
     return n
 
 
