@@ -212,6 +212,46 @@ INC_RE = r'화재|불이 ?나|불나|불…|불길|폭발|서 불(\s|$|,|\.)|교
 INC_NO = r'훈련|예방|캠페인|대책|점검|교육|체험|홍보|지원|보상|복구|성금|기탁|철거|정상화|예비비|생업|회복|후속|감식|원인|조사|수사|안전점|피난약자|잇단|비상…|대비|당부|주의보|유의|막는다|막는|막아|나선다|나서|강화|활용|진화대|진화 인력|간담회|회의|협약'
 
 
+def inc_day(txt, at, w=''):
+    """사고가 난 날(YYYY-MM-DD): 본문의 「지난 19일 ○○에서 난 불」「20일 새벽」「어제」 같은 말 — 사고 낱말 가까이에서 찾음. 없으면 ''."""
+    import re, datetime
+    if not at:
+        return ''
+    a = datetime.date(int(at[:4]), int(at[5:7]), int(at[8:10]))
+    def fix(dd, mm=None):   # 달이 안 적혀 있으면 기사 달, 기사 날보다 뒤면 지난달
+        try:
+            if mm:
+                x = datetime.date(a.year, mm, dd)
+                return x if x <= a else datetime.date(a.year - 1, mm, dd)
+            x = datetime.date(a.year, a.month, dd)
+            if x > a:
+                x = (a.replace(day=1) - datetime.timedelta(days=1)).replace(day=dd)
+            return x if (a - x).days <= 60 else None
+        except ValueError:
+            return None
+    if w:
+        x = fix(int(w[3:5]), int(w[:2]))
+        if x:
+            return x.isoformat()
+    EV = r'불이?\s?(?:나|났|붙)|불길|화재|발생|사고|신고|숨지|숨진|사망|다쳐|부상|실종|침수|폭발|붕괴|추락|전소|탔'
+    for sn in re.split(r'(?<=[.다])\s+', txt)[:40]:   # 앞쪽 문장부터(보통 첫 문장에 언제 났는지 씀)
+        if not re.search(EV, sn):
+            continue
+        got = []   # 한 문장에 날짜가 여럿이면(「22일 … 지난 19일 난 불」) 가장 이른 날 = 사고 난 날
+        for m in re.finditer(r'(?:(\d{1,2})월\s*)?(\d{1,2})일\s*(?:오전|오후|새벽|밤|낮|저녁|아침|자정|정오|\d{1,2}시|께|쯤|경|에|부터|[,·]|\s)', sn):
+            if re.search(r'\d\s*$', sn[:m.start()]) or re.match(r'\s*(?:[가-힣]+\s*){0,2}(?:에\s*)?따르면', sn[m.end():]):
+                continue   # 「365일」 같은 숫자, 「2일 동해시에 따르면」(보도 날짜)은 뺌
+            x = fix(int(m.group(2)), int(m.group(1)) if m.group(1) else None)
+            if x:
+                got.append(x)
+        if got:
+            return min(got).isoformat()
+        r = re.search(r'(어제|전날|지난밤|그저께|그제|오늘|이날)\s*(?:오전|오후|새벽|밤|낮|저녁|아침)?', sn)
+        if r:
+            return (a - datetime.timedelta(days={'어제': 1, '전날': 1, '지난밤': 1, '그저께': 2, '그제': 2}.get(r.group(1), 0))).isoformat()
+    return ''
+
+
 def inc_parse(txt, at):
     """기사 본문에서 발생 시각·피해 현황(숫자 있는 말만) 뽑기. at = 기사 시각(YYYY-MM-DD HH:MM)."""
     import re
@@ -220,6 +260,7 @@ def inc_parse(txt, at):
     if m and at:
         h = int(m.group(3)); h += 12 if m.group(2) in ('오후', '저녁', '밤') and h < 12 else 0
         w = '%s-%02d %02d:%02d' % (at[5:7], int(m.group(1)), h, int(m.group(4) or 0))
+    day = inc_day(txt, at, w)
     d = []
     pats = [r'(?:점포|상가|가게|주택|건물|공장|창고|차량|선박|어선|객실|가구)\s*(?:약\s*)?\d[\d,]*\s*(?:여\s*)?(?:곳|채|동|대|척|개|가구|실)(?:가량|여|이|가|을)?\s*(?:불에 탄|불에 타|전소|소실|부분\s?소실|파손|침수|피해)',
             r'(?:(?:해경|해양경찰관|소방관|소방대원|대원|주민|직원|상인|운전자|승객|어민|선원|경찰관|근로자|작업자|관광객|탑승자|일가족)\s*)?\d[\d,]*\s*(?:여\s*)?명[이가은는]?\s*(?:이|가)?\s*(?:숨졌|숨지|사망|부상|다쳤|다쳐|연기를 들이마|연기를 흡입|연기 흡입|중상|경상|구조|대피|고립)',
@@ -236,7 +277,7 @@ def inc_parse(txt, at):
     # 장소: 기사에 적힌 곳 그대로(예: 묵호항 어판장) · 동 이름(예: 묵호진동)
     wh = re.search(r'(?:묵호항|동해항|묵호|북평|망상|천곡|추암|무릉|삼화|송정|발한|부곡|어달|대진|한섬|용정|지가|구미|쇄운)[가-힣]{0,3}\s?(?:[가-힣]{0,6}?(?:어판장|활어회센터|회센터|시장|상가|공장|아파트|주택|창고|교차로|해변|해수욕장|부두|역|터널|산업단지|휴게소|항))', txt)
     dg = re.search(r'동해시\s+([가-힣]{1,4}\d?동)\b', txt)
-    return {'when': w, 'dmg': d[:4], 'where': wh.group(0).strip() if wh else '', 'dong': dg.group(1) if dg else ''}
+    return {'when': w, 'day': day, 'dmg': d[:4], 'where': wh.group(0).strip() if wh else '', 'dong': dg.group(1) if dg else ''}
 
 
 def inc_detail(items, limit=4):
@@ -245,7 +286,7 @@ def inc_detail(items, limit=4):
     cut = (datetime.datetime.utcnow() + datetime.timedelta(hours=9) - datetime.timedelta(days=3)).strftime('%Y-%m-%d')
     n = 0
     for a in items:
-        if n >= limit or 'inc' in a or (a.get('at') or '') < cut or not re.search(INC_RE, a['t']) or re.search(INC_NO, a['t']):
+        if n >= limit or ('inc' in a and 'day' in a['inc']) or (a.get('at') or '') < cut or not re.search(INC_RE, a['t']) or re.search(INC_NO, a['t']):
             continue
         n += 1
         try:
