@@ -222,8 +222,10 @@ def inc_day(txt, at, w=''):
         try:
             if mm:
                 x = datetime.date(a.year, mm, dd)
-                return x if x <= a else datetime.date(a.year - 1, mm, dd)
+                return x if x <= a else (datetime.date(a.year - 1, mm, dd) if mm >= 11 and a.month <= 2 else None)   # 기사보다 뒤 날짜는 앞으로 할 일
             x = datetime.date(a.year, a.month, dd)
+            if x > a + datetime.timedelta(days=0) and a.day > 7:   # 달 초가 아닌데 뒤 날짜 = 앞으로 할 일(「25일까지」)
+                return None
             if x > a:
                 x = (a.replace(day=1) - datetime.timedelta(days=1)).replace(day=dd)
             return x if (a - x).days <= 60 else None
@@ -239,7 +241,7 @@ def inc_day(txt, at, w=''):
             continue
         got = []   # 한 문장에 날짜가 여럿이면(「22일 … 지난 19일 난 불」) 가장 이른 날 = 사고 난 날
         for m in re.finditer(r'(?:(\d{1,2})월\s*)?(\d{1,2})일\s*(?:오전|오후|새벽|밤|낮|저녁|아침|자정|정오|\d{1,2}시|께|쯤|경|에|부터|[,·]|\s)', sn):
-            if re.search(r'\d\s*$', sn[:m.start()]) or re.match(r'\s*(?:[가-힣]+\s*){0,2}(?:에\s*)?따르면', sn[m.end():]):
+            if re.search(r'\d\s*$|오는\s*(?:\d{1,2}월\s*)?$', sn[:m.start()]) or re.match(r'\s*(?:[가-힣]+\s*){0,2}(?:에\s*)?따르면|\s*(?:까지|부터|예정)', sn[m.start() + len(m.group(0).rstrip()) - (0):]):
                 continue   # 「365일」 같은 숫자, 「2일 동해시에 따르면」(보도 날짜)은 뺌
             x = fix(int(m.group(2)), int(m.group(1)) if m.group(1) else None)
             if x:
@@ -277,7 +279,7 @@ def inc_parse(txt, at):
     # 장소: 기사에 적힌 곳 그대로(예: 묵호항 어판장) · 동 이름(예: 묵호진동)
     wh = re.search(r'(?:묵호항|동해항|묵호|북평|망상|천곡|추암|무릉|삼화|송정|발한|부곡|어달|대진|한섬|용정|지가|구미|쇄운)[가-힣]{0,3}\s?(?:[가-힣]{0,6}?(?:어판장|활어회센터|회센터|시장|상가|공장|아파트|주택|창고|교차로|해변|해수욕장|부두|역|터널|산업단지|휴게소|항))', txt)
     dg = re.search(r'동해시\s+([가-힣]{1,4}\d?동)\b', txt)
-    return {'when': w, 'day': day, 'dmg': d[:4], 'where': wh.group(0).strip() if wh else '', 'dong': dg.group(1) if dg else ''}
+    return {'v': 2, 'when': w, 'day': day, 'dmg': d[:4], 'where': wh.group(0).strip() if wh else '', 'dong': dg.group(1) if dg else ''}
 
 
 def inc_detail(items, limit=4):
@@ -286,7 +288,7 @@ def inc_detail(items, limit=4):
     cut = (datetime.datetime.utcnow() + datetime.timedelta(hours=9) - datetime.timedelta(days=3)).strftime('%Y-%m-%d')
     n = 0
     for a in items:
-        if n >= limit or ('inc' in a and 'day' in a['inc']) or (a.get('at') or '') < cut or not re.search(INC_RE, a['t']) or re.search(INC_NO, a['t']):
+        if n >= limit or ('inc' in a and a['inc'].get('v') == 2) or (a.get('at') or '') < cut or not re.search(INC_RE, a['t']) or re.search(INC_NO, a['t']):
             continue
         n += 1
         try:
