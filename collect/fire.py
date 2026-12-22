@@ -279,7 +279,7 @@ def inc_parse(txt, at):
     # 장소: 기사에 적힌 곳 그대로(예: 묵호항 어판장) · 동 이름(예: 묵호진동)
     wh = re.search(r'(?:묵호항|동해항|묵호|북평|망상|천곡|추암|무릉|삼화|송정|발한|부곡|어달|대진|한섬|용정|지가|구미|쇄운)[가-힣]{0,3}\s?(?:[가-힣]{0,6}?(?:어판장|활어회센터|회센터|시장|상가|공장|아파트|주택|창고|교차로|해변|해수욕장|부두|역|터널|산업단지|휴게소|항))', txt)
     dg = re.search(r'동해시\s+([가-힣]{1,4}\d?동)\b', txt)
-    return {'v': 2, 'when': w, 'day': day, 'dmg': d[:4], 'where': wh.group(0).strip() if wh else '', 'dong': dg.group(1) if dg else ''}
+    return {'v': 3, 'when': w, 'day': day, 'dmg': d[:4], 'where': wh.group(0).strip() if wh else '', 'dong': dg.group(1) if dg else ''}
 
 
 def inc_detail(items, limit=4):
@@ -288,7 +288,7 @@ def inc_detail(items, limit=4):
     cut = (datetime.datetime.utcnow() + datetime.timedelta(hours=9) - datetime.timedelta(days=3)).strftime('%Y-%m-%d')
     n = 0
     for a in items:
-        if n >= limit or ('inc' in a and a['inc'].get('v') == 2) or (a.get('at') or '') < cut or not re.search(INC_RE, a['t']) or re.search(INC_NO, a['t']):
+        if n >= limit or ('inc' in a and a['inc'].get('v') == 3) or (a.get('at') or '') < cut or not re.search(INC_RE, a['t']) or re.search(INC_NO, a['t']):
             continue
         n += 1
         try:
