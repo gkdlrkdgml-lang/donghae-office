@@ -1797,7 +1797,7 @@ def main():
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[IN] 생성 %s' % D.get('generated_at'))
         for a in ((D.get('life') or {}).get('dhnews') or []):
-            if (a.get('at') or '') >= '2026-12-12' and _re.search(r'화재|불|사고|부상|숨|실종', a.get('t', '')):
+            if _re.search(r'묵호.*(화재|불)|(화재|불).*묵호', a.get('t', '')):
                 say('[IN] %s | %s | %s | %s' % (a.get('at'), a.get('t')[:60], a.get('src'), a.get('inc')))
         return
     if os.environ.get('PROBE_ONLY') == 'mdata2':   # 인구·자동차·청년·방문자·전력·고용 연월(읽기만)
