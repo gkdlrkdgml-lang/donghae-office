@@ -1800,6 +1800,16 @@ def main():
             if (a.get('at') or '') >= '2026-12-08' and _re.search(r'화재|불|사고|부상|숨|실종', a.get('t', '')):
                 say('[IN] %s | %s | %s | %s' % (a.get('at'), a.get('t')[:60], a.get('src'), a.get('inc')))
         return
+    if os.environ.get('PROBE_ONLY') == 'mdata2':   # 인구·자동차·청년·방문자·전력·고용 연월(읽기만)
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        A = D.get('admin') or {}; L = D.get('life') or {}
+        say('[M2] admin.ym %s vital %s migration %s youth %s' % (A.get('ym'), (A.get('vital') or {}).get('ym'), (A.get('migration') or {}).get('ym'), (A.get('youth') or D.get('youth') or {}).get('ym')))
+        say('[M2] cars %s employ %s vitalm %s' % ((L.get('cars') or {}).get('ym'), (L.get('employ') or {}).get('period'), sorted((L.get('vitalm') or {}).get('months') or [])[-1:] if isinstance((L.get('vitalm') or {}).get('months'), (list, dict)) else (L.get('vitalm') or {}).get('ym')))
+        P = L.get('power') or {}
+        say('[M2] power ym %s down %s errors %s' % (P.get('ym'), P.get('down'), str(P.get('errors'))[:300]))
+        say('[M2] visit_months %s demand %s lpay %s' % (sorted(L.get('visit_months') or [])[-1:], (L.get('demand') or {}).get('ym'), (L.get('lpay') or {}).get('latest')))
+        return
     if os.environ.get('PROBE_ONLY') == 'mdata':   # 화면 자료에 들어간 월별 자료의 연월·상태
         import store, gzip
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
