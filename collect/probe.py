@@ -1799,6 +1799,12 @@ def main():
         for a in ((D.get('life') or {}).get('dhnews') or []):
             if _re.search(r'묵호.*(화재|불)|(화재|불).*묵호', a.get('t', '')):
                 say('[IN] %s | %s | %s | %s' % (a.get('at'), a.get('t')[:60], a.get('src'), a.get('inc')))
+                try:
+                    import fire as _f
+                    b = _f._body(_f._decode(a['url']))
+                    say('[IB] ' + _re.sub(r'\s+', ' ', b)[:700])
+                except Exception as e:  # noqa: BLE001
+                    say('[IB] 본문 실패 %s' % str(e)[:100])
         return
     if os.environ.get('PROBE_ONLY') == 'mdata2':   # 인구·자동차·청년·방문자·전력·고용 연월(읽기만)
         import store, gzip
