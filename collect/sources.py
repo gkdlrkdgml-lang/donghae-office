@@ -372,7 +372,64 @@ def migration(S, C, code='51170'):
     # 시내(동 사이) 이동 = 총전입 - 관외 전입
     if tot.get(ym, {}).get('in') is not None:
         res['inner'] = tot[ym]['in'] - res['in']
+    try:   # 행안부 주민등록 인구이동(매월 2일 공표, 통계청보다 한 달쯤 빠름)에 더 새 달이 있으면 그 달로 바꿈(2026-12-23 행정과 요청)
+        mo = mois_od(code, ym)
+        if mo:
+            mo['prev_ym'] = ym; mo['total_prev'] = tot.get(ym)
+            mo['prev_in'] = res['in']; mo['prev_out'] = res['out']
+            mo['kosis_ym'] = ym
+            return mo
+    except Exception as e:  # noqa: BLE001 — 안 되면 통계청 자료 그대로
+        log('행안부 인구이동 실패(통계청 자료 사용): %s' % str(e)[:150])
     return res
+
+
+MOIS_MVMN = 'https://apis.data.go.kr/1741000/ppltnDataStus/selectPpltnDataStus'
+
+
+def mois_od(code, after_ym):
+    """행안부 지역별 인구이동 현황(15108093): after_ym보다 새 달이 있으면 어디서 왔나·어디로 갔나·동 사이 이동.
+    필수 mvinAdmmCd(전입)·mvtAdmmCd(전출) — 「1000000000」을 넣으면 전국 전체로 나옴(시험으로 확인)."""
+    me10 = code + '00000'
+    t = now()
+    for back in (1, 2):
+        y, m = t.year, t.month - back
+        while m < 1:
+            y, m = y - 1, m + 12
+        cand = '%04d%02d' % (y, m)
+        if cand <= after_ym:
+            return None
+        src = {'url': MOIS_MVMN, 'key_env': 'DATA_GO_KR_KEY', 'params': {'type': 'JSON', 'numOfRows': '1000', 'regSeCd': '1', 'srchFrYm': cand, 'srchToYm': cand}}
+        try:
+            fin = _call(src, {'lv': '2', 'mvinAdmmCd': me10, 'mvtAdmmCd': '1000000000'}, 'mvmn_in_' + cand)
+        except Exception as e:  # noqa: BLE001
+            if 'NODATA' in str(e) or '3' == str(e)[-1:]:
+                continue
+            raise
+        if not fin:
+            continue
+        fout = _call(src, {'lv': '2', 'mvinAdmmCd': '1000000000', 'mvtAdmmCd': me10}, 'mvmn_out_' + cand)
+
+        def group(rows, side):   # side: 상대 지역 쪽 접두어(mvt=전출지, mvin=전입지)
+            sgg, sido, inner = [], {}, 0
+            for r in rows:
+                c = str(r.get(side + 'AdmmCd') or '')[:5]; v = to_num(r.get('totNmprCnt')) or 0
+                if c == code:
+                    inner += v; continue
+                nm = str(r.get(side + 'SggNm') or '').strip(); sn = str(r.get(side + 'CtpvNm') or '').strip()
+                if not v or not nm:
+                    continue
+                sgg.append([nm, v, c, sn]); sido[sn] = sido.get(sn, 0) + v
+            return sorted(sgg, key=lambda x: -x[1]), sorted([[k, v] for k, v in sido.items()], key=lambda x: -x[1]), inner
+        res = {'ym': cand, 'src': '행정안전부 주민등록 인구이동'}
+        res['from_sgg'], res['from_sido'], inner = group(fin, 'mvt')
+        res['to_sgg'], res['to_sido'], _ = group(fout, 'mvin')
+        res['in'] = sum(x[1] for x in res['from_sgg']); res['out'] = sum(x[1] for x in res['to_sgg'])
+        res['inner'] = inner
+        res['total_cur'] = {'in': res['in'] + inner, 'out': res['out'] + inner, 'net': res['in'] - res['out']}
+        log('행안부 인구이동 %s: 전입 %s · 전출 %s · 시내 %s' % (cand, res['in'], res['out'], inner))
+        return res
+    return None
 
 
 MOIS_MONTHLY = {

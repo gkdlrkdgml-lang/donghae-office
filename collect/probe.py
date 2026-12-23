@@ -1964,6 +1964,16 @@ def main():
         except Exception as e:  # noqa: BLE001
             say('[JM] 중계 실패 %s' % str(e)[:200])
         return
+    if os.environ.get('PROBE_ONLY') == 'mvmn2':   # 새 수집기 그대로 돌려 보기(화면 반영 안 함)
+        import sources
+        S, C = settings(), codes()
+        r = sources.migration(S, C)
+        say('[M2] ym=%s src=%s 전입=%s 전출=%s 시내=%s prev(%s) 전입=%s 전출=%s' % (r.get('ym'), r.get('src'), r.get('in'), r.get('out'), r.get('inner'), r.get('prev_ym'), r.get('prev_in'), r.get('prev_out')))
+        say('[M2] 어디서 ' + json.dumps(r.get('from_sgg', [])[:8], ensure_ascii=False))
+        say('[M2] 어디로 ' + json.dumps(r.get('to_sgg', [])[:8], ensure_ascii=False))
+        say('[M2] 시도 전입 ' + json.dumps(r.get('from_sido', []), ensure_ascii=False))
+        say('[M2] 시도 전출 ' + json.dumps(r.get('to_sido', []), ensure_ascii=False))
+        return
     if os.environ.get('PROBE_ONLY') == 'mvmn':   # 행안부 지역별 인구이동 현황(15108093) 호출 주소·인자 찾기 + 시험
         import urllib.request as ur, re as _re
         b = ''   # 안내 페이지는 건너뜀(주소 찾음: ppltnDataStus/selectPpltnDataStus)

@@ -1014,7 +1014,7 @@ function startApp() {
       var t5 = el('tbody'); Object.keys(sido).sort(function (a, c) { return (sido[c][0] + sido[c][1]) - (sido[a][0] + sido[a][1]); }).forEach(function (k) {
         var n = sido[k][0] - sido[k][1]; t5.appendChild(el('tr', {}, [el('td', { text: k }), el('td', { class: 'r', text: fmt(sido[k][0], 0) }), el('td', { class: 'r', text: fmt(sido[k][1], 0) }), el('td', { class: 'r', style: 'font-weight:700;color:' + (n < 0 ? '#B4531B' : '#1B7A4B'), text: (n > 0 ? '+' : '') + fmt(n, 0) })])); });
       body4.appendChild(el('div', {}, [el('div', { class: 'odh', text: '시·도별 전입·전출' }), el('table', { class: 'dt big' }, [el('thead', {}, [el('tr', {}, ['시·도', '전입', '전출', '순이동'].map(function (h, j) { return el('th', { class: j ? 'r' : '', text: h }); }))]), t5])]));
-      popup('인구 이동 세부 · ' + ymLabel(MG.ym), '통계청 국내인구이동(동해시 안 이동 제외)', body4);
+      popup('인구 이동 세부 · ' + ymLabel(MG.ym), (MG.src ? '행정안전부 주민등록 인구이동' : '통계청 국내인구이동') + '(동해시 안 이동 제외)', body4);
     }
   }
   function moreBadge(node, key) {
@@ -1117,7 +1117,7 @@ function startApp() {
         });
         return box;
       }
-      var ofL = useM ? ' · ' + ymLabel(MG.ym) + ' 공식' : '';
+      var ofL = ' · ' + ymLabel(MG.ym) + (MG.src ? ' 행안부' : ' 통계청');   // 어디서·어디로는 늘 공식 자료(행안부가 더 새 달이면 행안부)
       od.appendChild(topList('어디서 왔나 (전입 많은 곳)' + ofL, MG.from_sgg || [], '#1F6FD1'));
       od.appendChild(topList('어디로 갔나 (전출 많은 곳)' + ofL, MG.to_sgg || [], '#7A4FC4'));
       var sd = el('div', { class: 'odl' }, [el('div', { class: 'odh', text: '시·도별 순이동' + ofL })]);
