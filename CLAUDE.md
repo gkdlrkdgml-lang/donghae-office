@@ -198,3 +198,5 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 - 동해페이: 조폐공사 지역사랑상품권 결제(B190001/localGiftsPaymentV3/paymentsV3)·운영(localGiftsOperateV2/operationsV2), 동해 usage_rgn_cd=51170, 코나아이 I0000001. **해외(GitHub) 접속 막힘 → 서울 중계 kr(허용 주소 2개 추가)**. 키는 unquote해서 넘길 것(두 번 인코딩하면 SERVICE_KEY_IS_NOT_REGISTERED). odcloud식 page/perPage/cond[..::EQ|GTE]. sources.lpay 매일 → life.lpay(months: amt·cnt·card_amt·mbl_amt·users·mbl 누적가입·chg·card발행, age 01~06(06=60세 이상)·gend·dong은 최근 완성 달). 이번 달(진행 중)은 뺌. 2024-07~08·2025-01은 자료상 거의 0 → 전년 같은 달 10억 미만이면 증감률 「비교 안 함」. 가입자는 외지인 포함 가능 → 인구 대비 % 쓰지 않음. 충전은 2026-08 이전 0.
 
 - 사건·사고 발생 날짜(2026-12-23 사용자 요청): fire.inc_day가 기사 본문 「지난 19일 …」「어제」에서 사고 난 날(inc.day, 한 문장에 날짜 여럿이면 가장 이른 날, 「○일 ○○에 따르면」 보도 날짜 제외) → 화면은 같은 사건의 가장 이른 day가 보고 기간 전이면 회색 「후속 보도 · 지난 M/D 발생」(큰 칸·건수 제외).
+
+- 관리자 화면 저장 완료 창(2026-12-23 사용자 요청): admin.html say(..., 'ok')일 때 okPop — 가운데 「완료되었습니다」 창(확인·바깥·Enter·Esc, 5초 뒤 닫힘). 오류는 창 없이 위쪽 빨간 글자.

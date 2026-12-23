@@ -179,7 +179,22 @@
   function show(id, on) { $(id).classList.toggle('hide', !on); }
   function fmt(v) { return v == null || v === '' ? '–' : Number(v).toLocaleString('ko-KR'); }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function say(t, cls) { var m = $('msg'); m.className = 'msg ' + (cls || ''); m.textContent = t || ''; if (!t) m.className = 'msg'; }
+  function say(t, cls) { var m = $('msg'); m.className = 'msg ' + (cls || ''); m.textContent = t || ''; if (!t) m.className = 'msg'; if (t && cls === 'ok') okPop(t); }
+  // 저장·변경이 끝나면 가운데 확인 창(사용자 요청 2026-12-23: 위쪽 글자만으로는 잘 안 보임). 확인·바깥·Enter·Esc로 닫힘, 5초 뒤 저절로 닫힘
+  function okPop(t) {
+    var o = document.getElementById('okPop'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'okPop';
+    o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,31,61,.35);display:flex;align-items:center;justify-content:center';
+    o.innerHTML = '<div style="background:#fff;border-radius:18px;padding:28px 34px;min-width:320px;max-width:520px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)">' +
+      '<div style="width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:#E2F3E9;color:#2E9C6A;font-size:32px;font-weight:900;line-height:56px">✓</div>' +
+      '<div style="font-size:20px;font-weight:800;color:#14315E;margin-bottom:6px">완료되었습니다</div>' +
+      '<div style="font-size:16px;color:#4A5568;margin-bottom:20px;word-break:keep-all"></div>' +
+      '<button style="font:inherit;font-size:17px;font-weight:800;padding:10px 40px;border:0;border-radius:999px;background:#14315E;color:#fff;cursor:pointer">확인</button></div>';
+    o.querySelector('div div:nth-child(3)').textContent = t;
+    var close = function () { o.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); close(); } };
+    o.onclick = function (e) { if (e.target === o || e.target.tagName === 'BUTTON') close(); };
+    document.addEventListener('keydown', key); document.body.appendChild(o); o.querySelector('button').focus(); setTimeout(close, 5000);
+  }
   function kerr(e) {
     var m = (e && (e.message || e.error_description)) || String(e);
     if (/Invalid login/i.test(m)) return '아이디 또는 비밀번호가 맞지 않습니다.';
