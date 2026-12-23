@@ -1941,6 +1941,29 @@ def main():
     if os.environ.get('PROBE_ONLY') == 'supabase':
         supabase_probe()
         return
+    if os.environ.get('PROBE_ONLY') == 'jumin':   # 행안부 주민등록 통계 사이트(전입·전출 어디서·어디로) 열리는지
+        import urllib.request as ur, ssl
+        cx = ssl.create_default_context(); cx.check_hostname = False; cx.verify_mode = ssl.CERT_NONE
+        for u in ('https://rdoa.jumin.go.kr/openStats/selectConPpltnData', 'https://jumin.mois.go.kr/', 'https://rdoa.jumin.go.kr/openStats/'):
+            try:
+                with ur.urlopen(ur.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=25, context=cx) as r:
+                    b = r.read().decode('utf-8', 'replace')
+                say('[JM] %s → %d %d자' % (u, r.status, len(b)))
+                import re as _re
+                say('[JM] 제목 ' + ' | '.join(_re.findall(r'<title>(.*?)</title>', b, _re.S))[:200])
+                for m in sorted(set(_re.findall(r'(?:href|action|url)\s*[=:]\s*["\']([^"\']*(?:openStats|select)[^"\']*)', b)))[:80]:
+                    say('[JM] 링크 ' + m)
+                for m in sorted(set(_re.findall(r'(전입[^<"]{0,30}|전출[^<"]{0,30}|이동[^<"]{0,20})', b)))[:40]:
+                    say('[JM] 글 ' + m)
+            except Exception as e:  # noqa: BLE001
+                say('[JM] %s 실패 %s' % (u, str(e)[:160]))
+        try:
+            import common
+            b = common.kr_get('https://rdoa.jumin.go.kr/openStats/selectConPpltnData')
+            say('[JM] 중계 %s' % str(b)[:300])
+        except Exception as e:  # noqa: BLE001
+            say('[JM] 중계 실패 %s' % str(e)[:200])
+        return
     if os.environ.get('PROBE_ONLY') == 'authusers':   # 로그인 계정: 이메일·바뀐 시각·마지막 로그인(비밀번호는 안 봄)
         import admin_sync, urllib.request as ur
         key = os.environ.get('SUPABASE_SERVICE_KEY', '').strip()
