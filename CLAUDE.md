@@ -202,3 +202,5 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 - 관리자 화면 저장 완료 창(2026-12-23 사용자 요청): admin.html say(..., 'ok')일 때 okPop — 가운데 「완료되었습니다」 창(확인·바깥·Enter·Esc, 5초 뒤 닫힘). 오류는 창 없이 위쪽 빨간 글자.
 
 - 인구이동 어디서·어디로(2026-12-23 행정과 요청): sources.mois_od — 행안부 지역별 인구이동 현황(15108093, ppltnDataStus/selectPpltnDataStus, 활용신청 완료, 필수 mvinAdmmCd·mvtAdmmCd 10자리, 1000000000=전국 전체, lv 2 시·군·3 동, regSeCd 1). 매월 2일 공표 → 통계청(KOSIS)보다 새 달이 있으면 MG 전체(전입·전출·시내·어디서·어디로)를 그 달로, prev는 통계청 달. 없거나 실패하면 통계청 그대로. 화면 목록 제목 「YYYY년 M월 행안부/통계청」. 점검 probe only=mvmn2.
+
+- 도로 탭 「동해 주요 지점 CCTV」(2026-12-23 사용자 요청): screenRoad 목록 칸 맨 위 단추 줄, SPOTS [{n, re}] — 이름(정규식)으로 cctvLoad 목록에서 찾아 cctvModal. 지금 백봉령(/백봉령|백복령/)만. 지점 더하려면 SPOTS에 한 줄.

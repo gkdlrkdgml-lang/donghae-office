@@ -2030,7 +2030,15 @@ function startApp() {
     var cardsBox = el('div', { style: 'grid-column:1 / -1' }), mb = el('div', { class: 'tmap', style: 'height:100%;min-height:0' }), listBox = el('div', { style: 'display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0' });
     view.appendChild(cardsBox);
     panel('지도', '빨강 사고 · 주황 공사·작업 · 보라 통제·재난 · 파란 카메라 = CCTV(누르면 영상) · 점·목록을 누르면 가까운 CCTV', [mb]);
-    var listP = panel('목록', '동해시 안 먼저 · 시작 시각 · 차단 차로', [listBox]);
+    // 동해 안 주요 지점 CCTV 단추(2026-12-23 사용자 요청: 일단 백봉령) — 이름으로 찾음, 지점은 SPOTS에 더하면 됨
+    var SPOTS = [{ n: '백봉령', re: /백봉령|백복령/ }];
+    var spotRow = el('div', { style: 'flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0 8px;border-bottom:1px solid #E3E9F2;margin-bottom:6px' }, [el('span', { style: 'font-size:16px;font-weight:800;color:#1B3A6B', text: '동해 주요 지점 CCTV' })]);
+    SPOTS.forEach(function (sp) {
+      spotRow.appendChild(el('button', { type: 'button', style: 'font:inherit;font-size:17px;font-weight:800;padding:7px 18px;border-radius:999px;border:0;background:#1F6FD1;color:#fff;cursor:pointer', text: '📹 ' + sp.n, onclick: function () {
+        cctvLoad(k).then(function (cams) { var f = cams.filter(function (c) { return sp.re.test(c.name); }); f.forEach(function (c) { c.km = null; }); cctvModal('CCTV · ' + sp.n, f.length ? '국가교통정보센터 실시간 영상 · ' + f.length + '대' : '국가교통정보센터 CCTV 목록에 「' + sp.n + '」 이름이 없습니다', f.slice(0, 6)); });
+      } }));
+    });
+    var listP = panel('목록', '동해시 안 먼저 · 시작 시각 · 차단 차로', [spotRow, listBox]);
     var k = (D.map || {}).its, map = null, layer = null, camLayer = null;
     function openCam(x) { cctvLoad(k).then(function (cams) { cctvModal((x.road || '') + ' ' + x.msg, '가까운 CCTV 3곳 · ' + (x.det || x.type || ''), cctvNear(cams, x.lat, x.lng, 3)); }); }
     function dt(v) { v = String(v || ''); return v.length >= 12 ? v.slice(4, 6) + '/' + v.slice(6, 8) + ' ' + v.slice(8, 10) + ':' + v.slice(10, 12) : ''; }
