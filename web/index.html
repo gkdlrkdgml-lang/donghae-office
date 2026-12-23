@@ -1032,9 +1032,9 @@ function startApp() {
     view.style.gridTemplateRows = '44px minmax(0, 1fr)';
     view.appendChild(el('div', { class: 'title' }, [
       el('h1', { text: D.me + '시 인구 현황' }),
-      el('span', { class: 'hint', text: '칸을 누르면 자세히 볼 수 있습니다' }),
-      LV.vital ? el('span', { class: 'basis', style: 'background:#2E8B57', text: (function (v) { var x = v.v; return (x.from ? x.from.slice(5).replace('-', '.') + '~' : '') + (x.to || v.date).slice(5).replace('-', '.') + ' 출생 ' + fmt(x.birth, 0) + ' · 사망 ' + fmt(x.death, 0) + ' · 전입 ' + fmt(x['in'], 0) + ' · 전출 ' + fmt(x.out, 0); })(LV.vital) }) : null,
-      el('span', { class: 'basis', text: A.live ? A.live.date.slice(0, 4) + '년 ' + Number(A.live.date.slice(5, 7)) + '월 ' + Number(A.live.date.slice(8)) + '일 시 집계(관리자 입력) · 다른 시·군 ' + ymLabel(A.live.official_ym) + ' 주민등록' : ymLabel(A.ym) + ' 주민등록 기준' })
+      LV.vital ? null : el('span', { class: 'hint', text: '칸을 누르면 자세히 볼 수 있습니다' }),   // 초록 줄이 있으면 자리가 모자라 뺌(한 줄 유지)
+      LV.vital ? el('span', { class: 'basis', style: 'background:#2E8B57;white-space:nowrap;flex:none;margin-left:auto', text: (function (v) { var x = v.v; return (x.from ? x.from.slice(5).replace('-', '.') + '~' : '') + (x.to || v.date).slice(5).replace('-', '.') + ' 출생 ' + fmt(x.birth, 0) + ' · 사망 ' + fmt(x.death, 0) + ' · 전입 ' + fmt(x['in'], 0) + ' · 전출 ' + fmt(x.out, 0); })(LV.vital) }) : null,
+      el('span', { class: 'basis', text: A.live ? Number(A.live.date.slice(5, 7)) + '월 ' + Number(A.live.date.slice(8)) + '일 시 집계 · 다른 시·군 ' + ymLabel(A.live.official_ym) : ymLabel(A.ym) + ' 주민등록 기준' })
     ].filter(Boolean)));
     var L = el('div', { class: 'popL' });
     // 1줄: 전체·남·여·세대·증감률
