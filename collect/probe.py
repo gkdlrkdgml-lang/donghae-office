@@ -1964,6 +1964,17 @@ def main():
         except Exception as e:  # noqa: BLE001
             say('[JM] 중계 실패 %s' % str(e)[:200])
         return
+    if os.environ.get('PROBE_ONLY') == 'mvmn':   # 행안부 지역별 인구이동 현황(15108093) 호출 주소·인자 찾기 + 시험
+        import urllib.request as ur, re as _re
+        b = ur.urlopen(ur.Request('https://www.data.go.kr/data/15108093/openapi.do', headers={'User-Agent': 'Mozilla/5.0'}), timeout=40).read().decode('utf-8', 'replace')
+        for m in sorted(set(_re.findall(r'apis\.data\.go\.kr/1741000/[A-Za-z0-9/_]+', b))):
+            say('[MV] 주소 ' + m)
+        t = _re.sub(r'<[^>]+>', ' ', b); t = _re.sub(r'\s+', ' ', t)
+        i = t.find('요청변수')
+        say('[MV] 요청 ' + t[i:i + 2500] if i >= 0 else '[MV] 요청변수 글 없음')
+        for m in sorted(set(_re.findall(r'(?:oprtinSeqNo|publicDataDetailPk|publicDataPk)["\']?\s*[:=]\s*["\']?([A-Za-z0-9\-]+)', b)))[:10]:
+            say('[MV] pk ' + m)
+        return
     if os.environ.get('PROBE_ONLY') == 'authusers':   # 로그인 계정: 이메일·바뀐 시각·마지막 로그인(비밀번호는 안 봄)
         import admin_sync, urllib.request as ur
         key = os.environ.get('SUPABASE_SERVICE_KEY', '').strip()
