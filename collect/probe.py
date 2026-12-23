@@ -1976,16 +1976,25 @@ def main():
         key = up.unquote(os.environ.get('DATA_GO_KR_KEY', ''))
         for m in sorted(set(_re.findall(r'(?:oprtinSeqNo|oprtinUrl|selectApiDetailFunction|fn_[A-Za-z]+\([^)]*\))[^\n]{0,160}', b)))[:20]:
             say('[MV] js ' + m)
-        for op in ('selectPpltnDataStus', 'selectPpltnMvmnStus', 'selectMvmnPpltn', ''):
-            for prm in ({'srchFrYm': '202611', 'srchToYm': '202611', 'lv': '2', 'mvinStdgCd': '5100000000'},
-                        {'srchFrYm': '202611', 'srchToYm': '202611', 'lv': '2', 'admmCd': '5117000000'}):
-                q = dict(prm, serviceKey=key, type='JSON', numOfRows='5', pageNo='1')
-                u = 'https://apis.data.go.kr/1741000/ppltnDataStus' + ('/' + op if op else '') + '?' + up.urlencode(q)
-                try:
-                    r = ur.urlopen(ur.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=40).read().decode('utf-8', 'replace')
-                except Exception as e:  # noqa: BLE001
-                    r = 'ERR ' + str(e)[:120] + ' ' + (e.read().decode('utf-8', 'replace')[:300] if hasattr(e, 'read') else '')
-                say('[MV] %s %s → %s' % (op, list(prm)[3], r[:500].replace('\n', ' ')))
+        base = {'srchFrYm': '202611', 'srchToYm': '202611'}
+        tries = []
+        for lv in ('1', '2', '3'):
+            tries.append(dict(base, lv=lv))
+            tries.append(dict(base, lv=lv, regSeCd='1'))
+        for a, b2 in (('mvinStdgCd', 'mvtStdgCd'), ('mvinAdmmCd', 'mvtAdmmCd'), ('mvinCd', 'mvoutCd'), ('inStdgCd', 'outStdgCd'), ('mvinCtpvCd', 'mvtCtpvCd'), ('trsfrnStdgCd', 'trsfoutStdgCd')):
+            for lv in ('2',):
+                tries.append(dict(base, lv=lv, regSeCd='1', **{a: '5100000000'}))
+                tries.append(dict(base, lv=lv, regSeCd='1', **{b2: '5100000000'}))
+                tries.append(dict(base, lv=lv, regSeCd='1', **{a: '5100000000', b2: '5100000000'}))
+        for prm in tries:
+            q = dict(prm, serviceKey=key, type='JSON', numOfRows='3', pageNo='1')
+            u = 'https://apis.data.go.kr/1741000/ppltnDataStus/selectPpltnDataStus?' + up.urlencode(q)
+            try:
+                r = ur.urlopen(ur.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=40).read().decode('utf-8', 'replace')
+            except Exception as e:  # noqa: BLE001
+                r = 'ERR ' + str(e)[:120]
+            m = _re.search(r'"resultMsg":\s*"([^"]*)"', r); c = _re.search(r'"totalCount":\s*"?(\d+)', r)
+            say('[MV] %s → %s %s %s' % ({k: v for k, v in prm.items() if k not in base}, m and m.group(1), c and c.group(1), '' if (m and 'ERROR' in m.group(1)) else r[:700].replace('\n', ' ')))
         for m in sorted(set(_re.findall(r'(?:oprtinSeqNo|publicDataDetailPk|publicDataPk)["\']?\s*[:=]\s*["\']?([A-Za-z0-9\-]+)', b)))[:10]:
             say('[MV] pk ' + m)
         return
