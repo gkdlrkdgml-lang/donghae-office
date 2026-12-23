@@ -1972,6 +1972,20 @@ def main():
         t = _re.sub(r'<[^>]+>', ' ', b); t = _re.sub(r'\s+', ' ', t)
         i = t.find('요청변수')
         say('[MV] 요청 ' + t[i:i + 2500] if i >= 0 else '[MV] 요청변수 글 없음')
+        import urllib.parse as up
+        key = up.unquote(os.environ.get('DATA_GO_KR_KEY', ''))
+        for m in sorted(set(_re.findall(r'(?:oprtinSeqNo|oprtinUrl|selectApiDetailFunction|fn_[A-Za-z]+\([^)]*\))[^\n]{0,160}', b)))[:20]:
+            say('[MV] js ' + m)
+        for op in ('selectPpltnDataStus', 'selectPpltnMvmnStus', 'selectMvmnPpltn', ''):
+            for prm in ({'srchFrYm': '202611', 'srchToYm': '202611', 'lv': '2', 'mvinStdgCd': '5100000000'},
+                        {'srchFrYm': '202611', 'srchToYm': '202611', 'lv': '2', 'admmCd': '5117000000'}):
+                q = dict(prm, serviceKey=key, type='JSON', numOfRows='5', pageNo='1')
+                u = 'https://apis.data.go.kr/1741000/ppltnDataStus' + ('/' + op if op else '') + '?' + up.urlencode(q)
+                try:
+                    r = ur.urlopen(ur.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=40).read().decode('utf-8', 'replace')
+                except Exception as e:  # noqa: BLE001
+                    r = 'ERR ' + str(e)[:120] + ' ' + (e.read().decode('utf-8', 'replace')[:300] if hasattr(e, 'read') else '')
+                say('[MV] %s %s → %s' % (op, list(prm)[3], r[:500].replace('\n', ' ')))
         for m in sorted(set(_re.findall(r'(?:oprtinSeqNo|publicDataDetailPk|publicDataPk)["\']?\s*[:=]\s*["\']?([A-Za-z0-9\-]+)', b)))[:10]:
             say('[MV] pk ' + m)
         return
