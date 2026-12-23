@@ -1976,25 +1976,29 @@ def main():
         key = up.unquote(os.environ.get('DATA_GO_KR_KEY', ''))
         for m in sorted(set(_re.findall(r'(?:oprtinSeqNo|oprtinUrl|selectApiDetailFunction|fn_[A-Za-z]+\([^)]*\))[^\n]{0,160}', b)))[:20]:
             say('[MV] js ' + m)
-        base = {'srchFrYm': '202611', 'srchToYm': '202611'}
-        tries = []
-        for lv in ('1', '2', '3'):
-            tries.append(dict(base, lv=lv))
-            tries.append(dict(base, lv=lv, regSeCd='1'))
-        for a, b2 in (('mvinStdgCd', 'mvtStdgCd'), ('mvinAdmmCd', 'mvtAdmmCd'), ('mvinCd', 'mvoutCd'), ('inStdgCd', 'outStdgCd'), ('mvinCtpvCd', 'mvtCtpvCd'), ('trsfrnStdgCd', 'trsfoutStdgCd')):
-            for lv in ('2',):
-                tries.append(dict(base, lv=lv, regSeCd='1', **{a: '5100000000'}))
-                tries.append(dict(base, lv=lv, regSeCd='1', **{b2: '5100000000'}))
-                tries.append(dict(base, lv=lv, regSeCd='1', **{a: '5100000000', b2: '5100000000'}))
-        for prm in tries:
-            q = dict(prm, serviceKey=key, type='JSON', numOfRows='3', pageNo='1')
+        base = {'srchFrYm': '202611', 'srchToYm': '202611', 'regSeCd': '1'}
+        for mi, mo, lv in (('5117000000', '0000000000', '2'), ('0000000000', '5117000000', '2'), ('5117000000', '1000000000', '2'),
+                           ('5117000000', '', '2'), ('5117000000', '5100000000', '2'), ('5117000000', '5117000000', '3'), ('5117000000', '0000000000', '1')):
+            prm = dict(base, lv=lv, mvinAdmmCd=mi, mvtAdmmCd=mo)
+            q = dict(prm, serviceKey=key, type='JSON', numOfRows='300', pageNo='1')
             u = 'https://apis.data.go.kr/1741000/ppltnDataStus/selectPpltnDataStus?' + up.urlencode(q)
-            try:
-                r = ur.urlopen(ur.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=40).read().decode('utf-8', 'replace')
-            except Exception as e:  # noqa: BLE001
-                r = 'ERR ' + str(e)[:120]
+            r = ''
+            for _ in range(3):
+                try:
+                    r = ur.urlopen(ur.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read().decode('utf-8', 'replace'); break
+                except Exception as e:  # noqa: BLE001
+                    r = 'ERR ' + str(e)[:120]
             m = _re.search(r'"resultMsg":\s*"([^"]*)"', r); c = _re.search(r'"totalCount":\s*"?(\d+)', r)
-            say('[MV] %s → %s %s %s' % ({k: v for k, v in prm.items() if k not in base}, m and m.group(1), c and c.group(1), '' if (m and 'ERROR' in m.group(1)) else r[:700].replace('\n', ' ')))
+            say('[MV] in=%s out=%s lv=%s → %s %s' % (mi, mo, lv, m and m.group(1), c and c.group(1)))
+            try:
+                it = json.loads(r)['Response']['items']['item']; it = it if isinstance(it, list) else [it]
+                say('[MV]   열 ' + ','.join(k for k in it[0] if 'AgeNmpr' not in k))
+                rows = sorted(it, key=lambda x: -int(x.get('totNmprCnt') or 0))
+                for x in rows[:8]:
+                    say('[MV]   ' + ' | '.join('%s=%s' % (k, v) for k, v in x.items() if 'AgeNmpr' not in k))
+                say('[MV]   합계 tot=%s' % sum(int(x.get('totNmprCnt') or 0) for x in it))
+            except Exception as e:  # noqa: BLE001
+                say('[MV]   ' + r[:300].replace('\n', ' '))
         for m in sorted(set(_re.findall(r'(?:oprtinSeqNo|publicDataDetailPk|publicDataPk)["\']?\s*[:=]\s*["\']?([A-Za-z0-9\-]+)', b)))[:10]:
             say('[MV] pk ' + m)
         return
