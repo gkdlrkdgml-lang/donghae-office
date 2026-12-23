@@ -1941,6 +1941,14 @@ def main():
     if os.environ.get('PROBE_ONLY') == 'supabase':
         supabase_probe()
         return
+    if os.environ.get('PROBE_ONLY') == 'authusers':   # 로그인 계정: 이메일·바뀐 시각·마지막 로그인(비밀번호는 안 봄)
+        import admin_sync, urllib.request as ur
+        key = os.environ.get('SUPABASE_SERVICE_KEY', '').strip()
+        h = {'apikey': key, 'Authorization': 'Bearer ' + key, 'User-Agent': 'donghae-office-collector/1.0'}
+        with ur.urlopen(ur.Request(admin_sync._url() + '/auth/v1/admin/users?per_page=100', headers=h), timeout=30) as r:
+            for u in json.loads(r.read().decode('utf-8')).get('users', []):
+                say('[AU] %s | 바뀜 %s | 마지막 로그인 %s | 잠김 %s' % (u.get('email'), u.get('updated_at'), u.get('last_sign_in_at'), u.get('banned_until')))
+        return
     if os.environ.get('PROBE_ONLY') == 'kepco':
         import power
         for ym in ('202610', '202611'):
