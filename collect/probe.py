@@ -1966,7 +1966,7 @@ def main():
         return
     if os.environ.get('PROBE_ONLY') == 'mvmn':   # 행안부 지역별 인구이동 현황(15108093) 호출 주소·인자 찾기 + 시험
         import urllib.request as ur, re as _re
-        b = ur.urlopen(ur.Request('https://www.data.go.kr/data/15108093/openapi.do', headers={'User-Agent': 'Mozilla/5.0'}), timeout=40).read().decode('utf-8', 'replace')
+        b = ''   # 안내 페이지는 건너뜀(주소 찾음: ppltnDataStus/selectPpltnDataStus)
         for m in sorted(set(_re.findall(r'apis\.data\.go\.kr/1741000/[A-Za-z0-9/_]+', b))):
             say('[MV] 주소 ' + m)
         t = _re.sub(r'<[^>]+>', ' ', b); t = _re.sub(r'\s+', ' ', t)
