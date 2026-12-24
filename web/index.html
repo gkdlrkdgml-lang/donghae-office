@@ -568,12 +568,15 @@ function startApp() {
     var tot = parts.reduce(function (t, x) { return t + x[1]; }, 0) || 1, R = 80, C = 2 * Math.PI * R, off = 0;
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 220 220'); svg.setAttribute('style', 'width:100%;height:100%;max-height:260px');
-    parts.forEach(function (x) {
-      var c = document.createElementNS(NS, 'circle'), len = x[1] / tot * C;
-      c.setAttribute('cx', 110); c.setAttribute('cy', 110); c.setAttribute('r', R); c.setAttribute('fill', 'none');
-      c.setAttribute('stroke', x[2]); c.setAttribute('stroke-width', 34);
-      c.setAttribute('stroke-dasharray', len + ' ' + (C - len)); c.setAttribute('stroke-dashoffset', -off);
-      c.setAttribute('transform', 'rotate(-90 110 110)'); svg.appendChild(c); off += len;
+    parts.forEach(function (x) {   // 원호(path)로 그림 — 점선(dasharray) 방식은 아주 작은 칸(1% 등)이 바깥으로 삐져나와 보였음(2026-12-24)
+      var len = x[1] / tot * C, a0 = off / C * 2 * Math.PI - Math.PI / 2, a1 = (off + len) / C * 2 * Math.PI - Math.PI / 2, c;
+      if (len >= C - 0.01) { c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 110); c.setAttribute('cy', 110); c.setAttribute('r', R); }
+      else {
+        c = document.createElementNS(NS, 'path');
+        c.setAttribute('d', 'M ' + (110 + R * Math.cos(a0)).toFixed(2) + ' ' + (110 + R * Math.sin(a0)).toFixed(2) + ' A ' + R + ' ' + R + ' 0 ' + (len > C / 2 ? 1 : 0) + ' 1 ' + (110 + R * Math.cos(a1)).toFixed(2) + ' ' + (110 + R * Math.sin(a1)).toFixed(2));
+      }
+      c.setAttribute('fill', 'none'); c.setAttribute('stroke', x[2]); c.setAttribute('stroke-width', 34); c.setAttribute('stroke-linecap', 'butt');
+      svg.appendChild(c); off += len;
     });
     [[center, 106, 22, 700, '#1B3A6B'], [sub, 130, 13, 500, '#556274']].forEach(function (t) {
       var e = document.createElementNS(NS, 'text'); e.setAttribute('x', 110); e.setAttribute('y', t[1]); e.setAttribute('text-anchor', 'middle');
@@ -1328,8 +1331,10 @@ function startApp() {
     view.appendChild(s2);
     // 오른쪽: 예산 구성(원형) + 재정자립도(세로 막대)
     var s3 = el('section', { style: 'display:grid;grid-template-rows:auto minmax(0,0.9fr) auto minmax(0,1.1fr);gap:10px' }, [
-      el('div', { class: 'sh' }, [el('h2', { text: '예산 구성 · ' + full + (BN ? ' ' + BN.year + ' 확정' : '') }), el('small', { text: (BN ? '일반회계 · ' : '') + '억 원' })]),
-      donut([['자체수입 ' + eok(bO) + '억', bO, '#2E9C6A'], ['의존재원 등 ' + eok(bD) + '억', bD, '#8FB2E0']], eok(bG) + '억', BN ? '일반회계' : '예산 규모'),
+      el('div', { class: 'sh' }, [el('h2', { text: '예산 구성 · ' + full + (BN ? ' ' + BN.year + ' 확정' : '') }), el('small', { text: (BN ? '회계별 · ' : '') + '억 원' })]),
+      // 동해 확정값이면 위 「예산 규모」(총계)와 같게 회계별로(사용자 요청 2026-12-24)
+      BN ? donut([['일반회계 ' + fmt(BN.general / 1e5, 0) + '억', BN.general, '#1F6FD1'], ['공기업특별 ' + fmt(BN.enterprise / 1e5, 0) + '억', BN.enterprise, '#2E9C6A'], ['기타특별 ' + fmt(BN.other / 1e5, 0) + '억', BN.other, '#E8A867']], fmt(BNT / 1e5, 0) + '억', '총계')
+         : donut([['자체수입 ' + eok(bO) + '억', bO, '#2E9C6A'], ['의존재원 등 ' + eok(bD) + '억', bD, '#8FB2E0']], eok(bG) + '억', '예산 규모'),
       el('div', { class: 'sh' }, [el('h2', { text: '재정자립도' }), el('small', { text: '높을수록 좋음 · %' })])
     ]);
     if (fi) s3.appendChild(colChart(fi.ranking.map(function (r) { return [r.name, r.value]; }), pick, hl, 1));
