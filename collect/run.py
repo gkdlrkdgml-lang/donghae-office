@@ -872,6 +872,7 @@ def build(state, S, C):
         except Exception as e:  # noqa: BLE001
             log('관광지도 설정 읽기 실패: %s' % e)
         out['welfare_manual'] = {k: v for k, v in json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'welfare_manual.json'), encoding='utf-8')).items() if not k.startswith('_')}
+        out['budget_next'] = {k: v for k, v in json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'budget_next.json'), encoding='utf-8')).items() if not k.startswith('_')}
         out['dc'] = dict(json.load(open(os.path.join(os.path.dirname(__file__), '..', 'config', 'datacenter.json'), encoding='utf-8')), news=out['life'].pop('dcnews', None) or [])
     except Exception as e:  # noqa: BLE001
         log('데이터센터 설정 읽기 실패 %s' % e)

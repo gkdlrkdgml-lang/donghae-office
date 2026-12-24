@@ -204,3 +204,5 @@ KOSIS(여러 표), 국세통계포털 TASIS(월별 가동·신규 사업자), �
 - 인구이동 어디서·어디로(2026-12-23 행정과 요청): sources.mois_od — 행안부 지역별 인구이동 현황(15108093, ppltnDataStus/selectPpltnDataStus, 활용신청 완료, 필수 mvinAdmmCd·mvtAdmmCd 10자리, 1000000000=전국 전체, lv 2 시·군·3 동, regSeCd 1). 매월 2일 공표 → 통계청(KOSIS)보다 새 달이 있으면 MG 전체(전입·전출·시내·어디서·어디로)를 그 달로, prev는 통계청 달. 없거나 실패하면 통계청 그대로. 화면 목록 제목 「YYYY년 M월 행안부/통계청」. 점검 probe only=mvmn2.
 
 - 도로 탭 「동해 주요 지점 CCTV」(2026-12-23 사용자 요청): screenRoad 목록 칸 맨 위 단추 줄, SPOTS [{n, re}] — 이름(정규식)으로 cctvLoad 목록에서 찾아 cctvModal. 지금 백봉령(/백봉령|백복령/)만. 지점 더하려면 SPOTS에 한 줄.
+
+- 동해 다음 해 본예산(2026-12-24 사용자 요청, 시 예산서 PDF): config/budget_next.json(천원, general·enterprise·other·fund·own, prev_general·prev_total=2026 총계 기금 제외) → run.py D.budget_next → screenFinance: 동해시를 볼 때 그 해가 지방재정365 최신 당초(ly)보다 늦으면 카드 5개 큰 글씨를 그 해 값으로(예산 규모=총계 일반+특별·기금 제외, 자체수입·의존재원·재정자립도=자체/일반회계·1인당=일반회계÷지금 인구), 순위 칩은 「ly 기준」, 원그래프도. 지방재정365에 그 해가 들어오면 저절로 안 씀. 다음 해에는 파일만 바꾸면 됨.

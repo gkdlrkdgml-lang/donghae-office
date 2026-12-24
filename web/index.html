@@ -1266,8 +1266,8 @@ function startApp() {
     var full = isMe ? D.me + '시' : SN;
     var diffMe = isMe ? null : sel.budget - me.budget;
     view.appendChild(el('div', { class: 'title' }, [
-      el('h1', { text: ly + ' 당초예산 ' + full + ' ' + eok(sel.budget) + '억 원 · 도내 ' + rk(rb, SN) + '위 / ' + rb.n + (diffMe != null ? ' · 동해보다 ' + (diffMe >= 0 ? '+' : '') + eok(diffMe) + '억' : '') }),
-      el('span', { text: (isMe ? '아래 목록에서 시·군을 누르면 위 값이 그 지역으로 바뀝니다 · ' : '다시 누르면 동해시로 돌아옵니다 · ') + '지방재정365 · ' + ly + '년 당초예산(일반회계)' })
+      el('h1', { text: (isMe && D.budget_next && String(D.budget_next.year) > String(ly) ? D.budget_next.year + ' 본예산(확정) ' + full + ' ' + fmt((D.budget_next.general + D.budget_next.enterprise + D.budget_next.other) / 1e5, 0) + '억 원 · ' + ly + ' 당초 일반회계 도내 ' : ly + ' 당초예산 ' + full + ' ' + eok(sel.budget) + '억 원 · 도내 ') + rk(rb, SN) + '위 / ' + rb.n + (diffMe != null ? ' · 동해보다 ' + (diffMe >= 0 ? '+' : '') + eok(diffMe) + '억' : '') }),
+      el('span', { text: (isMe ? '아래 목록에서 시·군을 누르면 위 값이 그 지역으로 바뀝니다 · ' : '다시 누르면 동해시로 돌아옵니다 · ') + '지방재정365 · ' + ly + '년 당초예산(일반회계)' + (D.budget_next && isMe && String(D.budget_next.year) > String(ly) ? ' · 동해 ' + D.budget_next.year + ' 확정값은 시 예산서' : '') })
     ]));
     var k = el('div', { class: 'pr1 fin' });
     var FIC = { navy: ['coin', '#fff', 'rgba(255,255,255,.16)'], good: ['bank', '#2E8B57', '#E2F3E9'], mute: ['hand', '#7A4FC4', '#EFE9FB'], navy2: ['gauge', '#1F6FD1', '#E4EEFB'], bad: ['gauge', '#D9822B', '#FFF1E2'] };
@@ -1290,15 +1290,30 @@ function startApp() {
     var pmAll = names.map(function (n) { var r = ((D.admin || {}).regions || {})[n]; return r && r.total ? am[n].budget / r.total : null; }).filter(function (x) { return x != null; }).sort(function (x, y) { return y - x; });
     function rt(r, n) { var c = Math.ceil(n * (D.judge.strong_pct || 25) / 100); return r <= c ? 'good' : r > n - c ? 'bad' : 'navy'; }
     var rB = rk(rb, SN), rO = rk(ro, SN), rP = pm ? pmAll.indexOf(pm) + 1 : null;
-    kpi('예산 규모', ly + ' 당초 · 일반회계', eok(sel.budget), '억 원', 'navy', [['도내 ' + rB + '위 / ' + rb.n, rt(rB, rb.n)],
-      acc[SN] ? ['전체 ' + fmt(acc[SN].total / 100, 0) + '억', 'violet'] : null,
+    // 동해 다음 해 본예산(확정, 시 예산서) — 지방재정365에 그 해가 들어오기 전까지만(config/budget_next.json, 2026-12-24 사용자 요청)
+    var BN = D.budget_next && isMe && String(D.budget_next.year) > String(ly) ? D.budget_next : null;
+    // 동해 다음 해 확정값이 있으면 큰 글씨는 그 해(사용자 요청), 순위는 18개 시·군이 같은 해 자료가 있는 이전 연도 기준
+    // 큰 글씨는 회계별 예산규모 총계(일반+특별, 기금 제외 — 사용자 지정) — 비교·순위도 이전 해 같은 기준(acc 총계-기금)
+    var BNT = BN ? BN.general + BN.enterprise + BN.other : 0, accN = Object.keys(acc).length;
+    function nf(n) { return acc[n].total - (acc[n].fund || 0); }
+    var rA = BN && acc[SN] ? Object.keys(acc).filter(function (n) { return nf(n) > nf(SN); }).length + 1 : null;
+    kpi('예산 규모', BN ? BN.year + ' 본예산(확정) · 총계(일반+특별)' : ly + ' 당초 · 일반회계', BN ? fmt(BNT / 1e5, 0) : eok(sel.budget), '억 원', 'navy', [
+      BN && BN.prev_total ? [ly + ' ' + fmt(BN.prev_total / 1e5, 0) + '억보다 ' + (BNT >= BN.prev_total ? '+' : '') + fmt((BNT / BN.prev_total - 1) * 100, 1) + '%', BNT >= BN.prev_total ? 'good' : 'bad'] : null,
+      BN ? ['일반회계 ' + fmt(BN.general / 1e5, 0) + '억', 'violet'] : null,
+      BN ? (rA ? [ly + ' 총계 기준 도내 ' + rA + '위 / ' + accN, rt(rA, accN)] : null) : ['도내 ' + rB + '위 / ' + rb.n, rt(rB, rb.n)],
+      BN ? null : acc[SN] ? ['전체 ' + fmt(acc[SN].total / 100, 0) + '억', 'violet'] : null,
       diffMe != null ? ['동해보다 ' + (diffMe >= 0 ? '+' : '') + eok(diffMe) + '억', diffMe >= 0 ? 'good' : 'bad'] : null],
       acc[SN] ? function () { finDetail = 'accounts'; render(); } : null);
-    kpi('자체수입', '지방세 + 세외수입', eok(sel.own), '억 원', 'good', [['도내 ' + rO + '위', rt(rO, ro.n)], ['예산의 ' + fmt(sel.own / sel.budget * 100, 1) + '%', 'violet']]);
-    kpi('의존재원 등', '교부세·보조금 등', eok(dep), '억 원', 'mute', [['예산의 ' + fmt(dep / sel.budget * 100, 1) + '%', 'violet']]);
-    kpi('재정자립도', '', f1 ? fmt(f1.value, 1) : '–', '%', f1 ? (f1.judge === 'strong' ? 'good' : f1.judge === 'weak' ? 'bad' : 'navy') : 'mute',
-      [f1 ? ['도내 ' + f1.rank + '위 / ' + fi.n, rt(f1.rank, fi.n)] : null]);
-    kpi('주민 1인당 예산', '', pm ? fmt(pm / 1e4, 0) : '–', '만 원', 'navy', [rP ? ['도내 ' + rP + '위', rt(rP, pmAll.length)] : null,
+    // 동해 다음 해 확정값이 있으면 나머지 카드도 그 해 값(사용자 요청 2026-12-24) — 순위 칩은 18개 시·군이 다 있는 이전 해 기준이라고 표시
+    var bG = BN ? BN.general * 1000 : sel.budget, bO = BN ? BN.own * 1000 : sel.own, bD = bG - bO, bFI = BN ? BN.own / BN.general * 100 : null;
+    var pre = BN ? ly + ' 기준 ' : '';
+    function dlt(cur, old, d) { return BN ? [ly + '보다 ' + (cur >= old ? '+' : '') + fmt((cur - old) / (d || 1e8), d ? 2 : 0) + (d ? '%p' : '억'), cur >= old ? 'good' : 'bad'] : null; }
+    kpi('자체수입', (BN ? BN.year + ' 확정 · ' : '') + '지방세 + 세외수입', eok(bO), '억 원', 'good', [dlt(bO, sel.own), [pre + '도내 ' + rO + '위', rt(rO, ro.n)], ['예산의 ' + fmt(bO / bG * 100, 1) + '%', 'violet']]);
+    kpi('의존재원 등', (BN ? BN.year + ' 확정 · ' : '') + '교부세·보조금 등', eok(bD), '억 원', 'mute', [dlt(bD, dep), ['예산의 ' + fmt(bD / bG * 100, 1) + '%', 'violet']]);
+    kpi('재정자립도', BN ? BN.year + ' 확정' : '', BN ? fmt(bFI, 2) : f1 ? fmt(f1.value, 1) : '–', '%', f1 ? (f1.judge === 'strong' ? 'good' : f1.judge === 'weak' ? 'bad' : 'navy') : 'mute',
+      [BN && f1 ? [ly + ' ' + fmt(f1.value, 2) + '%보다 ' + (bFI >= f1.value ? '+' : '') + fmt(bFI - f1.value, 2) + '%p', bFI >= f1.value ? 'good' : 'bad'] : null, f1 ? [pre + '도내 ' + f1.rank + '위 / ' + fi.n, rt(f1.rank, fi.n)] : null]);
+    var pmN = BN && pop && pop.total ? bG / pop.total : pm;
+    kpi('주민 1인당 예산', BN ? BN.year + ' 확정 · 일반회계 ÷ 지금 인구' : '', pmN ? fmt(pmN / 1e4, 0) : '–', '만 원', 'navy', [BN && pm ? [ly + ' ' + fmt(pm / 1e4, 0) + '만 원', 'violet'] : null, rP ? [pre + '도내 ' + rP + '위', rt(rP, pmAll.length)] : null,
       pm && !isMe && pmMe ? ['동해 ' + fmt(pmMe / 1e4, 0) + '만 원', 'violet'] : null]);
     view.appendChild(k);
 
@@ -1313,8 +1328,8 @@ function startApp() {
     view.appendChild(s2);
     // 오른쪽: 예산 구성(원형) + 재정자립도(세로 막대)
     var s3 = el('section', { style: 'display:grid;grid-template-rows:auto minmax(0,0.9fr) auto minmax(0,1.1fr);gap:10px' }, [
-      el('div', { class: 'sh' }, [el('h2', { text: '예산 구성 · ' + full }), el('small', { text: '억 원' })]),
-      donut([['자체수입 ' + eok(sel.own) + '억', sel.own, '#2E9C6A'], ['의존재원 등 ' + eok(dep) + '억', dep, '#8FB2E0']], eok(sel.budget) + '억', '예산 규모'),
+      el('div', { class: 'sh' }, [el('h2', { text: '예산 구성 · ' + full + (BN ? ' ' + BN.year + ' 확정' : '') }), el('small', { text: (BN ? '일반회계 · ' : '') + '억 원' })]),
+      donut([['자체수입 ' + eok(bO) + '억', bO, '#2E9C6A'], ['의존재원 등 ' + eok(bD) + '억', bD, '#8FB2E0']], eok(bG) + '억', BN ? '일반회계' : '예산 규모'),
       el('div', { class: 'sh' }, [el('h2', { text: '재정자립도' }), el('small', { text: '높을수록 좋음 · %' })])
     ]);
     if (fi) s3.appendChild(colChart(fi.ranking.map(function (r) { return [r.name, r.value]; }), pick, hl, 1));
@@ -1341,7 +1356,14 @@ function startApp() {
         el('div', { class: 'detailBody' }, [
           donut([['일반회계 ' + fmt(A2.general / 100, 0) + '억', A2.general, '#1F6FD1'], ['공기업특별회계 ' + fmt(A2.enterprise / 100, 0) + '억', A2.enterprise, '#2E9C6A'],
                  ['기타특별회계 ' + fmt(A2.other / 100, 0) + '억', A2.other, '#E8A867'], ['기금 ' + fmt(A2.fund / 100, 0) + '억', A2.fund, '#8FB2E0']], fmt(A2.total / 100, 0) + '억', '전체 예산'),
-          el('div', { style: 'min-height:0;overflow:auto' }, [tbl])])
+          el('div', { style: 'min-height:0;overflow:auto' }, [tbl, (function () {
+            var B = D.budget_next; if (!B || String(B.year) <= String(ay)) return null;
+            var tot = B.general + B.enterprise + B.other;
+            return el('div', { style: 'margin-top:12px;padding:12px 14px;border-radius:12px;background:#E9F6EE;font-size:18px;color:#1B2B45;line-height:1.5' }, [
+              el('b', { text: '동해시 ' + B.year + ' 본예산(확정) · 총계 ' + fmt(tot / 1e5, 0) + '억 원' + (B.prev_total ? ' (' + ay + '년보다 ' + ((tot - B.prev_total) >= 0 ? '+' : '') + fmt((tot - B.prev_total * 1) / 1e5, 0) + '억)' : '') }),
+              el('div', { text: '일반 ' + fmt(B.general / 1e5, 0) + ' · 공기업특별 ' + fmt(B.enterprise / 1e5, 0) + ' · 기타특별 ' + fmt(B.other / 1e5, 0) + ' · 기금 ' + fmt(B.fund / 1e5, 0) + '억(기금은 총계에 안 넣음) · 재정자립도 ' + fmt(B.own / B.general * 100, 2) + '%' }),
+              el('div', { style: 'font-size:14px;color:#5A6B82', text: '출처: ' + (B.src || '시 예산서') + ' · 다른 시·군 ' + B.year + '년 값은 지방재정365에 올라오면 자동 반영' })]);
+          })()])])
       ]));
     }
   }
@@ -4504,12 +4526,12 @@ function startApp() {
 
 
   // ---------- 최신 업데이트 알림: 탭·내용·최신 자료 교체 때(이용자 눈으로 쓴 말), 올린 날부터 7일 동안 열 때마다(자동 새로 고침 제외) ----------
-  var NEWS = { id: '2026-12-17a', day: '2026-12-17', at: '2026년 12월 17일(목) 10:10', by: '동해시 관리자', items: [
+  var NEWS = { id: '2026-12-24a', day: '2026-12-24', at: '2026년 12월 24일(목) 10:15', by: '동해시 관리자', items: [
+    ['최신 자료', '예산 › 동해시 2027년 본예산(확정)', '예산 규모 6,660억 · 재정자립도 15.08% · 2026년과 비교', 'finance'],
     ['새 내용', '경제 › 「폐업률」 카드', '음식점(올해) · 상가(6~9월) · 전체 사업자(국세청 2025년) 폐업률 한눈에 · 강원 순위 · 자세히 보기', 'economy:biz'],
     ['새 내용', '경제 › 「동해페이 결제」', '한국조폐공사 자료로 매달 결제금액 · 전년 대비 · 연령대·동별 결제 · 13개월 추이', 'economy:biz'],
     ['새 내용', '관광 › 「시설관리공단」', '시설별 수입·방문객 전년 대비 · 직원 현황 · 공단 주요 소식(공단 홈페이지 자동 반영)', 'tour:dhs'],
-    ['새 내용', '재난 및 산불 › 「산불방지대책」', '행정지도·감시시설 · 산림현황 · 조심기간 · 진화 인력·장비 · 통합지휘권자 · 위기경보 조치 기준', 'fire:plan'],
-    ['새 내용', '한눈에 보기 › 「오늘의 특이사항」 사건·사고', '동해 화재·사고 기사를 자동으로 · 장소·발생 시각·피해 현황', 'main:brief']
+    ['새 내용', '재난 및 산불 › 「산불방지대책」', '행정지도·감시시설 · 산림현황 · 조심기간 · 진화 인력·장비 · 통합지휘권자 · 위기경보 조치 기준', 'fire:plan']
   ] };
   function showNews(force) {
     var seen = ''; try { seen = localStorage.getItem('dh_news_seen') || ''; } catch (e) { /* 저장소 없음 */ }
