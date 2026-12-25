@@ -3226,7 +3226,15 @@ function startApp() {
           chips: [pyv ? ['전년 같은 달 ' + sg((cu.amt - pyv.amt) / pyv.amt * 100, 1) + '%', cu.amt >= pyv.amt ? 'good' : 'bad'] : null, cu.mbl ? ['가입 ' + fmt(cu.mbl / 1e4, 1) + '만 명', 'navy'] : null] }; })(),
       (function () { var ye0 = ((TS.prev_ye || {})[SN] || {})['00']; if (c['00'] == null || ye0 == null) return null; var v = c['00'] - ye0;
         return { l: '올해 순증 사업자', sub: TS.ym.slice(0, 4) + '년 1~' + Number(TS.ym.slice(4)) + '월', ic: 'trend', col: '#1F6FD1', bg: '#E4EEFB', v: sg(v), u: '개',
-          chips: [rankChip(indFor(ind('biz_net'), SN)), meChip(((TS.cur || {})[D.me] || {})['00'] - (((TS.prev_ye || {})[D.me] || {})['00']), '개')] }; })()
+          chips: [rankChip(indFor(ind('biz_net'), SN)), meChip(((TS.cur || {})[D.me] || {})['00'] - (((TS.prev_ye || {})[D.me] || {})['00']), '개')] }; })(),
+      (function () {   // 최신 흐름 한 카드(2026-12-25 사용자 요청): 인허가 이번 달(매일) · 국민연금 직원 둔 사업장(매월) — 국세청 가동 사업자보다 빠른 보조 지표
+        var rows = [], K = ((L.licenses || {}).kinds) || {}, now = new Date(), ym = now.getFullYear() + ('0' + (now.getMonth() + 1)).slice(-2), o = 0, x = 0;
+        Object.keys(K).forEach(function (k) { o += ((K[k].open || {})[ym]) || 0; x += ((K[k].close || {})[ym]) || 0; });
+        if (isMe && Object.keys(K).length) rows.push(['인허가 업종', sg(o - x) + '곳', (now.getMonth() + 1) + '월 1일~어제 · 개업 ' + fmt(o, 0) + ' · 폐업 ' + fmt(x, 0) + ' (음식점·제과·숙박·민박)']);
+        var NP = L.nps || {}, H = NP.hist || {}, hk = Object.keys(H).sort(), cur = NP.ym && H[NP.ym] ? H[NP.ym][SN] : null, pv = hk.length > 1 ? (H[hk[hk.length - 2]] || {})[SN] : null;
+        if (cur) rows.push(['직원 둔 사업장', fmt(cur[0], 0) + '곳', NP.ym.slice(0, 4) + '년 ' + Number(NP.ym.slice(4)) + '월 국민연금 · 가입자 ' + fmt(cur[1], 0) + '명 · 신규 +' + fmt(cur[2], 0) + ' · 상실 −' + fmt(cur[3], 0) + (pv ? ' · 전월 ' + sg(cur[0] - pv[0]) + '곳' : '')]);
+        if (!rows.length) return null;
+        return { l: '최신 흐름', sub: '국세청보다 빠른 보조 지표', ic: 'trend', col: '#1F6FD1', bg: '#E4EEFB', rows: rows }; })()
     ], true);
     [].slice.call(view.querySelectorAll('.pr1 .pc')).forEach(function (pc) {   // 폐업률·동해페이 카드 → 세부
       var t = (pc.querySelector('.pl') || {}).textContent || '', k = /^폐업률/.test(t) ? 'close' : /^동해페이 결제/.test(t) ? 'pay' : null;

@@ -1641,3 +1641,60 @@ def lpay(C, rgn='51170', prev=None, pop=None):
     return {'at': now().strftime('%Y-%m-%d'), 'rgn': rgn, 'latest': last, 'months': months, 'age': age, 'gend': gend,
             'dong': dict(sorted(dong.items(), key=lambda q: -q[1])), 'pop': pop}
 
+
+
+def nps(C, prev=None):
+    """국민연금 가입 사업장 내역(공공데이터포털 파일 15083277, 매월 22일쯤 전달 자료) — 강원 18개 시·군별
+    가입 사업장 수(등록 상태)·가입자 수·신규취득·상실. 대상: 법인 3인·개인 10인 이상(2025.7~). 파일 날짜가 같으면 다시 안 받음."""
+    import re as _r, urllib.request as _u, http.cookiejar as _cj, io as _io, csv as _csv, zipfile as _z
+    op = _u.build_opener(_u.HTTPCookieProcessor(_cj.CookieJar()))
+    H = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.data.go.kr/data/15083277/fileData.do', 'X-Requested-With': 'XMLHttpRequest'}
+
+    def go(u, data=None, t=120):
+        return op.open(_u.Request(u, data=urllib.parse.urlencode(data).encode() if data else None, headers=H), timeout=t).read()
+    h = go('https://www.data.go.kr/data/15083277/fileData.do').decode('utf-8', 'ignore')
+    fdate = (_r.search(r'가입 사업장 내역_(\d{8})', h) or [None, ''])[1]
+    if prev and fdate and prev.get('file') == fdate:
+        return prev
+    fd = _r.search(r"fn_fileDataDown\(([^)]*)\)", h)
+    a = [x.strip().strip("'\"") for x in fd.group(1).split(',')] if fd else []
+    if len(a) < 4:
+        raise RuntimeError('국민연금 파일 내려받기 정보 없음')
+    J = json.loads(go('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': a[0], 'publicDataDetailPk': a[1], 'atchFileId': a[2], 'fileDetailSn': a[3], 'publicDataTyCode': 'PR0051'}))
+    b = go('https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=%s&fileDetailSn=%s' % (J.get('atchFileId') or a[2], J.get('fileDetailSn') or a[3]), t=900)
+    if b[:2] == b'PK':
+        zf = _z.ZipFile(_io.BytesIO(b)); b = zf.read(zf.namelist()[0])
+    try:
+        txt = b.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        txt = b.decode('cp949', 'ignore')
+    del b
+    sgg = {r['sgg']: r['name'] for r in C['regions']}
+    rd = _csv.reader(_io.StringIO(txt))
+    hd = next(rd)
+    def ix(word):
+        for i, k in enumerate(hd):
+            if word in k:
+                return i
+        raise RuntimeError('국민연금 파일 열 없음: %s' % word)
+    iy, ist, isd, isg, ic, inw, ils = ix('자료생성년월'), ix('가입상태'), ix('광역시도코드'), ix('시군구코드'), ix('가입자수'), ix('신규'), ix('상실')
+    agg, ym = {}, ''
+    for row in rd:
+        if len(row) <= ils or row[isd] != '51' or row[ist] != '1':
+            continue
+        nm = sgg.get('51' + row[isg])
+        if not nm:
+            continue
+        ym = ym or row[iy].replace('-', '')
+        g = agg.setdefault(nm, [0, 0, 0, 0])
+        g[0] += 1
+        for j, k in ((1, ic), (2, inw), (3, ils)):
+            g[j] += int(row[k]) if row[k].strip().isdigit() else 0
+    if not agg or not ym:
+        raise RuntimeError('국민연금 파일에서 강원 자료를 못 찾음')
+    hist = dict((prev or {}).get('hist') or {})
+    hist[ym] = agg
+    for k in sorted(hist)[:-13]:
+        hist.pop(k)
+    log('국민연금 사업장 %s(파일 %s): 강원 %d개 시·군, 동해 %s' % (ym, fdate, len(agg), agg.get(C.get('me', '동해'))))
+    return {'ym': ym, 'file': fdate, 'hist': hist, 'at': now().strftime('%Y-%m-%d %H:%M')}

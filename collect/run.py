@@ -326,6 +326,12 @@ def collect(state, S, C):
             ok(state, 'lpay', '%s까지 %d개월' % (L['lpay']['latest'], len(L['lpay']['months'])))
         except Exception as e:  # noqa: BLE001
             fail(state, 'lpay', e)
+    if stale('nps', 2) or '--force-nps' in sys.argv:   # 국민연금 가입 사업장(월별 파일, 파일 날짜 같으면 안 받음) — 2026-12-25
+        try:
+            L['nps'] = sources.nps(C, prev=L.get('nps'))
+            ok(state, 'nps', '%s · 파일 %s' % (L['nps']['ym'], L['nps']['file']))
+        except Exception as e:  # noqa: BLE001
+            fail(state, 'nps', e)
     if stale('water', 7) or '--force-life' in sys.argv or '--force-water' in sys.argv:
         try:
             L['water'] = sources.water(C)
