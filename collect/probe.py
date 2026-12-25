@@ -1976,6 +1976,17 @@ def main():
         j = json.loads(common.http_get('https://www.dhsisul.org/operation/data/operation.json', {}, tries=2, timeout=30))
         say('[DS] 공단 파일 지금: period=%s basis=%s 키=%s' % (j.get('period'), j.get('basis'), list(j)[:12]))
         return
+    if os.environ.get('PROBE_ONLY') == 'licnow':   # 화면 자료의 인허가 이번 달 개업·폐업
+        import gzip as _g, urllib.request as _u
+        sk = os.environ.get('SUPABASE_SERVICE_KEY', '')
+        b = _u.urlopen(_u.Request('https://zkdsystvrakicrkckcrd.supabase.co/storage/v1/object/dash/data/data.json.gz', headers={'apikey': sk, 'Authorization': 'Bearer ' + sk}), timeout=60).read()
+        try: b = _g.decompress(b)
+        except Exception: pass
+        LC = (json.loads(b).get('life') or {}).get('licenses') or {}
+        say('[LC] at=%s 업종=%s' % (LC.get('at'), list((LC.get('kinds') or {}).keys())))
+        for n, k in (LC.get('kinds') or {}).items():
+            say('[LC] %s 영업 %s · 개업 %s · 폐업 %s' % (n, k.get('active'), {m: v for m, v in (k.get('open') or {}).items() if m >= '202610'}, {m: v for m, v in (k.get('close') or {}).items() if m >= '202610'}))
+        return
     if os.environ.get('PROBE_ONLY') == 'npsfile':   # 국민연금 가입 사업장 내역 월별 파일(15083277) — 동해시만 세기
         import re as _r, urllib.request as _u, urllib.parse as _up, http.cookiejar as _cj, io as _io, csv as _csv, zipfile as _z
         op = _u.build_opener(_u.HTTPCookieProcessor(_cj.CookieJar()))
@@ -2005,7 +2016,7 @@ def main():
                 line = ','.join(row)
                 if n <= 2: say('[NP] 예 ' + line[:400])
                 ym = row[0] if row else ''; yms[ym] = yms.get(ym, 0) + 1
-                if '동해시' in line: dh.append(row)
+                if len(row) > 10 and row[9] == '51' and row[10] == '170' and row[3] == '1': dh.append(row)
             say('[NP] 전체 %d줄 · 자료년월 %s · 동해시 %d곳' % (n, sorted(yms.items())[-3:], len(dh)))
             idx = {k: i for i, k in enumerate(hd)}
             def col(nm):
