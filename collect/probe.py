@@ -1964,6 +1964,18 @@ def main():
         except Exception as e:  # noqa: BLE001
             say('[JM] 중계 실패 %s' % str(e)[:200])
         return
+    if os.environ.get('PROBE_ONLY') == 'dhsisul':   # 시설관리공단 자료: 공단 파일 지금 기간 vs 저장된 값
+        import store, common
+        try:
+            import gzip as _gz; b = store.get('cache/state.json.gz'); st = json.loads(_gz.decompress(b)) if b else None
+        except Exception as e:  # noqa: BLE001
+            st = None; say('[DS] state 못 받음 %s' % e)
+        L = ((st or {}).get('life') or {}).get('dhsisul') or {}
+        say('[DS] 저장된 값: at=%s period=%s basis=%s' % (L.get('at'), L.get('period'), L.get('basis')))
+        say('[DS] 상태: %s' % json.dumps(((st or {}).get('status') or {}).get('dhsisul'), ensure_ascii=False)[:300])
+        j = json.loads(common.http_get('https://www.dhsisul.org/operation/data/operation.json', {}, tries=2, timeout=30))
+        say('[DS] 공단 파일 지금: period=%s basis=%s 키=%s' % (j.get('period'), j.get('basis'), list(j)[:12]))
+        return
     if os.environ.get('PROBE_ONLY') == 'mvmn2':   # 새 수집기 그대로 돌려 보기(화면 반영 안 함)
         import sources
         S, C = settings(), codes()
