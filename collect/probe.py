@@ -856,6 +856,275 @@ def fire_probe():
 
 
 def main():
+    if os.environ.get('PROBE_ONLY') == 'opstat':
+        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run11(say); return
+    if os.environ.get('PROBE_ONLY') == 'dhsisul':
+        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run10(say); return
+    if os.environ.get('PROBE_ONLY') == 'ts11':
+        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run9(say); return
+    if os.environ.get('PROBE_ONLY') == 'stat':   # 수집 상태: 실패·오래된 것
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        say('[ST] 생성 %s' % D.get('generated_at'))
+        for k, v in sorted((D.get('status') or {}).items(), key=lambda x: x[1].get('at') or ''):
+            if not v.get('ok') or (v.get('at') or '') < '2026-12-10' or '실패' in str(v.get('msg')) or '막힘' in str(v.get('msg')):
+                say('[ST] %s ok=%s at=%s last_ok=%s | %s' % (k, v.get('ok'), v.get('at'), v.get('last_ok'), str(v.get('msg'))[:200]))
+        return
+    if os.environ.get('PROBE_ONLY') == 'dl8':
+        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run8(say); return
+    if os.environ.get('PROBE_ONLY') == 'dl7':
+        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run7(say); return
+    if os.environ.get('PROBE_ONLY') == 'dl6':
+        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run6(say); return
+    if os.environ.get('PROBE_ONLY') == 'dl5':
+        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run(say); return
+    if os.environ.get('PROBE_ONLY') == 'dlweb4':   # 관광데이터랩: 기준 기간을 주는 호출 찾아 실제로 불러 보기
+        import re as _re, common as _cm
+        B = 'https://datalab.visitkorea.or.kr'
+        t = _cm.http_get(B + '/datalab/portal/loc/getAreaDataForm.do', {}, tries=1, timeout=40)
+        j = _cm.http_get(B + '/js/portal/loc/local.js', {}, tries=1, timeout=40)
+        allq = sorted(set(_re.findall(r"qid['\"]?\s*[:=]\s*['\"]([A-Za-z0-9_]+)", t + j)))
+        say('[D4] qid %d개: %s' % (len(allq), ' '.join(allq)[:900]))
+        for m in _re.finditer(r'.{0,400}itemEndDteVal.{0,100}', t + j, _re.S):
+            say('[D4] ctx ' + _re.sub(r'\s+', ' ', m.group(0))[:600]); break
+        for m in _re.finditer(r'getTempleteData\.do.{0,500}', t, _re.S):
+            say('[D4] call ' + _re.sub(r'\s+', ' ', m.group(0))[:500])
+        return
+    if os.environ.get('PROBE_ONLY') == 'dlweb3':   # 관광데이터랩: 화면의 최신 기준 달·qid
+        import re as _re, common as _cm
+        B = 'https://datalab.visitkorea.or.kr'
+        t = _cm.http_get(B + '/datalab/portal/loc/getAreaDataForm.do', {}, tries=1, timeout=40)
+        for m in _re.finditer(r'.{0,80}(?:BaseYm|baseYm|BASE_YM|maxYm|lastYm|기준월|기준일).{0,80}', t):
+            say('[D3] ' + _re.sub(r'\s+', ' ', m.group(0))[:200])
+        for q in sorted(set(_re.findall(r"qid['\"]?\s*:\s*['\"]([A-Za-z0-9_]+)", t)))[:60]: say('[D3] qid %s' % q)
+        j = _cm.http_get(B + '/js/portal/loc/local.js', {}, tries=1, timeout=40)
+        for q in sorted(set(_re.findall(r"qid['\"]?\s*:\s*['\"]([A-Za-z0-9_]+)", j)))[:60]: say('[D3] js qid %s' % q)
+        return
+    if os.environ.get('PROBE_ONLY') == 'dlweb2':   # 관광데이터랩: 지역 화면 스크립트의 자료 주소·인자, 동해 화면의 기준 달
+        import re as _re, common as _cm
+        B = 'https://datalab.visitkorea.or.kr'
+        for js in ('/js/portal/loc/local.js', '/js/portal/loc/local_chart.js'):
+            try:
+                t = _cm.http_get(B + js, {}, tries=1, timeout=40)
+                say('[D2] %s %d자' % (js, len(t)))
+                for m in _re.finditer(r'url\s*:\s*["\']([^"\']+)["\'][^}]{0,300}', t):
+                    say('[D2]   ' + _re.sub(r'\s+', ' ', m.group(0))[:260])
+            except Exception as e:  # noqa: BLE001
+                say('[D2] %s 실패 %s' % (js, str(e)[:120]))
+        for u, q in (('/datalab/portal/loc/getAreaDataForm.do', {'areaCode': '51', 'signguCode': '51170'}), ('/datalab/portal/loc/getAreaDataForm.do', {})):
+            try:
+                t = _cm.http_get(B + u, q, tries=1, timeout=40)
+                say('[D2] %s %s %d자' % (u, q, len(t)))
+                for x in sorted(set(_re.findall(r'(?:20\d\d)[.\-/년]\s?\d{1,2}(?:[.\-/월]\s?\d{1,2}일?)?', t)))[-12:]: say('[D2]   날짜 %s' % x)
+                for x in sorted(set(_re.findall(r'name=["\']([A-Za-z_]+)["\'][^>]*value=["\']([^"\']{0,30})', t)))[:30]: say('[D2]   입력 %s=%s' % x)
+            except Exception as e:  # noqa: BLE001
+                say('[D2] %s 실패 %s' % (u, str(e)[:120]))
+        return
+    if os.environ.get('PROBE_ONLY') == 'dlweb':   # 관광데이터랩 웹사이트: 접속·내부 자료 주소 찾기
+        import re as _re, common as _cm
+        for u in ('https://datalab.visitkorea.or.kr/datalab/portal/main/getMainForm.do', 'https://datalab.visitkorea.or.kr/datalab/portal/loc/getAreaDataForm.do', 'https://datalab.visitkorea.or.kr/'):
+            try:
+                t = _cm.http_get(u, {}, tries=1, timeout=40)
+                say('[DW] %s %d자 title=%s' % (u, len(t), (_re.findall(r'<title>([^<]*)', t) or [''])[0][:60]))
+                for x in sorted(set(_re.findall(r'["\'](/datalab/[^"\'?#]{4,120}\.do)', t)))[:60]: say('[DW]   %s' % x)
+                for x in sorted(set(_re.findall(r'src=["\']([^"\']+\.js)', t)))[:30]: say('[DW]   js %s' % x)
+                for x in sorted(set(_re.findall(r'(20\d\d[.\-년 ]+\d{1,2}[.\-월 ]+\d{0,2}[일]?\s*(?:기준|업데이트|갱신))', t)))[:10]: say('[DW]   기준 %s' % x)
+            except Exception as e:  # noqa: BLE001
+                say('[DW] %s 실패 %s' % (u, str(e)[:150]))
+        return
+    if os.environ.get('PROBE_ONLY') == 'vlast':   # 관광데이터랩: 화면 자료 마지막 날 vs 원천(11월 말·12월 초)
+        import store, gzip, life as _lf
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        L = D.get('life') or {}
+        say('[VL] 화면 visit_last=%s 월=%s status=%s' % (L.get('visit_last'), sorted((L.get('visit_months') or {}).keys())[-2:], (D.get('status') or {}).get('visitors')))
+        for d in ('20261031', '20261115', '20261130', '20261201', '20261205'):
+            try: say('[VL] 원천 %s 행 %d' % (d, len(_lf._visit_rows(d, d))))
+            except Exception as e: say('[VL] 원천 %s 실패 %s' % (d, str(e)[:120]))  # noqa: E701
+        return
+    if os.environ.get('PROBE_ONLY') == 'incnow':   # 화면 자료의 사건·사고 후보 기사(최근 3일)
+        import store, gzip, re as _re
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        say('[IN] 생성 %s' % D.get('generated_at'))
+        for a in ((D.get('life') or {}).get('dhnews') or []):
+            if _re.search(r'묵호.*(화재|불)|(화재|불).*묵호', a.get('t', '')):
+                say('[IN] %s | %s | %s | %s' % (a.get('at'), a.get('t')[:60], a.get('src'), a.get('inc')))
+                try:
+                    import fire as _f
+                    b = _f._body(_f._decode(a['url']))
+                    b = _re.sub(r'\s+', ' ', b)
+                    for mm in list(_re.finditer(r'화재|불이|불로', b))[:6]:
+                        say('[IB] ' + b[max(0, mm.start() - 150):mm.start() + 150])
+                    say('[IB] fire.inc_parse=%s' % _f.inc_parse(a['t'] + ' . ' + b, a.get('at') or ''))
+                except Exception as e:  # noqa: BLE001
+                    say('[IB] 본문 실패 %s' % str(e)[:100])
+        return
+    if os.environ.get('PROBE_ONLY') == 'mdata2':   # 인구·자동차·청년·방문자·전력·고용 연월(읽기만)
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        A = D.get('admin') or {}; L = D.get('life') or {}
+        say('[M2] admin.ym %s vital %s migration %s youth %s' % (A.get('ym'), (A.get('vital') or {}).get('ym'), (A.get('migration') or {}).get('ym'), (A.get('youth') or D.get('youth') or {}).get('ym')))
+        say('[M2] cars %s employ %s vitalm %s' % ((L.get('cars') or {}).get('ym'), (L.get('employ') or {}).get('period'), sorted((L.get('vitalm') or {}).get('months') or [])[-1:] if isinstance((L.get('vitalm') or {}).get('months'), (list, dict)) else (L.get('vitalm') or {}).get('ym')))
+        P = L.get('power') or {}
+        say('[M2] power ym %s down %s errors %s' % (P.get('ym'), P.get('down'), str(P.get('errors'))[:300]))
+        say('[M2] visit_months %s demand %s lpay %s' % (sorted(L.get('visit_months') or [])[-1:], (L.get('demand') or {}).get('ym'), (L.get('lpay') or {}).get('latest')))
+        return
+    if os.environ.get('PROBE_ONLY') == 'mdata':   # 화면 자료에 들어간 월별 자료의 연월·상태
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        L = D.get('life') or {}; ST = D.get('status') or {}
+        for k in ('port', 'wipan', 'power', 'bokjiro', 'waterq', 'attr', 'employ', 'stores', 'tasis', 'licenses', 'social', 'apt'):
+            v = L.get(k) or {}
+            say('[MD] %s ym=%s at=%s keys=%s | %s' % (k, v.get('ym') or v.get('month') or v.get('latest'), v.get('at'), list(v.keys())[:8], str(ST.get(k))[:120]))
+        return
+    if os.environ.get('PROBE_ONLY') == 'bjdata':   # 화면 자료에 들어간 복지로 연월
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        B = (D.get('life') or {}).get('bokjiro') or {}
+        say('[BJD] at=%s ym=%s prev=%s regions=%d' % (B.get('at'), B.get('ym'), B.get('prev_ym'), len(B.get('regions') or {})))
+        say('[BJD] status %s' % ((D.get('status') or {}).get('bokjiro')))
+        for k in ('soc_rcp', 'soc_dis', 'soc_fac'):
+            v = (D.get('indicators') or {}).get(k) or {}
+            say('[BJD] %s %s' % (k, str(v.get('basis') or v.get('src') or v)[:150]))
+        return
+    if os.environ.get('PROBE_ONLY') == 'wfee':
+        import store, gzip
+        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
+        WF = (D.get('life') or {}).get('wfee18') or {}
+        say('[WX] errors %s' % WF.get('errors'))
+        for k, v in (WF.get('regions') or {}).items():
+            say('[WX] %s bill=%s w=%s s=%s base=%s' % (k, v.get('bill'), (v.get('w') or {}).get('cost'), (v.get('s') or {}).get('cost'), (v.get('base') or {}).get('v')))
+        F = (D.get('life') or {}).get('waterfee') or {}
+        say('[WF] fetched %s' % F.get('fetched'))
+        for t in F.get('tables') or []:
+            say('[WF] == %s %s' % (t.get('kind'), t.get('cap')))
+            for r in t.get('rows') or []:
+                say('[WF] ' + ' | '.join(map(str, r)))
+        for i in D.get('indicators') or []:
+            if i.get('id') in ('w_price', 'w_real'):
+                say('[WI] %s %s %s' % (i.get('id'), i.get('period') or i.get('src'), json.dumps(i.get('values') or i.get('vals') or {k: v for k, v in i.items() if k not in ('id',)}, ensure_ascii=False)[:1500]))
+        return
+    if os.environ.get('PROBE_ONLY') == 'dcbld':
+        return dcbld_probe()
+    if os.environ.get('PROBE_ONLY') == 'dcnews':
+        import fire
+        print('[DCN]' + json.dumps(fire.dc_news([], '2026-06-29'), ensure_ascii=False))
+        return
+    if os.environ.get('PROBE_ONLY') == 'fire':
+        return fire_probe()
+    if os.environ.get('PROBE_ONLY') == 'tasis':
+        return tasis_probe()
+    if os.environ.get('PROBE_ONLY') == 'status':
+        return status_probe()
+    if os.environ.get('PROBE_ONLY') == 'visit':
+        return visit_probe()
+    if os.environ.get('PROBE_ONLY') == 'death2':
+        return death2_probe()
+    if os.environ.get('PROBE_ONLY') == 'death':
+        return death_probe()
+    if os.environ.get('PROBE_ONLY') == 'fee':
+        return fee_probe()
+    if os.environ.get('PROBE_ONLY') == 'kwater':
+        return kwater_probe()
+    if os.environ.get('PROBE_ONLY') == 'nlic':
+        return nlic_probe()
+    if os.environ.get('PROBE_ONLY') == 'portapt':
+        return portapt_probe()
+    if os.environ.get('PROBE_ONLY') == 'econ3':
+        return econ3_probe()
+    if os.environ.get('PROBE_ONLY') == 'railjson':
+        load_env(); railjson_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'train':
+        load_env(); train_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'ncpms2':
+        ncpms2_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'ncpms':
+        ncpms_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'wipan':
+        wipan_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'chk':
+        chk_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'agri2':
+        agri2_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'agri':
+        agri_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'lock':
+        lock_probe(); return
+    load_env()
+    if os.environ.get('PROBE_ONLY') == 'kbus':
+        kbus_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'busco':
+        busco_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'rebuild':
+        rebuild_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'lofinlist':
+        lofinlist_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'lofin':
+        lofin_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'bld':
+        bld_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'annex3':
+        annex3_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'annex2':
+        annex2_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'annex':
+        annex_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'ordin':
+        ordin_probe()
+        return
+    if os.environ.get('PROBE_ONLY') == 'land':
+        land_probe()
+        return
+    if os.environ.get('PROBE_ONLY', '').startswith('sbtest_'):
+        supabase_test(os.environ['PROBE_ONLY'][7:])
+        return
+    if os.environ.get('PROBE_ONLY') == 'fixyouth':
+        fixyouth_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'refdate':
+        refdate_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'lic':
+        lic_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'statemsg':
+        statemsg_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'adminchk':
+        adminchk_probe(); return
+    if os.environ.get('PROBE_ONLY') == 'supabase':
+        supabase_probe()
+        return
+    if os.environ.get('PROBE_ONLY') == 'jumin':   # 행안부 주민등록 통계 사이트(전입·전출 어디서·어디로) 열리는지
+        import urllib.request as ur, ssl
+        cx = ssl.create_default_context(); cx.check_hostname = False; cx.verify_mode = ssl.CERT_NONE
+        for u in ('https://rdoa.jumin.go.kr/openStats/selectConPpltnData', 'https://jumin.mois.go.kr/', 'https://rdoa.jumin.go.kr/openStats/'):
+            try:
+                with ur.urlopen(ur.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=25, context=cx) as r:
+                    b = r.read().decode('utf-8', 'replace')
+                say('[JM] %s → %d %d자' % (u, r.status, len(b)))
+                import re as _re
+                say('[JM] 제목 ' + ' | '.join(_re.findall(r'<title>(.*?)</title>', b, _re.S))[:200])
+                for m in sorted(set(_re.findall(r'(?:href|action|url)\s*[=:]\s*["\']([^"\']*(?:openStats|select)[^"\']*)', b)))[:80]:
+                    say('[JM] 링크 ' + m)
+                for m in sorted(set(_re.findall(r'(전입[^<"]{0,30}|전출[^<"]{0,30}|이동[^<"]{0,20})', b)))[:40]:
+                    say('[JM] 글 ' + m)
+            except Exception as e:  # noqa: BLE001
+                say('[JM] %s 실패 %s' % (u, str(e)[:160]))
+        try:
+            import common
+            b = common.kr_get('https://rdoa.jumin.go.kr/openStats/selectConPpltnData')
+            say('[JM] 중계 %s' % str(b)[:300])
+        except Exception as e:  # noqa: BLE001
+            say('[JM] 중계 실패 %s' % str(e)[:200])
+        return
+    if os.environ.get('PROBE_ONLY') == 'opstat':   # 시설관리공단 자료: 공단 파일 지금 기간 vs 저장된 값
+        import store, common
+        try:
+            import gzip as _gz; b = store.get('cache/state.json.gz'); st = json.loads(_gz.decompress(b)) if b else None
+        except Exception as e:  # noqa: BLE001
+            st = None; say('[DS] state 못 받음 %s' % e)
+        L = ((st or {}).get('life') or {}).get('dhsisul') or {}
+        say('[DS] 저장된 값: at=%s period=%s basis=%s' % (L.get('at'), L.get('period'), L.get('basis')))
+        say('[DS] 상태: %s' % json.dumps(((st or {}).get('status') or {}).get('dhsisul'), ensure_ascii=False)[:300])
+        j = json.loads(common.http_get('https://www.dhsisul.org/operation/data/operation.json', {}, tries=2, timeout=30))
+        say('[DS] 공단 파일 지금: period=%s basis=%s 키=%s' % (j.get('period'), j.get('basis'), list(j)[:12]))
+        return
     if os.environ.get('PROBE_ONLY') == 'inc':   # 오늘의 특이사항 사건·사고: 동해시 기사 → 본문에서 시각·장소·피해
         sys.path.insert(0, os.path.dirname(__file__)); import fire
         hn = fire.dh_news([])
@@ -1706,275 +1975,6 @@ def main():
                 _t.sleep(2)
         D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
         say('[KP] 화면 자료 errors %s' % ((D.get('life') or {}).get('power') or {}).get('errors'))
-        return
-    if os.environ.get('PROBE_ONLY') == 'dhsisul2':
-        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run11(say); return
-    if os.environ.get('PROBE_ONLY') == 'dhsisul':
-        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run10(say); return
-    if os.environ.get('PROBE_ONLY') == 'ts11':
-        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run9(say); return
-    if os.environ.get('PROBE_ONLY') == 'stat':   # 수집 상태: 실패·오래된 것
-        import store, gzip
-        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
-        say('[ST] 생성 %s' % D.get('generated_at'))
-        for k, v in sorted((D.get('status') or {}).items(), key=lambda x: x[1].get('at') or ''):
-            if not v.get('ok') or (v.get('at') or '') < '2026-12-10' or '실패' in str(v.get('msg')) or '막힘' in str(v.get('msg')):
-                say('[ST] %s ok=%s at=%s last_ok=%s | %s' % (k, v.get('ok'), v.get('at'), v.get('last_ok'), str(v.get('msg'))[:200]))
-        return
-    if os.environ.get('PROBE_ONLY') == 'dl8':
-        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run8(say); return
-    if os.environ.get('PROBE_ONLY') == 'dl7':
-        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run7(say); return
-    if os.environ.get('PROBE_ONLY') == 'dl6':
-        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run6(say); return
-    if os.environ.get('PROBE_ONLY') == 'dl5':
-        sys.path.insert(0, os.path.dirname(__file__)); import probe_dl; probe_dl.run(say); return
-    if os.environ.get('PROBE_ONLY') == 'dlweb4':   # 관광데이터랩: 기준 기간을 주는 호출 찾아 실제로 불러 보기
-        import re as _re, common as _cm
-        B = 'https://datalab.visitkorea.or.kr'
-        t = _cm.http_get(B + '/datalab/portal/loc/getAreaDataForm.do', {}, tries=1, timeout=40)
-        j = _cm.http_get(B + '/js/portal/loc/local.js', {}, tries=1, timeout=40)
-        allq = sorted(set(_re.findall(r"qid['\"]?\s*[:=]\s*['\"]([A-Za-z0-9_]+)", t + j)))
-        say('[D4] qid %d개: %s' % (len(allq), ' '.join(allq)[:900]))
-        for m in _re.finditer(r'.{0,400}itemEndDteVal.{0,100}', t + j, _re.S):
-            say('[D4] ctx ' + _re.sub(r'\s+', ' ', m.group(0))[:600]); break
-        for m in _re.finditer(r'getTempleteData\.do.{0,500}', t, _re.S):
-            say('[D4] call ' + _re.sub(r'\s+', ' ', m.group(0))[:500])
-        return
-    if os.environ.get('PROBE_ONLY') == 'dlweb3':   # 관광데이터랩: 화면의 최신 기준 달·qid
-        import re as _re, common as _cm
-        B = 'https://datalab.visitkorea.or.kr'
-        t = _cm.http_get(B + '/datalab/portal/loc/getAreaDataForm.do', {}, tries=1, timeout=40)
-        for m in _re.finditer(r'.{0,80}(?:BaseYm|baseYm|BASE_YM|maxYm|lastYm|기준월|기준일).{0,80}', t):
-            say('[D3] ' + _re.sub(r'\s+', ' ', m.group(0))[:200])
-        for q in sorted(set(_re.findall(r"qid['\"]?\s*:\s*['\"]([A-Za-z0-9_]+)", t)))[:60]: say('[D3] qid %s' % q)
-        j = _cm.http_get(B + '/js/portal/loc/local.js', {}, tries=1, timeout=40)
-        for q in sorted(set(_re.findall(r"qid['\"]?\s*:\s*['\"]([A-Za-z0-9_]+)", j)))[:60]: say('[D3] js qid %s' % q)
-        return
-    if os.environ.get('PROBE_ONLY') == 'dlweb2':   # 관광데이터랩: 지역 화면 스크립트의 자료 주소·인자, 동해 화면의 기준 달
-        import re as _re, common as _cm
-        B = 'https://datalab.visitkorea.or.kr'
-        for js in ('/js/portal/loc/local.js', '/js/portal/loc/local_chart.js'):
-            try:
-                t = _cm.http_get(B + js, {}, tries=1, timeout=40)
-                say('[D2] %s %d자' % (js, len(t)))
-                for m in _re.finditer(r'url\s*:\s*["\']([^"\']+)["\'][^}]{0,300}', t):
-                    say('[D2]   ' + _re.sub(r'\s+', ' ', m.group(0))[:260])
-            except Exception as e:  # noqa: BLE001
-                say('[D2] %s 실패 %s' % (js, str(e)[:120]))
-        for u, q in (('/datalab/portal/loc/getAreaDataForm.do', {'areaCode': '51', 'signguCode': '51170'}), ('/datalab/portal/loc/getAreaDataForm.do', {})):
-            try:
-                t = _cm.http_get(B + u, q, tries=1, timeout=40)
-                say('[D2] %s %s %d자' % (u, q, len(t)))
-                for x in sorted(set(_re.findall(r'(?:20\d\d)[.\-/년]\s?\d{1,2}(?:[.\-/월]\s?\d{1,2}일?)?', t)))[-12:]: say('[D2]   날짜 %s' % x)
-                for x in sorted(set(_re.findall(r'name=["\']([A-Za-z_]+)["\'][^>]*value=["\']([^"\']{0,30})', t)))[:30]: say('[D2]   입력 %s=%s' % x)
-            except Exception as e:  # noqa: BLE001
-                say('[D2] %s 실패 %s' % (u, str(e)[:120]))
-        return
-    if os.environ.get('PROBE_ONLY') == 'dlweb':   # 관광데이터랩 웹사이트: 접속·내부 자료 주소 찾기
-        import re as _re, common as _cm
-        for u in ('https://datalab.visitkorea.or.kr/datalab/portal/main/getMainForm.do', 'https://datalab.visitkorea.or.kr/datalab/portal/loc/getAreaDataForm.do', 'https://datalab.visitkorea.or.kr/'):
-            try:
-                t = _cm.http_get(u, {}, tries=1, timeout=40)
-                say('[DW] %s %d자 title=%s' % (u, len(t), (_re.findall(r'<title>([^<]*)', t) or [''])[0][:60]))
-                for x in sorted(set(_re.findall(r'["\'](/datalab/[^"\'?#]{4,120}\.do)', t)))[:60]: say('[DW]   %s' % x)
-                for x in sorted(set(_re.findall(r'src=["\']([^"\']+\.js)', t)))[:30]: say('[DW]   js %s' % x)
-                for x in sorted(set(_re.findall(r'(20\d\d[.\-년 ]+\d{1,2}[.\-월 ]+\d{0,2}[일]?\s*(?:기준|업데이트|갱신))', t)))[:10]: say('[DW]   기준 %s' % x)
-            except Exception as e:  # noqa: BLE001
-                say('[DW] %s 실패 %s' % (u, str(e)[:150]))
-        return
-    if os.environ.get('PROBE_ONLY') == 'vlast':   # 관광데이터랩: 화면 자료 마지막 날 vs 원천(11월 말·12월 초)
-        import store, gzip, life as _lf
-        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
-        L = D.get('life') or {}
-        say('[VL] 화면 visit_last=%s 월=%s status=%s' % (L.get('visit_last'), sorted((L.get('visit_months') or {}).keys())[-2:], (D.get('status') or {}).get('visitors')))
-        for d in ('20261031', '20261115', '20261130', '20261201', '20261205'):
-            try: say('[VL] 원천 %s 행 %d' % (d, len(_lf._visit_rows(d, d))))
-            except Exception as e: say('[VL] 원천 %s 실패 %s' % (d, str(e)[:120]))  # noqa: E701
-        return
-    if os.environ.get('PROBE_ONLY') == 'incnow':   # 화면 자료의 사건·사고 후보 기사(최근 3일)
-        import store, gzip, re as _re
-        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
-        say('[IN] 생성 %s' % D.get('generated_at'))
-        for a in ((D.get('life') or {}).get('dhnews') or []):
-            if _re.search(r'묵호.*(화재|불)|(화재|불).*묵호', a.get('t', '')):
-                say('[IN] %s | %s | %s | %s' % (a.get('at'), a.get('t')[:60], a.get('src'), a.get('inc')))
-                try:
-                    import fire as _f
-                    b = _f._body(_f._decode(a['url']))
-                    b = _re.sub(r'\s+', ' ', b)
-                    for mm in list(_re.finditer(r'화재|불이|불로', b))[:6]:
-                        say('[IB] ' + b[max(0, mm.start() - 150):mm.start() + 150])
-                    say('[IB] fire.inc_parse=%s' % _f.inc_parse(a['t'] + ' . ' + b, a.get('at') or ''))
-                except Exception as e:  # noqa: BLE001
-                    say('[IB] 본문 실패 %s' % str(e)[:100])
-        return
-    if os.environ.get('PROBE_ONLY') == 'mdata2':   # 인구·자동차·청년·방문자·전력·고용 연월(읽기만)
-        import store, gzip
-        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
-        A = D.get('admin') or {}; L = D.get('life') or {}
-        say('[M2] admin.ym %s vital %s migration %s youth %s' % (A.get('ym'), (A.get('vital') or {}).get('ym'), (A.get('migration') or {}).get('ym'), (A.get('youth') or D.get('youth') or {}).get('ym')))
-        say('[M2] cars %s employ %s vitalm %s' % ((L.get('cars') or {}).get('ym'), (L.get('employ') or {}).get('period'), sorted((L.get('vitalm') or {}).get('months') or [])[-1:] if isinstance((L.get('vitalm') or {}).get('months'), (list, dict)) else (L.get('vitalm') or {}).get('ym')))
-        P = L.get('power') or {}
-        say('[M2] power ym %s down %s errors %s' % (P.get('ym'), P.get('down'), str(P.get('errors'))[:300]))
-        say('[M2] visit_months %s demand %s lpay %s' % (sorted(L.get('visit_months') or [])[-1:], (L.get('demand') or {}).get('ym'), (L.get('lpay') or {}).get('latest')))
-        return
-    if os.environ.get('PROBE_ONLY') == 'mdata':   # 화면 자료에 들어간 월별 자료의 연월·상태
-        import store, gzip
-        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
-        L = D.get('life') or {}; ST = D.get('status') or {}
-        for k in ('port', 'wipan', 'power', 'bokjiro', 'waterq', 'attr', 'employ', 'stores', 'tasis', 'licenses', 'social', 'apt'):
-            v = L.get(k) or {}
-            say('[MD] %s ym=%s at=%s keys=%s | %s' % (k, v.get('ym') or v.get('month') or v.get('latest'), v.get('at'), list(v.keys())[:8], str(ST.get(k))[:120]))
-        return
-    if os.environ.get('PROBE_ONLY') == 'bjdata':   # 화면 자료에 들어간 복지로 연월
-        import store, gzip
-        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
-        B = (D.get('life') or {}).get('bokjiro') or {}
-        say('[BJD] at=%s ym=%s prev=%s regions=%d' % (B.get('at'), B.get('ym'), B.get('prev_ym'), len(B.get('regions') or {})))
-        say('[BJD] status %s' % ((D.get('status') or {}).get('bokjiro')))
-        for k in ('soc_rcp', 'soc_dis', 'soc_fac'):
-            v = (D.get('indicators') or {}).get(k) or {}
-            say('[BJD] %s %s' % (k, str(v.get('basis') or v.get('src') or v)[:150]))
-        return
-    if os.environ.get('PROBE_ONLY') == 'wfee':
-        import store, gzip
-        D = json.loads(gzip.decompress(store.get('data/data.json.gz')).decode('utf-8'))
-        WF = (D.get('life') or {}).get('wfee18') or {}
-        say('[WX] errors %s' % WF.get('errors'))
-        for k, v in (WF.get('regions') or {}).items():
-            say('[WX] %s bill=%s w=%s s=%s base=%s' % (k, v.get('bill'), (v.get('w') or {}).get('cost'), (v.get('s') or {}).get('cost'), (v.get('base') or {}).get('v')))
-        F = (D.get('life') or {}).get('waterfee') or {}
-        say('[WF] fetched %s' % F.get('fetched'))
-        for t in F.get('tables') or []:
-            say('[WF] == %s %s' % (t.get('kind'), t.get('cap')))
-            for r in t.get('rows') or []:
-                say('[WF] ' + ' | '.join(map(str, r)))
-        for i in D.get('indicators') or []:
-            if i.get('id') in ('w_price', 'w_real'):
-                say('[WI] %s %s %s' % (i.get('id'), i.get('period') or i.get('src'), json.dumps(i.get('values') or i.get('vals') or {k: v for k, v in i.items() if k not in ('id',)}, ensure_ascii=False)[:1500]))
-        return
-    if os.environ.get('PROBE_ONLY') == 'dcbld':
-        return dcbld_probe()
-    if os.environ.get('PROBE_ONLY') == 'dcnews':
-        import fire
-        print('[DCN]' + json.dumps(fire.dc_news([], '2026-06-29'), ensure_ascii=False))
-        return
-    if os.environ.get('PROBE_ONLY') == 'fire':
-        return fire_probe()
-    if os.environ.get('PROBE_ONLY') == 'tasis':
-        return tasis_probe()
-    if os.environ.get('PROBE_ONLY') == 'status':
-        return status_probe()
-    if os.environ.get('PROBE_ONLY') == 'visit':
-        return visit_probe()
-    if os.environ.get('PROBE_ONLY') == 'death2':
-        return death2_probe()
-    if os.environ.get('PROBE_ONLY') == 'death':
-        return death_probe()
-    if os.environ.get('PROBE_ONLY') == 'fee':
-        return fee_probe()
-    if os.environ.get('PROBE_ONLY') == 'kwater':
-        return kwater_probe()
-    if os.environ.get('PROBE_ONLY') == 'nlic':
-        return nlic_probe()
-    if os.environ.get('PROBE_ONLY') == 'portapt':
-        return portapt_probe()
-    if os.environ.get('PROBE_ONLY') == 'econ3':
-        return econ3_probe()
-    if os.environ.get('PROBE_ONLY') == 'railjson':
-        load_env(); railjson_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'train':
-        load_env(); train_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'ncpms2':
-        ncpms2_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'ncpms':
-        ncpms_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'wipan':
-        wipan_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'chk':
-        chk_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'agri2':
-        agri2_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'agri':
-        agri_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'lock':
-        lock_probe(); return
-    load_env()
-    if os.environ.get('PROBE_ONLY') == 'kbus':
-        kbus_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'busco':
-        busco_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'rebuild':
-        rebuild_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'lofinlist':
-        lofinlist_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'lofin':
-        lofin_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'bld':
-        bld_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'annex3':
-        annex3_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'annex2':
-        annex2_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'annex':
-        annex_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'ordin':
-        ordin_probe()
-        return
-    if os.environ.get('PROBE_ONLY') == 'land':
-        land_probe()
-        return
-    if os.environ.get('PROBE_ONLY', '').startswith('sbtest_'):
-        supabase_test(os.environ['PROBE_ONLY'][7:])
-        return
-    if os.environ.get('PROBE_ONLY') == 'fixyouth':
-        fixyouth_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'refdate':
-        refdate_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'lic':
-        lic_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'statemsg':
-        statemsg_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'adminchk':
-        adminchk_probe(); return
-    if os.environ.get('PROBE_ONLY') == 'supabase':
-        supabase_probe()
-        return
-    if os.environ.get('PROBE_ONLY') == 'jumin':   # 행안부 주민등록 통계 사이트(전입·전출 어디서·어디로) 열리는지
-        import urllib.request as ur, ssl
-        cx = ssl.create_default_context(); cx.check_hostname = False; cx.verify_mode = ssl.CERT_NONE
-        for u in ('https://rdoa.jumin.go.kr/openStats/selectConPpltnData', 'https://jumin.mois.go.kr/', 'https://rdoa.jumin.go.kr/openStats/'):
-            try:
-                with ur.urlopen(ur.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=25, context=cx) as r:
-                    b = r.read().decode('utf-8', 'replace')
-                say('[JM] %s → %d %d자' % (u, r.status, len(b)))
-                import re as _re
-                say('[JM] 제목 ' + ' | '.join(_re.findall(r'<title>(.*?)</title>', b, _re.S))[:200])
-                for m in sorted(set(_re.findall(r'(?:href|action|url)\s*[=:]\s*["\']([^"\']*(?:openStats|select)[^"\']*)', b)))[:80]:
-                    say('[JM] 링크 ' + m)
-                for m in sorted(set(_re.findall(r'(전입[^<"]{0,30}|전출[^<"]{0,30}|이동[^<"]{0,20})', b)))[:40]:
-                    say('[JM] 글 ' + m)
-            except Exception as e:  # noqa: BLE001
-                say('[JM] %s 실패 %s' % (u, str(e)[:160]))
-        try:
-            import common
-            b = common.kr_get('https://rdoa.jumin.go.kr/openStats/selectConPpltnData')
-            say('[JM] 중계 %s' % str(b)[:300])
-        except Exception as e:  # noqa: BLE001
-            say('[JM] 중계 실패 %s' % str(e)[:200])
-        return
-    if os.environ.get('PROBE_ONLY') == 'dhsisul2':   # 시설관리공단 자료: 공단 파일 지금 기간 vs 저장된 값
-        import store, common
-        try:
-            import gzip as _gz; b = store.get('cache/state.json.gz'); st = json.loads(_gz.decompress(b)) if b else None
-        except Exception as e:  # noqa: BLE001
-            st = None; say('[DS] state 못 받음 %s' % e)
-        L = ((st or {}).get('life') or {}).get('dhsisul') or {}
-        say('[DS] 저장된 값: at=%s period=%s basis=%s' % (L.get('at'), L.get('period'), L.get('basis')))
-        say('[DS] 상태: %s' % json.dumps(((st or {}).get('status') or {}).get('dhsisul'), ensure_ascii=False)[:300])
-        j = json.loads(common.http_get('https://www.dhsisul.org/operation/data/operation.json', {}, tries=2, timeout=30))
-        say('[DS] 공단 파일 지금: period=%s basis=%s 키=%s' % (j.get('period'), j.get('basis'), list(j)[:12]))
         return
     if os.environ.get('PROBE_ONLY') == 'mvmn2':   # 새 수집기 그대로 돌려 보기(화면 반영 안 함)
         import sources
