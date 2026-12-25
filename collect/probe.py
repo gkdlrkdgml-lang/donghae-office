@@ -1964,7 +1964,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             say('[JM] 중계 실패 %s' % str(e)[:200])
         return
-    if os.environ.get('PROBE_ONLY') == 'dhsisul':   # 시설관리공단 자료: 공단 파일 지금 기간 vs 저장된 값
+    if os.environ.get('PROBE_ONLY') == 'dhsisul2':   # 시설관리공단 자료: 공단 파일 지금 기간 vs 저장된 값
         import store, common
         try:
             import gzip as _gz; b = store.get('cache/state.json.gz'); st = json.loads(_gz.decompress(b)) if b else None
