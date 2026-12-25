@@ -1976,6 +1976,48 @@ def main():
         j = json.loads(common.http_get('https://www.dhsisul.org/operation/data/operation.json', {}, tries=2, timeout=30))
         say('[DS] 공단 파일 지금: period=%s basis=%s 키=%s' % (j.get('period'), j.get('basis'), list(j)[:12]))
         return
+    if os.environ.get('PROBE_ONLY') == 'npsfile':   # 국민연금 가입 사업장 내역 월별 파일(15083277) — 동해시만 세기
+        import re as _r, urllib.request as _u, urllib.parse as _up, http.cookiejar as _cj, io as _io, csv as _csv, zipfile as _z
+        op = _u.build_opener(_u.HTTPCookieProcessor(_cj.CookieJar()))
+        H = {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.data.go.kr/data/15083277/fileData.do', 'X-Requested-With': 'XMLHttpRequest'}
+        def go(u, data=None, t=120):
+            return op.open(_u.Request(u, data=_up.urlencode(data).encode() if data else None, headers=H), timeout=t).read()
+        h = go('https://www.data.go.kr/data/15083277/fileData.do').decode('utf-8', 'ignore')
+        say('[NP] 제목 ' + ' | '.join(_r.findall(r'<title>(.*?)</title>', h, _r.S))[:150])
+        for m in _r.findall(r'(수정일[^<]{0,40}|업데이트 주기[^<]{0,40}|차기 등록 예정일[^<]{0,40}|데이터 기준일자?[^<]{0,40})', h)[:8]:
+            say('[NP] ' + m)
+        fd = _r.search(r"fn_fileDataDown\(([^)]*)\)", h)
+        a = [x.strip().strip("'\"") for x in fd.group(1).split(',')] if fd else []
+        say('[NP] fd %s' % a)
+        if len(a) >= 4:
+            J = json.loads(go('https://www.data.go.kr/tcs/dss/selectFileDataDownload.do', {'publicDataPk': a[0], 'publicDataDetailPk': a[1], 'atchFileId': a[2], 'fileDetailSn': a[3], 'publicDataTyCode': 'PR0051'}))
+            say('[NP] J %s' % {k: J.get(k) for k in list(J)[:12]})
+            b = go('https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=%s&fileDetailSn=%s' % (J.get('atchFileId') or a[2], J.get('fileDetailSn') or a[3]), t=900)
+            say('[NP] 받음 %d bytes, 앞 %r' % (len(b), b[:4]))
+            if b[:2] == b'PK':
+                zf = _z.ZipFile(_io.BytesIO(b)); n = zf.namelist()[0]; say('[NP] zip ' + str(zf.namelist())); b = zf.read(n)
+            try: txt = b.decode('utf-8-sig')
+            except UnicodeDecodeError: txt = b.decode('cp949', 'ignore')
+            rd = _csv.reader(_io.StringIO(txt)); hd = next(rd); say('[NP] 열 ' + ' | '.join(hd))
+            n = 0; dh = []; yms = {}
+            for row in rd:
+                n += 1
+                line = ','.join(row)
+                if n <= 2: say('[NP] 예 ' + line[:400])
+                ym = row[0] if row else ''; yms[ym] = yms.get(ym, 0) + 1
+                if '동해시' in line: dh.append(row)
+            say('[NP] 전체 %d줄 · 자료년월 %s · 동해시 %d곳' % (n, sorted(yms.items())[-3:], len(dh)))
+            idx = {k: i for i, k in enumerate(hd)}
+            def col(nm):
+                for k in idx:
+                    if nm in k: return idx[k]
+            ci, cn, cl, ca = col('가입자수'), col('신규'), col('상실'), col('사업장명')
+            tot = sum(int(r[ci] or 0) for r in dh if ci is not None and len(r) > ci and r[ci].strip().isdigit())
+            nw = sum(int(r[cn] or 0) for r in dh if cn is not None and len(r) > cn and r[cn].strip().isdigit())
+            ls = sum(int(r[cl] or 0) for r in dh if cl is not None and len(r) > cl and r[cl].strip().isdigit())
+            say('[NP] 동해시 가입자 %d · 신규 %d · 상실 %d' % (tot, nw, ls))
+            for r in dh[:3]: say('[NP] 동해 예 ' + ','.join(r)[:300])
+        return
     if os.environ.get('PROBE_ONLY') == 'mvmn2':   # 새 수집기 그대로 돌려 보기(화면 반영 안 함)
         import sources
         S, C = settings(), codes()
