@@ -5,11 +5,12 @@
 <title>동해시 AI 시장실</title>
 <link rel="icon" href="img/emblem.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1B3A6B">
+<meta name="theme-color" content="#12305E">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AI 시장실">
 <link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="preload" href="vendor/pretendard/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/supabase/supabase.js"></script>
@@ -393,6 +394,44 @@
 .col .c::before { content: ''; position: absolute; left: 0; right: 0; top: -7px; height: 14px; border-radius: 50%;
   background-color: inherit; filter: brightness(1.22) saturate(1.1);
   background-image: radial-gradient(ellipse at 40% 40%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%); }
+  /* 새해 디자인(2027 시안): 글꼴 Pretendard(web/vendor/pretendard, OFL) · 맑은 하늘빛 바탕 + 동해 해돋이 빛 · 깔끔한 흰 카드. 자료·기능은 그대로 */
+  @font-face { font-family: 'Pretendard Variable'; font-weight: 45 920; font-style: normal; font-display: swap; src: url('vendor/pretendard/PretendardVariable.woff2') format('woff2-variations'); }
+  body { font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif; letter-spacing: -0.2px; }
+  :root { --line: #E3E9F1; --ink: #142033; --sub: #536175; --navy: #12305E; --blue: #2366D1; --track: #EDF2F8; --sun: #FF8A4C; --sun2: #FFC15E; }
+  #stage { background:
+    radial-gradient(1100px 520px at 86% -6%, rgba(255,176,120,.30), transparent 62%),
+    radial-gradient(900px 460px at 6% -10%, rgba(140,190,250,.22), transparent 60%),
+    radial-gradient(1600px 640px at 50% 118%, rgba(120,170,230,.22), transparent 62%),
+    linear-gradient(180deg, #F8FAFD 0%, #F1F5FA 100%); }
+  header { background: rgba(255,255,255,.92); border-bottom: 0; box-shadow: 0 1px 0 #E6ECF3, 0 8px 24px rgba(18,48,94,.06); position: relative; }
+  header::after { content: ''; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; pointer-events: none;
+    background: linear-gradient(90deg, #12305E 0%, #2366D1 45%, #5FA8F5 70%, var(--sun2) 88%, var(--sun) 100%); }
+  header nav { border-top-color: #EDF1F6; }
+  .brand { color: var(--navy); font-weight: 800; letter-spacing: -0.4px; }
+  nav button { color: #27324A; letter-spacing: -0.6px; transition: background .2s, color .2s; }
+  nav button:hover { background: #EEF3FB; }
+  nav button[aria-current="page"] { background: linear-gradient(135deg, #2F7FE6 0%, #12305E 100%); color: #fff; box-shadow: 0 6px 16px rgba(35,102,209,.30); }
+  .title h1 { color: var(--navy); font-weight: 800; letter-spacing: -0.8px; }
+  section, .kpi { background: #FFFFFF; border: 1px solid #E6ECF3; outline: 0; border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(18,48,94,.05), 0 10px 28px rgba(18,48,94,.07); }
+  #view > section:not(.zoom):not(.detail):hover, .kpi:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(18,48,94,.06), 0 16px 36px rgba(18,48,94,.12); }
+  section h2 { color: var(--navy); font-weight: 800; letter-spacing: -0.5px; }
+  .kpi::before { width: 5px; border-radius: 18px 0 0 18px; background: linear-gradient(180deg, #5FA8F5, #2366D1); }
+  .kpi.t-good::before { background: linear-gradient(180deg, #5CCB95, #24945F); } .kpi.t-bad::before { background: linear-gradient(180deg, var(--sun2), #E0702B); } .kpi.t-mute::before { background: #C3CCD8; }
+  .kpi .v { color: var(--navy); letter-spacing: -0.8px; }
+  .pc { border: 1px solid #DCE6F3; border-radius: 16px; }
+  .pc.hero, .band { background: linear-gradient(135deg, #1E4C8F 0%, #12305E 100%); }
+  .subtabs button { border: 1px solid #D6E1EF; color: #4A5870; }
+  .subtabs button.on { background: linear-gradient(135deg, #2F7FE6 0%, #12305E 100%); border-color: transparent; box-shadow: 0 4px 12px rgba(35,102,209,.25); }
+  .zbtn { background: #EEF4FD; border-color: #D3E2F7; color: var(--blue); }
+  .chip { background: #F0F4F9; }
+  .basis { background: linear-gradient(135deg, #1E4C8F, #12305E); }
+  .note { background: #FFF9EF; border-color: #F3DFBD; }
+  #flowBtn, #flowBadge { background: linear-gradient(135deg, #1E4C8F, #12305E); }
+  #newsBox .nh { background: linear-gradient(120deg, #12305E 0%, #1E4C8F 60%, #2366D1 100%); position: relative; }
+  #newsBox .nh::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #5FA8F5, var(--sun2), var(--sun)); }
+  table.dt tr.me td, .row.me { background: #E8F0FC; }
+  @media print { header::after { display: none; } }
 </style>
 </head>
 <body>
