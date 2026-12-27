@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동해시 AI 시장실 · 관리자</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --navy:#1B3A6B; --blue:#1F6FD1; --line:#DDE3EC; --bg:#F4F6FA; --ok:#2E8B57; --bad:#D9534F; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Pretendard','Malgun Gothic',system-ui,sans-serif; background:var(--bg); color:#1D2733; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 24px; display:flex; align-items:center; gap:14px; position:sticky; top:0; z-index:5; }
+  header h1 { font-size:20px; margin:0; color:var(--navy); }
+  header a { margin-left:auto; color:var(--blue); font-weight:700; text-decoration:none; }
+  main { max-width:1100px; margin:20px auto 60px; padding:0 16px; display:grid; gap:16px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+  h2 { font-size:17px; margin:0 0 4px; color:var(--navy); }
+  .sub { color:#6B7686; font-size:13px; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px 14px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:700; color:#38475A; }
+  label small { font-weight:400; color:#8A94A3; }
+  input, select { font:inherit; font-size:15px; padding:8px 10px; border:1px solid #C9D2DE; border-radius:8px; background:#fff; }
+  input:focus { outline:2px solid #BFD4F4; border-color:var(--blue); }
+  input.num { text-align:right; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; font-weight:800; border:0; border-radius:9px; padding:10px 18px; cursor:pointer; background:var(--navy); color:#fff; }
+  button.ghost { background:#EEF2F8; color:var(--navy); }
+  button.danger { background:#FDE7E4; color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:6px 8px; border-bottom:1px solid #EEF1F5; text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  thead th { color:#6B7686; font-weight:700; font-size:12px; }
+  .msg { padding:10px 14px; border-radius:10px; font-weight:700; display:none; }
+  .msg.ok { display:block; background:#E2F3E9; color:var(--ok); }
+  .msg.err { display:block; background:#FDE7E4; color:var(--bad); }
+  .msg.info { display:block; background:#E4EEFB; color:var(--blue); }
+  .warn { color:var(--bad); font-size:12px; font-weight:700; }
+  input.num.chg { background:#FFF6D6; border-color:#E0B400; }
+  .off { color:#8A94A3; font-size:12px; font-weight:400; }
+  details summary { cursor:pointer; font-weight:800; color:var(--navy); }
+  .dongs td input { width:110px; padding:5px 8px; font-size:14px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tabs button { background:#EEF2F8; color:var(--navy); }
+  .tabs button.on { background:var(--navy); color:#fff; }
+  .who { font-size:14px; color:#38475A; font-weight:700; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:20px; font-size:12px; font-weight:800; background:#E4EEFB; color:var(--blue); margin-right:4px; }
+  section.locked { opacity:.45; pointer-events:none; }
+  section.locked h2::after { content:'  · 입력 권한 없음'; color:var(--bad); font-size:13px; }
+  .hide { display:none !important; }
+  #mgr td, #mgr th { text-align:left; }
+  #mgr select, #mgr input { font-size:13px; padding:4px 6px; }
+  #saveBar { position:sticky; bottom:0; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 20px; display:flex; gap:12px; align-items:center; box-shadow:0 -4px 16px rgba(27,58,107,.08); }
+</style>
+</head>
+<body>
+<header>
+  <h1>동해시 AI 시장실 · 관리자</h1>
+  <span class="off" id="offInfo"></span>
+  <span class="who hide" id="who" style="margin-left:auto"></span>
+  <button class="ghost hide" id="logout" style="padding:6px 12px">로그아웃</button>
+  <a href="./" id="home">시장실 화면으로 →</a>
+</header>
+<main>
+  <div class="msg" id="msg"></div>
+
+  <section id="loginSec" class="hide" style="max-width:460px;justify-self:center;width:100%">
+    <div class="tabs"><button id="tLogin" class="on">로그인</button><button id="tJoin">관리자 가입 신청</button></div>
+    <div class="grid" style="grid-template-columns:1fr">
+      <label>아이디 <small>영문·숫자 4~20자</small><input id="lid" autocomplete="username"></label>
+      <label>비밀번호 <small>8자 이상</small><input id="lpw" type="password" autocomplete="current-password"></label>
+      <label class="join hide">비밀번호 확인<input id="lpw2" type="password" autocomplete="new-password"></label>
+      <label class="join hide">이름<input id="lname"></label>
+      <label class="join hide">부서 <small>예: 안전과</small><input id="ldept"></label>
+    </div>
+    <div class="row" style="margin-top:14px"><button id="lgo">로그인</button><span class="off" id="lhint"></span></div>
+  </section>
+
+  <section id="waitSec" class="hide">
+    <h2>승인을 기다리고 있습니다</h2>
+    <p class="sub" id="waitTxt">최고관리자가 승인하고 입력할 분야를 정해 주면 입력할 수 있습니다.</p>
+  </section>
+
+  <div id="app" class="hide" style="display:grid;gap:16px">
+  <section id="nowSec">
+    <h2>지금 시장실 화면에 나오는 동해시 값</h2>
+    <p class="sub">관리자 입력은 <b>공식 자료보다 기준일이 늦을 때만</b> 화면에 쓰입니다. 공식 자료가 더 최신이면 공식 값이 그대로 나옵니다.</p>
+    <div id="nowBox" class="off">불러오는 중…</div>
+  </section>
+
+  <section>
+    <h2>① 기준일</h2>
+    <p class="sub">이 날짜 기준의 동해시 값을 넣습니다. 같은 기준일로 다시 저장하면 덮어씁니다. 빈칸은 저장하지 않습니다.</p>
+    <div class="row"><label>기준일 <input type="date" id="date"></label>
+      <button type="button" class="ghost" id="loadLast" style="padding:6px 12px">최근 입력 불러오기</button>
+      <button type="button" class="ghost" id="clearForm" style="padding:6px 12px">칸 모두 비우기</button></div>
+    <div id="loadedNote" style="display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:#EEF4FD;color:#1B3A6B;font-size:13px;font-weight:600;line-height:1.6"></div>
+  </section>
+
+  <section data-scope="admin">
+    <h2>② 주민등록 인구·세대</h2>
+    <p class="sub">행정 분야 · 입력하면 시장실의 동해시 인구 화면(청년·고령층)과 고령·생산연령 비율 순위에 바로 반영됩니다. <span id="popOff"></span></p>
+    <div class="grid">
+      <label>총인구 <small>명</small><input class="num" data-s="pop" data-k="total"></label>
+      <label>세대수 <small>세대</small><input class="num" data-s="pop" data-k="hh"></label>
+      <label>남자 <small>명</small><input class="num" data-s="pop" data-k="male"></label>
+      <label>여자 <small>명</small><input class="num" data-s="pop" data-k="female"></label>
+      <label>65세 이상 <small>명 · 고령인구 비율 계산</small><input class="num" data-s="pop" data-k="age65"></label>
+      <label>1인가구 <small>세대</small><input class="num" data-s="pop" data-k="hh1"></label>
+      <label>청년 19~34세 <small>명 · 청년층 인구</small><input class="num" data-s="pop" data-k="age19_34"></label>
+      <label>15~64세 <small>명 · 생산연령 비율(선택)</small><input class="num" data-s="pop" data-k="age15_64"></label>
+    </div>
+    <div class="warn" id="popWarn"></div>
+    <details style="margin-top:12px" open><summary>행정동 인구 (선택 · 시장실 「행정동 3D 지도」와 행정동 표에 반영)</summary>
+      <table class="dongs"><thead><tr><th>행정동</th><th>인구(명)</th><th>65세 이상(명)</th><th>공식 최신</th></tr></thead><tbody id="admmBody"></tbody></table>
+    </details>
+    <details style="margin-top:12px"><summary>법정동 인구·세대 (선택 · 인구 비교 화면의 법정동 표에 반영)</summary>
+      <table class="dongs"><thead><tr><th>동</th><th>인구(명)</th><th>세대</th><th>공식 최신</th></tr></thead><tbody id="dongBody"></tbody></table>
+    </details>
+  </section>
+
+  <section data-scope="admin">
+    <h2>③ 인구 변동</h2>
+    <p class="sub">행정 분야 · 기간(예: 이번 달 1일~기준일) 동안의 출생·사망·전입·전출입니다.</p>
+    <div class="grid">
+      <label>기간 시작 <input type="date" data-s="vital" data-k="from"></label>
+      <label>기간 끝 <input type="date" data-s="vital" data-k="to"></label>
+      <label>출생 <small>명</small><input class="num" data-s="vital" data-k="birth"></label>
+      <label>사망 <small>명</small><input class="num" data-s="vital" data-k="death"></label>
+      <label>전입 <small>명 · 시 밖에서</small><input class="num" data-s="vital" data-k="in"></label>
+      <label>전출 <small>명 · 시 밖으로</small><input class="num" data-s="vital" data-k="out"></label>
+    </div>
+  </section>
+
+  <section data-scope="economy">
+    <h2>④ 고용·일자리</h2>
+    <p class="sub">경제 분야 · 공식 고용률(통계청 지역별고용조사)은 반기마다 자동으로 받고 있습니다. 여기에는 시가 가진 더 최신 값을 넣습니다.</p>
+    <div class="grid">
+      <label>고용률 <small>% (15~64세)</small><input class="num" data-s="employ" data-k="rate"></label>
+      <label>취업자 수 <small>명</small><input class="num" data-s="employ" data-k="employed"></label>
+      <label>일자리 사업 참여자 <small>명 · 올해 누계</small><input class="num" data-s="employ" data-k="job_people"></label>
+      <label>일자리 창출 <small>개 · 올해 누계</small><input class="num" data-s="employ" data-k="jobs"></label>
+      <label style="grid-column:span 2">출처·설명 <small>예: 일자리경제과 집계</small><input data-s="employ" data-k="note"></label>
+    </div>
+  </section>
+
+  <div id="saveBar">
+    <button id="save">저장하고 시장실에 반영</button>
+    <span class="off">저장하면 다음 시장실 갱신 때 반영됩니다(아래 「시장실 반영」 칸에서 확인)</span>
+  </div>
+
+  <section>
+    <h2>저장된 입력</h2>
+    <p class="sub">기준일을 누르면 그 값을 위 칸에 불러옵니다. 같은 기준일로 다시 저장하면 새 값이 쓰이고, 예전 값은 기록으로 남습니다.</p>
+    <table><thead><tr><th>기준일</th><th>총인구</th><th>세대</th><th>출생</th><th>사망</th><th>전입</th><th>전출</th><th>고용률</th><th>시장실 반영</th><th>마지막 입력</th><th></th></tr></thead><tbody id="hist"></tbody></table>
+  </section>
+
+  <section id="mgr" class="hide">
+    <h2>관리자 관리 <span class="off">(최고관리자만 보임)</span></h2>
+    <p class="sub">가입 신청한 사람을 승인하고 입력할 분야를 정합니다. 바꾼 뒤 그 줄의 <b>저장</b>을 누르세요. 그만둔 사람은 상태를 「사용 중지」로 바꿉니다.</p>
+    <table><thead><tr><th>아이디</th><th>이름</th><th>부서</th><th>상태</th><th>행정</th><th>경제</th><th>가입일</th><th></th></tr></thead><tbody id="mgrBody"></tbody></table>
+  </section>
+
+  <section>
+    <h2>내 비밀번호 바꾸기</h2>
+    <div class="row"><input id="npw" type="password" placeholder="새 비밀번호(8자 이상)" autocomplete="new-password"><button class="ghost" id="npwGo">바꾸기</button></div>
+  </section>
+  </div>
+</main>
+<script src="vendor/supabase/supabase.js"></script>
+<script src="admin-config.js"></script>
+<script>
+(function () {
+  var CFG = window.DH_ADMIN || {}, DOMAINS = ['dh-office.local', 'dh-office.example.com'];
+  var SCOPE = { pop: 'admin', dong: 'admin', vital: 'admin', employ: 'economy' };
+  var ROLE = { pending: '승인 대기', viewer: '보기 전용', admin: '관리자', super: '최고관리자', off: '사용 중지' };
+  var sb = null, me = null, prof = null, D = null, rows = [];
+  function $(id) { return document.getElementById(id); }
+  function show(id, on) { $(id).classList.toggle('hide', !on); }
+  function fmt(v) { return v == null || v === '' ? '–' : Number(v).toLocaleString('ko-KR'); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function say(t, cls) { var m = $('msg'); m.className = 'msg ' + (cls || ''); m.textContent = t || ''; if (!t) m.className = 'msg'; if (t && cls === 'ok') okPop(t); }
+  // 저장·변경이 끝나면 가운데 확인 창(사용자 요청 2026-12-23: 위쪽 글자만으로는 잘 안 보임). 확인·바깥·Enter·Esc로 닫힘, 5초 뒤 저절로 닫힘
+  function okPop(t) {
+    var o = document.getElementById('okPop'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'okPop';
+    o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,31,61,.35);display:flex;align-items:center;justify-content:center';
+    o.innerHTML = '<div style="background:#fff;border-radius:18px;padding:28px 34px;min-width:320px;max-width:520px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)">' +
+      '<div style="width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:#E2F3E9;color:#2E9C6A;font-size:32px;font-weight:900;line-height:56px">✓</div>' +
+      '<div style="font-size:20px;font-weight:800;color:#14315E;margin-bottom:6px">완료되었습니다</div>' +
+      '<div style="font-size:16px;color:#4A5568;margin-bottom:20px;word-break:keep-all"></div>' +
+      '<button style="font:inherit;font-size:17px;font-weight:800;padding:10px 40px;border:0;border-radius:999px;background:#14315E;color:#fff;cursor:pointer">확인</button></div>';
+    o.querySelector('div div:nth-child(3)').textContent = t;
+    var close = function () { o.remove(); document.removeEventListener('keydown', key); }, key = function (e) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); close(); } };
+    o.onclick = function (e) { if (e.target === o || e.target.tagName === 'BUTTON') close(); };
+    document.addEventListener('keydown', key); document.body.appendChild(o); o.querySelector('button').focus(); setTimeout(close, 5000);
+  }
+  function kerr(e) {
+    var m = (e && (e.message || e.error_description)) || String(e);
+    if (/Invalid login/i.test(m)) return '아이디 또는 비밀번호가 맞지 않습니다.';
+    if (/already registered|already been registered/i.test(m)) return '이미 있는 아이디입니다.';
+    if (/row-level security|permission/i.test(m)) return '이 분야에 입력할 권한이 없습니다.';
+    if (/Email not confirmed/i.test(m)) return 'Supabase 설정에서 「Confirm email」을 꺼야 합니다(최고관리자에게 알려 주세요).';
+    return m;
+  }
+  if (!CFG.url || !CFG.anonKey || !window.supabase) { say('관리자 화면 연결 정보(admin-config.js)가 아직 없습니다.', 'err'); return; }
+  sb = window.supabase.createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, storageKey: 'dh_admin_auth' } });
+
+  // ---------- 로그인 / 가입
+  var joinMode = false;
+  function setMode(j) {
+    joinMode = j; $('tLogin').className = j ? '' : 'on'; $('tJoin').className = j ? 'on' : '';
+    document.querySelectorAll('.join').forEach(function (x) { x.classList.toggle('hide', !j); });
+    $('lgo').textContent = j ? '가입 신청' : '로그인';
+    $('lhint').textContent = j ? '신청 후 최고관리자가 승인하면 입력할 수 있습니다' : '';
+  }
+  $('tLogin').onclick = function () { setMode(false); }; $('tJoin').onclick = function () { setMode(true); };
+  function idOk(id) { return /^[A-Za-z0-9_.-]{4,20}$/.test(id); }
+  function signIn(id, pw, i) {
+    i = i || 0;
+    return sb.auth.signInWithPassword({ email: id.toLowerCase() + '@' + DOMAINS[i], password: pw }).then(function (r) {
+      if (r.error && i + 1 < DOMAINS.length && /Invalid login/i.test(r.error.message)) return signIn(id, pw, i + 1);
+      if (r.error) throw r.error; return r;
+    });
+  }
+  function signUp(id, pw, meta, i) {
+    i = i || 0;
+    return sb.auth.signUp({ email: id.toLowerCase() + '@' + DOMAINS[i], password: pw, options: { data: meta } }).then(function (r) {
+      if (r.error && i + 1 < DOMAINS.length && /invalid/i.test(r.error.message) && !/password/i.test(r.error.message)) return signUp(id, pw, meta, i + 1);
+      if (r.error) throw r.error; return r;
+    });
+  }
+  $('lgo').onclick = function () {
+    var id = $('lid').value.trim(), pw = $('lpw').value;
+    if (!idOk(id)) { say('아이디는 영문·숫자 4~20자로 넣어 주세요.', 'err'); return; }
+    if (pw.length < 8) { say('비밀번호는 8자 이상입니다.', 'err'); return; }
+    $('lgo').disabled = true; say(joinMode ? '신청 중…' : '로그인 중…', 'info');
+    var p;
+    if (joinMode) {
+      if (pw !== $('lpw2').value) { say('비밀번호 확인이 다릅니다.', 'err'); $('lgo').disabled = false; return; }
+      if (!$('lname').value.trim()) { say('이름을 넣어 주세요.', 'err'); $('lgo').disabled = false; return; }
+      p = signUp(id, pw, { login_id: id.toLowerCase(), name: $('lname').value.trim(), dept: $('ldept').value.trim() }).then(function (r) {
+        if (!r.data.session) return signIn(id, pw);
+        return r;
+      });
+    } else p = signIn(id, pw);
+    p.then(function () { $('lpw').value = ''; $('lpw2').value = ''; say(''); return start(); })
+      .catch(function (e) { say(kerr(e), 'err'); }).then(function () { $('lgo').disabled = false; });
+  };
+  $('lpw').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !joinMode) $('lgo').click(); });
+  $('logout').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
+
+  // ---------- 시작
+  function start() {
+    return sb.auth.getSession().then(function (r) {
+      var s = r.data.session;
+      show('loginSec', !s); show('who', !!s); show('logout', !!s);
+      if (!s) { show('app', false); show('waitSec', false); return; }
+      me = s.user;
+      return sb.from('profiles').select('*').eq('id', me.id).maybeSingle().then(function (q) {
+        if (q.error) throw q.error;
+        prof = q.data || { role: 'pending', scopes: [], name: '' };
+        $('who').textContent = (prof.name || '') + ' · ' + (ROLE[prof.role] || prof.role);
+        var can = prof.role === 'super' || prof.role === 'admin';
+        show('waitSec', !can); show('app', can);
+        if (prof.role === 'off') $('waitTxt').textContent = '사용이 중지된 계정입니다. 최고관리자에게 문의해 주세요.';
+        if (prof.role === 'viewer') $('waitTxt').innerHTML = '「보기 전용」 계정입니다. <a href="./">시장실 화면</a>은 볼 수 있고, 자료 입력은 최고관리자가 「관리자」로 바꿔 주면 됩니다.';
+        if (can && !D) loadRef();
+        if (!can) return;
+        document.querySelectorAll('section[data-scope]').forEach(function (sec) {
+          var ok = prof.role === 'super' || (prof.scopes || []).indexOf(sec.getAttribute('data-scope')) >= 0;
+          sec.classList.toggle('locked', !ok);
+        });
+        show('mgr', prof.role === 'super');
+        loadEntries(); if (prof.role === 'super') loadMgr();
+      });
+    }).catch(function (e) { say(kerr(e), 'err'); });
+  }
+  function canSec(sec) { return prof && (prof.role === 'super' || (prof.role === 'admin' && (prof.scopes || []).indexOf(SCOPE[sec]) >= 0)); }
+
+  var d0 = new Date(); $('date').value = d0.getFullYear() + '-' + ('0' + (d0.getMonth() + 1)).slice(-2) + '-' + ('0' + d0.getDate()).slice(-2);
+
+  // 공식 최신 값(시장실 데이터, 비공개 저장소) 참고 표시
+  function gunzip(b) { return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+  function loadRef() {
+    D = {};
+    sb.storage.from('dash').download('data/data.json.gz?t=' + Date.now()).then(function (r) {
+      if (r.error) throw r.error; return gunzip(r.data);
+    }).then(function (t) { window.DONGHAE_DATA = JSON.parse(t); showRef(); drawNow(); drawHist(); }).catch(function (e) { $('offInfo').textContent = '공식 자료를 못 받음: ' + kerr(e); });
+  }
+  function showRef() {
+    D = window.DONGHAE_DATA || {}; var A = D.admin || {}, mo = (A.official_me) || (A.regions || {})[D.me] || {};
+    var ym = A.live ? A.live.official_ym : A.ym;
+    if (ym) { var lab = ym.slice(0, 4) + '년 ' + Number(ym.slice(4)) + '월'; $('popOff').textContent = '공식 최신(' + lab + ' 주민등록): 총인구 ' + fmt(mo.total) + '명 · 세대 ' + fmt(mo.hh) + ' · 남 ' + fmt(mo.male) + ' · 여 ' + fmt(mo.female); $('offInfo').textContent = '공식 자료 ' + lab; }
+    var ab = $('admmBody'); ab.innerHTML = ''; Object.keys(A.admm || {}).forEach(function (nm) {
+      var o = A.admm[nm], tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(nm) + '</td><td><input class="num" data-admm="' + esc(nm) + '" data-k="total"></td><td><input class="num" data-admm="' + esc(nm) + '" data-k="age65"></td><td class="off">' + fmt(o.total) + '명 · 고령 ' + (o.elderly != null ? Number(o.elderly).toFixed(1) + '%' : '–') + '</td>';
+      ab.appendChild(tr);
+    });
+    var body = $('dongBody'); body.innerHTML = ''; Object.keys(A.dongs || {}).forEach(function (nm) {
+      var o = A.dongs[nm]; var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(nm) + '</td><td><input class="num" data-dong="' + esc(nm) + '" data-k="total"></td><td><input class="num" data-dong="' + esc(nm) + '" data-k="hh"></td><td class="off">' + fmt(o.total) + '명 · ' + fmt(o.hh) + '세대</td>';
+      body.appendChild(tr);
+    });
+  }
+
+  // ---------- 입력 폼
+  function num(v) { v = String(v || '').replace(/[,\s]/g, ''); if (v === '') return null; var n = Number(v); return isFinite(n) ? n : NaN; }
+  function collectForm() {
+    var e = { date: $('date').value }, bad = [];
+    document.querySelectorAll('[data-s]').forEach(function (inp) {
+      var sec = inp.getAttribute('data-s'), k = inp.getAttribute('data-k'), v = inp.value.trim();
+      if (v === '' || !canSec(sec)) return;
+      var val = (inp.type === 'date' || k === 'note') ? v : num(v);
+      if (typeof val === 'number' && isNaN(val)) { bad.push(inp.closest('label').firstChild.textContent.trim()); return; }
+      (e[sec] = e[sec] || {})[k] = val;
+    });
+    if (canSec('dong')) document.querySelectorAll('[data-dong]').forEach(function (inp) {
+      var v = num(inp.value); if (v == null) return; if (isNaN(v)) { bad.push(inp.getAttribute('data-dong')); return; }
+      ((e.dong = e.dong || {})[inp.getAttribute('data-dong')] = e.dong[inp.getAttribute('data-dong')] || {})[inp.getAttribute('data-k')] = v;
+    });
+    if (canSec('dong')) document.querySelectorAll('[data-admm]').forEach(function (inp) {   // 행정동은 dong 안 _admm에
+      var v = num(inp.value); if (v == null) return; if (isNaN(v)) { bad.push(inp.getAttribute('data-admm')); return; }
+      var nm = inp.getAttribute('data-admm'); e.dong = e.dong || {}; e.dong._admm = e.dong._admm || {};
+      (e.dong._admm[nm] = e.dong._admm[nm] || {})[inp.getAttribute('data-k')] = v;
+    });
+    return { e: e, bad: bad };
+  }
+  document.addEventListener('input', function () {
+    var p = collectForm().e.pop || {}, w = [];
+    if (p.total != null && p.male != null && p.female != null && p.male + p.female !== p.total) w.push('남자+여자(' + fmt(p.male + p.female) + ')가 총인구와 다릅니다.');
+    if (p.age65 != null && p.total && p.age65 > p.total) w.push('65세 이상이 총인구보다 큽니다.');
+    if (p.hh1 != null && p.hh != null && p.hh1 > p.hh) w.push('1인가구가 세대수보다 많습니다.');
+    if (p.age19_34 != null && p.total && p.age19_34 > p.total) w.push('청년(19~34세)이 총인구보다 큽니다.');
+    if (p.age15_64 != null && p.total && p.age15_64 < p.total * 0.4) w.push('15~64세가 총인구의 40%도 안 됩니다. 청년(19~34세) 인원이면 「청년 19~34세」 칸에 넣어 주세요.');
+    if (p.age15_64 != null && p.age65 != null && p.total && p.age15_64 + p.age65 > p.total) w.push('15~64세 + 65세 이상이 총인구보다 큽니다.');
+    var am = (collectForm().e.dong || {})._admm || {}, s65 = 0, n65 = 0, sT = 0, nT = 0;
+    Object.keys(am).forEach(function (k) { if (am[k].age65 != null) { s65 += am[k].age65; n65++; } if (am[k].total != null) { sT += am[k].total; nT++; } });
+    var nDong = document.querySelectorAll('[data-admm][data-k="total"]').length;
+    if (p.age65 != null && n65 === nDong && n65 && s65 !== p.age65) w.push('행정동 65세 이상 합계(' + fmt(s65) + ')가 시 전체 65세 이상(' + fmt(p.age65) + ')과 ' + fmt(Math.abs(s65 - p.age65)) + '명 다릅니다.');
+    if (p.total != null && nT === nDong && nT && sT !== p.total) w.push('행정동 인구 합계(' + fmt(sT) + ')가 총인구와 다릅니다.');
+    $('popWarn').textContent = w.join(' ');
+  });
+  // 기준일별 최신 값으로 묶기
+  function byDate() {
+    var m = {};
+    rows.forEach(function (r) {
+      var d = m[r.ref_date] = m[r.ref_date] || { date: r.ref_date, last: null, who: '' };
+      if (!d[r.section]) { d[r.section] = r.data; }
+      if (!d.last || r.created_at > d.last) { d.last = r.created_at; d.who = r.author_name || ''; }
+    });
+    return Object.keys(m).sort().reverse().map(function (k) { return m[k]; });
+  }
+  function fill(e, quiet) {
+    document.querySelectorAll('[data-s],[data-dong],[data-admm]').forEach(function (inp) { inp.value = ''; });
+    $('date').value = e.date;
+    document.querySelectorAll('[data-s]').forEach(function (inp) { var v = (e[inp.getAttribute('data-s')] || {})[inp.getAttribute('data-k')]; if (v != null) inp.value = v; });
+    document.querySelectorAll('[data-dong]').forEach(function (inp) { var v = ((e.dong || {})[inp.getAttribute('data-dong')] || {})[inp.getAttribute('data-k')]; if (v != null) inp.value = v; });
+    document.querySelectorAll('[data-admm]').forEach(function (inp) { var v = (((e.dong || {})._admm || {})[inp.getAttribute('data-admm')] || {})[inp.getAttribute('data-k')]; if (v != null) inp.value = v; });
+    snapBase();
+    if (!quiet) { $('loadedNote').innerHTML = '📋 <b>' + esc(e.date) + '</b> 입력을 불러왔습니다. 바뀐 칸만 고치세요(고친 칸은 노란색). 같은 기준일로 저장하면 이 입력을 고칩니다.'; $('loadedNote').style.display = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  }
+  function snapBase() {
+    base = {};
+    document.querySelectorAll('[data-s],[data-dong],[data-admm]').forEach(function (inp) {
+      var k = (inp.getAttribute('data-s') || inp.getAttribute('data-dong') || inp.getAttribute('data-admm')) + '|' + inp.getAttribute('data-k');
+      inp.setAttribute('data-key', k); base[k] = inp.value.trim();
+    });
+    if (typeof markChg === 'function') markChg();
+  }
+  // ---------- 시장실 반영 상태
+  var SECN = { pop: '인구', dong: '동별', vital: '인구 변동', employ: '고용' };
+  function ymLab(ym) { ym = String(ym || ''); return ym.length >= 6 ? ym.slice(0, 4) + '년 ' + Number(ym.slice(4, 6)) + '월' : ym; }
+  function halfLab(p) { p = String(p || ''); return p.length === 6 ? p.slice(0, 4) + '년 ' + (p.slice(4) === '01' ? '상' : '하') + '반기' : p; }
+  function offEnd(sec) {   // 공식 자료가 덮는 마지막 날(YYYYMMDD)
+    if (!D || !D.admin) return '';
+    if (sec === 'employ') { var p = String(((D.life || {}).employ || {}).period || ''); return p.length === 6 ? p.slice(0, 4) + (p.slice(4) === '01' ? '0630' : '1231') : ''; }
+    return D.admin.ym ? D.admin.ym + '31' : '';
+  }
+  function offLab(sec) { return sec === 'employ' ? halfLab(((D.life || {}).employ || {}).period) : ymLab(D.admin && D.admin.ym); }
+  function status(e) {   // 기준일 한 줄의 분야별 반영 상태
+    if (!D || !D.admin) return '<span class="off">확인 중</span>';
+    var L = D.admin_live || {}, out = [];
+    ['pop', 'dong', 'vital', 'employ'].forEach(function (sec) {
+      if (!e[sec]) return;
+      var t, c;
+      if (L[sec] && L[sec].date === e.date) { t = sec === 'employ' && L.employ.v && L.employ.v.rate == null && e.employ && (e.employ.rate != null || e.employ.employed != null) ? '일자리 값 반영 중 · 고용률·취업자는 공식 ' + offLab('employ') + ' 값' : '반영 중'; c = '#1B7A4B'; }
+      else if (e.date.replace(/-/g, '') <= offEnd(sec)) { t = '공식 ' + offLab(sec) + ' 자료가 더 최신 → 공식 값 사용'; c = '#8693A4'; }
+      else if (D.generated_at && e.last && new Date(e.last) > new Date(D.generated_at.replace(' ', 'T') + ':00+09:00')) { t = '반영 대기(곧 반영)'; c = '#D99A00'; }
+      else { t = '더 최근 입력이 반영 중'; c = '#8693A4'; }
+      out.push('<span style="color:' + c + ';font-weight:800">' + SECN[sec] + ': ' + t + '</span>');
+    });
+    return out.join('<br>') || '–';
+  }
+  function drawNow() {
+    var box = $('nowBox'); if (!box || !D || !D.admin) return;
+    var A = D.admin, me = D.me, L = D.admin_live || {}, r = (A.regions || {})[me] || {}, off = A.official_me || r;
+    var V = A.vital || {}, b = ((V.birth || {}).cur || {})[me] || {}, dth = ((V.death || {}).cur || {})[me] || {};
+    var E = (D.life || {}).employ || {}, em = ((E.data || {})[E.period] || {})[me] || {};
+    function row(name, val, src, live) { return '<tr><td><b>' + name + '</b></td><td style="text-align:right;font-weight:800">' + val + '</td><td>' + (live ? '<span style="color:#1B7A4B;font-weight:800">관리자 입력</span> · ' : '<span style="color:#1F6FD1;font-weight:800">공식 자료</span> · ') + src + '</td></tr>'; }
+    var lp = L.pop, lv = L.vital, le = L.employ;
+    box.className = '';
+    box.innerHTML = '<table><thead><tr><th>항목</th><th style="text-align:right">화면 값</th><th>어디서 온 값인지</th></tr></thead><tbody>' +
+      row('총인구', fmt(r.total) + '명', lp ? '기준일 ' + esc(lp.date) + ' (공식 ' + ymLab(A.ym) + ' ' + fmt(off.total) + '명)' : ymLab(A.ym) + ' 주민등록', !!lp) +
+      row('세대', fmt(r.hh), lp ? '기준일 ' + esc(lp.date) : ymLab(A.ym) + ' 주민등록', !!lp) +
+      row('출생 · 사망', lv ? fmt(lv.v.birth) + ' · ' + fmt(lv.v.death) : fmt(b.total) + ' · ' + fmt(dth.total), lv ? '기준일 ' + esc(lv.date) : ymLab(V.ym) + ' 행정안전부', !!lv) +
+      row('취업자 수', le && le.v.employed != null ? fmt(le.v.employed) + '명' : (em.emp_all != null ? fmt(em.emp_all * 1000) + '명' : '–'), le && le.v.employed != null ? '기준일 ' + esc(le.date) : halfLab(E.period) + ' 지역별고용조사', !!(le && le.v.employed != null)) +
+      row('일자리 사업 참여자', le && le.v.job_people != null ? fmt(le.v.job_people) + '명' : '–', le && le.v.job_people != null ? '기준일 ' + esc(le.date) + (le.v.note ? ' · ' + esc(le.v.note) : '') : '<span class="off">입력 없음(공식 자료 없음 · 입력하면 경제 화면에 표시)</span>', !!(le && le.v.job_people != null)) +
+      row('일자리 창출', le && le.v.jobs != null ? fmt(le.v.jobs) + '개' : '–', le && le.v.jobs != null ? '기준일 ' + esc(le.date) : '<span class="off">입력 없음(공식 자료 없음 · 입력하면 경제 화면에 표시)</span>', !!(le && le.v.jobs != null)) +
+      row('고용률(15~64세)', le && le.v.rate != null ? esc(le.v.rate) + '%' : (em.rate_1564 != null ? em.rate_1564 + '%' : '–'), le && le.v.rate != null ? '기준일 ' + esc(le.date) : halfLab(E.period) + ' 지역별고용조사', !!(le && le.v.rate != null)) +
+      '</tbody></table><p class="sub" style="margin-top:8px">시장실 화면 마지막 갱신: <b>' + esc(D.generated_at || '') + '</b>. 새로 저장한 값은 다음 갱신 때 반영됩니다.</p>';
+  }
+  function drawHist() {
+    var tb = $('hist'); tb.innerHTML = '';
+    byDate().forEach(function (e) {
+      var tr = document.createElement('tr'), p = e.pop || {}, v = e.vital || {}, m = e.employ || {};
+      var when = e.last ? new Date(e.last).toLocaleString('ko-KR', { hour12: false }) : '';
+      tr.innerHTML = '<td><a href="#" style="font-weight:800;color:#1F6FD1">' + e.date + '</a></td><td>' + fmt(p.total) + '</td><td>' + fmt(p.hh) + '</td><td>' + fmt(v.birth) + '</td><td>' + fmt(v.death) + '</td><td>' + fmt(v['in']) + '</td><td>' + fmt(v.out) + '</td><td>' + (m.rate != null ? esc(m.rate) + '%' : '–') + '</td><td style="font-size:13px;line-height:1.5">' + status(e) + '</td><td class="off">' + esc(e.who) + ' · ' + when + '</td><td><button class="danger" style="padding:4px 10px">삭제</button></td>';
+      tr.querySelector('a').onclick = function (ev) { ev.preventDefault(); fill(e); };
+      tr.querySelector('button').onclick = function () {
+        var secs = ['pop', 'dong', 'vital', 'employ'].filter(function (s) { return e[s] && canSec(s); });
+        if (!secs.length) { say('이 기준일에서 지울 수 있는 분야가 없습니다.', 'err'); return; }
+        if (!confirm(e.date + ' 입력을 삭제할까요? 시장실 화면에서도 빠집니다.')) return;
+        sb.from('entries').update({ deleted: true }).eq('ref_date', e.date).in('section', secs).then(function (r) {
+          if (r.error) say(kerr(r.error), 'err'); else { say(e.date + ' 입력을 지웠습니다. 시장실 화면을 다시 만드는 중…', 'ok'); loadEntries(); rebuildNow(); }
+        });
+      };
+      tb.appendChild(tr);
+    });
+  }
+  function loadEntries() {
+    return sb.from('entries').select('*').eq('deleted', false).neq('section', 'fire').order('created_at', { ascending: false }).limit(2000).then(function (r) {
+      if (r.error) { say(kerr(r.error), 'err'); return; }
+      rows = r.data || []; drawHist();
+      if (!autoDone) { autoDone = true; if (formEmpty()) loadLast(); }
+    });
+  }
+  // 최근 입력 불러오기: 분야마다 가장 최근 기준일 값을 칸에 채움 → 바뀐 칸만 고쳐 저장
+  var autoDone = false, base = {};
+  function formEmpty() { return ![].some.call(document.querySelectorAll('[data-s],[data-dong],[data-admm]'), function (i) { return i.value.trim() !== ''; }); }
+  function loadLast() {
+    var L = byDate();
+    if (!L.length) { $('loadedNote').style.display = 'none'; return; }
+    var e = { date: L[0].date }, from = {};
+    ['pop', 'dong', 'vital', 'employ'].forEach(function (sec) {
+      for (var i = 0; i < L.length; i++) if (L[i][sec]) { e[sec] = L[i][sec]; from[sec] = L[i].date; break; }
+    });
+    fill(e, true);
+    var old = Object.keys(from).filter(function (k) { return from[k] !== e.date; }).map(function (k) { return SECN[k] + ' ' + from[k]; });
+    $('loadedNote').innerHTML = '📋 가장 최근 입력(<b>' + esc(e.date) + '</b>' + (L[0].who ? ' · ' + esc(L[0].who) : '') + ')을 불러왔습니다' + (old.length ? ' (' + esc(old.join(', ')) + ' 값 포함)' : '') + '.<br>' +
+      '바뀐 칸만 고치세요 — 고친 칸은 <span style="background:#FFF6D6;padding:0 4px;border-radius:4px">노란색</span>으로 표시됩니다. 새 날짜 자료면 <b>기준일을 먼저 바꾸고</b> 저장하세요.';
+    $('loadedNote').style.display = '';
+  }
+  function markChg() {
+    document.querySelectorAll('input.num').forEach(function (i) { var k = i.getAttribute('data-key'); i.classList.toggle('chg', !!k && (base[k] || '') !== i.value.trim()); });
+  }
+  document.addEventListener('input', markChg);
+  // 저장·삭제하면 바로 시장실 화면 다시 만들기(Supabase 함수 rebuild → GitHub 실행, 1~2분)
+  function rebuildNow() {
+    sb.functions.invoke('rebuild', { body: {} }).then(function (r) {
+      var err = r.error ? (r.error.context && r.error.context.status === 503 ? 'no_token' : r.error.message) : (r.data && r.data.error);
+      if (!err) say('저장했습니다. 1~2분 뒤 시장실 화면에 반영됩니다(아래 「시장실 반영」 칸이 「반영 중」으로 바뀜).', 'ok');
+      else if (err === 'no_token') say('저장했습니다. 즉시 반영 설정이 아직 안 되어 몇 시간 안에 자동 반영됩니다.', 'ok');
+      else say('저장했습니다. 즉시 반영 요청은 실패(' + err + ') — 몇 시간 안에 자동 반영됩니다.', 'info');
+    }).catch(function () { say('저장했습니다. 몇 시간 안에 자동 반영됩니다.', 'ok'); });
+  }
+  $('loadLast').onclick = function () { loadLast(); };
+  $('clearForm').onclick = function () { fill({ date: $('date').value }, true); $('loadedNote').style.display = 'none'; };
+  $('save').onclick = function () {
+    var r = collectForm(), e = r.e;
+    if (!e.date) { say('기준일을 넣어 주세요.', 'err'); return; }
+    if (r.bad.length) { say('숫자가 아닌 칸: ' + r.bad.join(', '), 'err'); return; }
+    var secs = ['pop', 'dong', 'vital', 'employ'].filter(function (s) { return e[s]; });
+    if (!secs.length) { say('넣은 값이 없습니다.', 'err'); return; }
+    $('save').disabled = true; say('저장 중…', 'info');
+    sb.from('entries').insert(secs.map(function (s) { return { ref_date: e.date, section: s, data: e[s], author: me.id, author_name: prof.name }; })).then(function (q) {
+      if (q.error) say('저장 실패: ' + kerr(q.error), 'err');
+      else { say('저장했습니다. 시장실 화면을 다시 만드는 중…', 'ok'); snapBase(); loadEntries(); rebuildNow(); }
+      $('save').disabled = false;
+    });
+  };
+
+  // ---------- 관리자 관리(최고관리자)
+  function loadMgr() {
+    sb.from('profiles').select('*').order('created_at').then(function (r) {
+      if (r.error) { say(kerr(r.error), 'err'); return; }
+      var tb = $('mgrBody'); tb.innerHTML = '';
+      (r.data || []).forEach(function (p) {
+        var tr = document.createElement('tr'), self = p.id === me.id;
+        tr.innerHTML = '<td><b>' + esc(p.login_id) + '</b></td><td><input value="' + esc(p.name) + '" style="width:90px"></td><td><input value="' + esc(p.dept || '') + '" style="width:100px"></td>' +
+          '<td><select' + (self ? ' disabled' : '') + '>' + Object.keys(ROLE).map(function (k) { return '<option value="' + k + '"' + (k === p.role ? ' selected' : '') + '>' + ROLE[k] + '</option>'; }).join('') + '</select></td>' +
+          '<td><input type="checkbox" data-sc="admin"' + ((p.scopes || []).indexOf('admin') >= 0 ? ' checked' : '') + '></td><td><input type="checkbox" data-sc="economy"' + ((p.scopes || []).indexOf('economy') >= 0 ? ' checked' : '') + '></td>' +
+          '<td class="off">' + (p.created_at || '').slice(0, 10) + '</td><td class="row" style="gap:6px;flex-wrap:nowrap"><button style="padding:4px 10px">저장</button><button class="ghost" style="padding:4px 10px">비번 초기화</button></td>';
+        var bt = tr.querySelectorAll('button'), ins = tr.querySelectorAll('input');
+        bt[0].onclick = function () {
+          var scopes = []; tr.querySelectorAll('[data-sc]').forEach(function (c) { if (c.checked) scopes.push(c.getAttribute('data-sc')); });
+          var role = tr.querySelector('select').value;
+          if (role === 'pending' && scopes.length) role = 'admin';
+          sb.from('profiles').update({ name: ins[0].value.trim(), dept: ins[1].value.trim(), role: role, scopes: scopes }).eq('id', p.id).then(function (q) {
+            if (q.error) say(kerr(q.error), 'err'); else { say(p.login_id + ' 저장했습니다.', 'ok'); loadMgr(); }
+          });
+        };
+        bt[1].onclick = function () {
+          var pw = prompt(p.login_id + '의 새 비밀번호(8자 이상)를 넣어 주세요. 본인에게 따로 알려 주세요.'); if (!pw) return;
+          sb.rpc('admin_set_password', { uid: p.id, pw: pw }).then(function (q) { if (q.error) say(kerr(q.error), 'err'); else say(p.login_id + ' 비밀번호를 바꿨습니다.', 'ok'); });
+        };
+        tb.appendChild(tr);
+      });
+    });
+  }
+  $('npwGo').onclick = function () {
+    var pw = $('npw').value; if (pw.length < 8) { say('비밀번호는 8자 이상입니다.', 'err'); return; }
+    sb.auth.updateUser({ password: pw }).then(function (r) { if (r.error) say(kerr(r.error), 'err'); else { $('npw').value = ''; say('비밀번호를 바꿨습니다.', 'ok'); } });
+  };
+  setMode(false);
+  start();
+})();
+</script>
+</body>
+</html>
