@@ -8,7 +8,7 @@ if (/full/.test(location.search)) {
   var _M = [{"id": "main", "label": "한눈에 보기", "show": true}, {"id": "admin", "label": "인구", "show": true}, {"id": "economy", "label": "경제", "show": true}, {"id": "port", "label": "항만"}, {"id": "rail", "label": "철도"}, {"id": "welfare", "label": "보건 및 의료", "show": true}, {"id": "social", "label": "복지", "show": true}, {"id": "tour", "label": "관광", "show": true}, {"id": "finance", "label": "예산", "show": true}, {"id": "land", "label": "토지 및 건축", "show": true}, {"id": "traffic", "label": "교통", "show": true}, {"id": "agri", "label": "농업 및 수산", "show": true}, {"id": "env", "label": "환경", "show": true}, {"id": "water", "label": "상하수도", "show": true, "more": true}, {"id": "power", "label": "에너지·전력", "show": true, "more": true}, {"id": "fire", "label": "재난 및 산불"}, {"id": "flow", "label": "흘러가기", "show": true}];
   var _ld = window.DHAuth.loadData;
   window.DHAuth.loadData = function () { return _ld().then(function (d) { d.menu = _M; return d; }); };
-  setTimeout(function () {
+  if (/dbg/.test(location.search)) setTimeout(function () {
     var n = document.getElementById('nav'), h = document.querySelector('header'), r = document.querySelector('header .hright'), b = document.querySelector('header .brand');
     var w = 0; [].forEach.call(n.children, function (c) { w += c.getBoundingClientRect().width; });
     var s = document.getElementById('stage').getBoundingClientRect().width / 1920;
